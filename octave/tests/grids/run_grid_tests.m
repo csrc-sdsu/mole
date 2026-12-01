@@ -1,6 +1,6 @@
 function report = run_grid_tests(verbose)
 % PURPOSE
-% Run grid validation and construction tests in MATLAB or GNU Octave.
+% Run grid validation and construction tests in Octave (Matlab compatible).
 % SYNTAX
 % run_grid_tests()
 % report = run_grid_tests(false)

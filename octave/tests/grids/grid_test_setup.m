@@ -1,6 +1,6 @@
 function paths = grid_test_setup()
 % PURPOSE
-% Add grid sources, error handling, and test helpers to the MATLAB or Octave path.
+% Add grid sources, error handling, and test helpers to the octave (MATLAB compatible) or Octave path.
 % SYNTAX
 % paths = grid_test_setup()
 % DESCRIPTION

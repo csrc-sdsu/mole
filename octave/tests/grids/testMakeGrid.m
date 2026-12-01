@@ -8,7 +8,7 @@ function [passed, total, testFunctions] = testMakeGrid(runTests)
 % [~, total, testFunctions] = testMakeGrid(false)
 %
 % DESCRIPTION
-% Runs named test functions in MATLAB or GNU Octave and reports each result.
+% Runs named test functions in GNU Octave (MATLAB compatible) and reports each result.
 % Returns the number of successful cases and the total number of cases.
 % Without output arguments, raises MOLETests:Incomplete if any case fails.
 % ----------------------------------------------------------------------------
