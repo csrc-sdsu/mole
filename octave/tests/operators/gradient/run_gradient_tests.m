@@ -1,13 +1,22 @@
 function report = run_gradient_tests(verbose)
 % PURPOSE
-% Run the MATLAB and GNU Octave gradient test suites and summarize their results.
+% Run the three one-dimensional gradient suites in GNU Octave.
+%
 % SYNTAX
 % run_gradient_tests()
+% report = run_gradient_tests()
 % report = run_gradient_tests(true)
+%
 % DESCRIPTION
-% Returns per-suite counts, captured test output, and resolved source paths.
-% Passing true displays individual cases and failure diagnostics. Calling
-% without an output raises an error when any test fails.
+% report.results contains one entry per suite: name, counts, and captured text.
+% report.sources records the dependency files selected by the search path.
+% report.passed, total, failed, and ok summarize all cases in these suites.
+% verbose defaults to false; true also prints the captured case diagnostics.
+%
+% Ordinary case failures are returned as counts by the suites. Missing files,
+% count mismatches, and exceptions escaping a suite stop this runner at once.
+% Calling without outputs raises an error after a run containing failed cases;
+% callers capturing report must check report.ok themselves.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).
@@ -16,34 +25,46 @@ function report = run_gradient_tests(verbose)
     if nargin < 1
         verbose = false;
     end
+    % Configure source/helper paths and obtain the gradient suite directory.
     paths = gradient_test_setup();
     dependencies = {'grad', 'gradPeriodic', 'gradNonPeriodic', ...
                     'MOLE_errors', 'validateGrid'};
+    % Record resolved files to identify unexpected versions on the search path.
     for i = 1:numel(dependencies)
         report.sources.(dependencies{i}) = which(dependencies{i});
     end
+    % This explicit list selects the three 1D suites, not the 2D suite.
     names = {'test_grad', 'test_gradPeriodic', 'test_gradNonPeriodic'};
     results = struct('name', {}, 'passed', {}, 'total', {}, 'failed', {}, 'output', {});
     for i = 1:numel(names)
+        % Require the selected suite file to exist before attempting execution.
         filename = fullfile(paths.tests, [names{i} '.m']);
         if ~isfile(filename)
             error('MOLETests:Setup', 'Missing test file: %s', filename);
         end
+        % Count source declarations formatted as "function testName()"
+        % This provides the expected number of cases for the count check below
         planned = numel(regexp(fileread(filename), '(?m)^function test[A-Za-z0-9_]+\(\)\s*$', 'match'));
+        % feval calls the suite by name and returns its passed/total counts.
+        % evalc stores printed case output in output instead of displaying it.
         output = evalc('[passed, total] = feval(names{i});');
+        % Stop if the suite reports zero cases or a different declaration count
         if total ~= planned || total == 0
             error('MOLETests:CountMismatch', ...
                   'Expected %d cases in %s; the suite executed %d.', planned, names{i}, total);
         end
+        % Retain counts and complete console text as one per-suite report entry.
         result = struct('name', names{i}, 'passed', passed, 'total', total, ...
                         'failed', total-passed, 'output', output);
         results(end+1) = result;
         fprintf('%s: %d passed, %d failed (of %d)\n', ...
                 result.name, result.passed, result.failed, result.total);
+        % The suite summary is always printed; detailed case text is optional.
         if verbose
             fprintf('%s', output);
         end
     end
+    % Sum cases across suites; these totals do not count individual assertions.
     report.results = results;
     report.passed = sum([results.passed]);
     report.total = sum([results.total]);
@@ -51,6 +72,8 @@ function report = run_gradient_tests(verbose)
     report.ok = report.failed == 0;
     fprintf('TOTAL: %d tests; %d passed, %d failed.\n', ...
             report.total, report.passed, report.failed);
+    % A call with no output must fail the CLI after all suite summaries print.
+    % report = run_gradient_tests(...) returns status for the caller to check.
     if nargout == 0 && ~report.ok
         error('MOLETests:Failed', '%d gradient test cases failed.', report.failed);
     end

@@ -49,14 +49,15 @@ function testAxisAssembly()
     for k = [2,4,6,8]
         for px = [false,true]
             for py = [false,true]
-                % Unequal axis sizes and spacings expose swapped-axis errors.
+                % Unequal axis sizes and spacings expose swapped axis errors
                 grid = grid_fixture(2*k,2*k+3,px,py);
                 G = grad2D(k,grid);
-                % Nonperiodic axes include two boundary values in the input.
+                % Nonperiodic axes include two boundary values in the input
                 cx = grid.m+2*(~px);
                 cy = grid.n+2*(~py);
-                % Count x- and y-face outputs; periodic seams are not repeated.
-                rows = (grid.m+~px)*grid.n+grid.m*(grid.n+~py);
+                % Count x and y face outputs
+                % Periodic seams are not repeated
+                rows = (grid.m + ~px) * grid.n+grid.m * (grid.n + ~py);
                 assert(issparse(G));
                 assert(isequal(size(G),[rows,cx*cy]));
                 % Form the reference by applying the existing 1D operators.
@@ -64,22 +65,22 @@ function testAxisAssembly()
                 Gx = grad(k,x); Gy = grad(k,y);
                 % Use a deterministic field that varies along both axes.
                 U = reshape(sin(1:size(G,2)),size(Gx,2),size(Gy,2));
-                % Differentiate each column in x, omitting y-boundary padding.
+                % Differentiate each column in x and omitting y-boundary padding
                 if py
                     xValues = Gx*U;
                 else
                     xValues = Gx*U(:,2:end-1);
                 end
-                % Differentiate each row in y, omitting x-boundary padding.
+                % Differentiate each row in y and omitting x-boundary padding
                 if px
                     yValues = U*Gy.';
                 else
                     yValues = U(2:end-1,:)*Gy.';
                 end
-                % Stack x before y, matching the column-major field layout.
+                % Stack x before y matching the column-major field layout
                 expected = [xValues(:);yValues(:)];
                 % Allow roundoff scaled by the operator and field magnitudes.
-                tolerance = 128*eps*max(1,norm(G,inf)*norm(U(:),inf));
+                tolerance = 128 * eps * max(1,norm(G,inf)*norm(U(:),inf));
                 assert(norm(G*U(:)-expected,inf) <= tolerance);
             end
         end
