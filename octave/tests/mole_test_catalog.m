@@ -62,7 +62,7 @@ function cases = mole_test_catalog()
             if ~isvarname(key) || isfield(cases, key)
                 error('MOLETests:InvalidCase', 'Invalid or duplicate case name: %s', key);
             end
-            % Store the handle; execution belongs to the selected runner
+            % Store the handle execution belongs to the selected runner
             cases.(key) = functions{j};
         end
     end
