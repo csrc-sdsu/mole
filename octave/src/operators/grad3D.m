@@ -93,21 +93,11 @@ function G = grad3D(k, grid, errorObj)
         Io = sparse(1:o, 2:o+1, ones(1, o), o, o+2);
     end
 
-    % Tensor factors follow z, y, x to match column-major U(:) ordering.
-    Sx = localKron3(Io, In, Gx);
-    Sy = localKron3(Io, Gy, Im);
-    Sz = localKron3(Gz, In, Im);
+    
+    Sx = kron(kron(Io', In'), Gx);
+    Sy = kron(kron(Io', Gy), Im');
+    Sz = kron(kron(Gz, In'), Im');
     G = [Sx; Sy; Sz];
 end
 
-function S = localKron3(A, B, C)
-    % Estimate compressed sparse storage: values, row indices, column pointers.
-    % Associate the products to keep the smaller estimated intermediate.
-    left = 2*nnz(A)*nnz(B) + size(A, 2)*size(B, 2);
-    right = 2*nnz(B)*nnz(C) + size(B, 2)*size(C, 2);
-    if left <= right
-        S = kron(kron(A, B), C);
-    else
-        S = kron(A, kron(B, C));
-    end
-end
+
