@@ -1,6 +1,6 @@
 function paths = gradient_test_setup()
 % PURPOSE
-% Add gradient sources and test helpers to the MATLAB or Octave path.
+% Add gradient sources and test helpers to the Octave path.
 % SYNTAX
 % paths = gradient_test_setup()
 % DESCRIPTION
