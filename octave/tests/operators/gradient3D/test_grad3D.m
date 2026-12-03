@@ -13,17 +13,14 @@ function [passed, total, testFunctions] = test_grad3D(runTests)
 % Checks 3D-specific input errors and propagation to the supplied logger.
 % One-dimensional stencil accuracy is covered by the existing 1D suites.
 %
-% Place this file in octave/tests/operators/gradient3D. Shared helpers are
-% loaded from the sibling gradient folder. Passing false exposes case
-% handles for discovery without constructing operators or running cases.
-% Calling without outputs raises an error after any failed cases are reported.
+% Passing false exposes case handles for discovery without constructing
+% operators or running cases. Without output arguments, raises
+% MOLETests:Failed after every case is reported if any case fails.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).
 % See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
 % ----------------------------------------------------------------------------
-    testDir = fileparts(mfilename('fullpath'));
-    addpath(fullfile(fileparts(testDir), 'gradient'));
     if nargin < 1
         runTests = true;
     elseif ~islogical(runTests) || ~isscalar(runTests)
@@ -41,13 +38,8 @@ function [passed, total, testFunctions] = test_grad3D(runTests)
         return;
     end
 
-    gradient_test_setup();
-    [passed, total] = run_gradient_test_cases(testFunctions);
-    % Let command-line callers fail after the shared runner reports every case.
-    if nargout == 0 && passed ~= total
-        error('MOLETests:Failed', ...
-              '%d of %d gradient test cases failed.', total-passed, total);
-    end
+    mole_test_setup();
+    [passed, total] = run_test_cases(testFunctions, nargout == 0);
 end
 
 function testAxisAssembly()
@@ -120,8 +112,8 @@ function testInvalidGrid()
     grid = grid_fixture(9, 11, 13, false(1, 3));
     grid.valid = false;
     errors = MOLE_errors();
-    expect_gradient_error(@() grad3D(4, grid, errors), ...
-                          errors, 'MOLE_ERR_OP_GRID_HAS_ERRORS');
+    expect_mole_error(@() grad3D(4, grid, errors), ...
+                      'MOLE_ERR_OP_GRID_HAS_ERRORS', errors);
 end
 
 function testAxisCellCounts()
@@ -132,8 +124,8 @@ function testAxisCellCounts()
                             counts(index, 3), false(1, 3));
         errors = MOLE_errors();
         % The helper requires the exact ID and exactly one new recorded error.
-        expect_gradient_error(@() grad3D(4, grid, errors), ...
-                              errors, 'MOLE_ERR_OP_INSUFFICIENT_CELLS');
+        expect_mole_error(@() grad3D(4, grid, errors), ...
+                          'MOLE_ERR_OP_INSUFFICIENT_CELLS', errors);
     end
 end
 
@@ -141,8 +133,8 @@ function testUnsupportedTopology()
     grid = grid_fixture(9, 11, 13, false(1, 3));
     grid.topology = 'curvilinear';
     errors = MOLE_errors();
-    expect_gradient_error(@() grad3D(4, grid, errors), ...
-                          errors, 'MOLE_ERR_OP_UNSUPPORTED_TOPOLOGY');
+    expect_mole_error(@() grad3D(4, grid, errors), ...
+                      'MOLE_ERR_OP_UNSUPPORTED_TOPOLOGY', errors);
 end
 
 function testInvalidDimension()
@@ -151,8 +143,8 @@ function testInvalidDimension()
         grid = grid_fixture(9, 11, 13, false(1, 3));
         grid.dim = dim{1};
         errors = MOLE_errors();
-        expect_gradient_error(@() grad3D(4, grid, errors), ...
-                              errors, 'MOLE_ERR_INVALID_GRID_DIM');
+        expect_mole_error(@() grad3D(4, grid, errors), ...
+                          'MOLE_ERR_INVALID_GRID_DIM', errors);
     end
 end
 
@@ -161,8 +153,8 @@ function testInvalidPeriodicCount()
     for flags = {false(0, 1), false, false(2, 1), false(4, 1)}
         grid = grid_fixture(9, 11, 13, flags{1});
         errors = MOLE_errors();
-        expect_gradient_error(@() grad3D(4, grid, errors), ...
-                              errors, 'MOLE_ERR_INVALID_ISPERIODIC_DIM');
+        expect_mole_error(@() grad3D(4, grid, errors), ...
+                          'MOLE_ERR_INVALID_ISPERIODIC_DIM', errors);
     end
 end
 
@@ -171,22 +163,13 @@ function testInvalidPeriodicType()
     % Numeric zero/one values have the right count but are not logical flags.
     grid.bc.isPeriodic = [0, 1, 0];
     errors = MOLE_errors();
-    expect_gradient_error(@() grad3D(4, grid, errors), ...
-                          errors, 'MOLE_ERR_ISPERIODIC_TYPE');
+    expect_mole_error(@() grad3D(4, grid, errors), ...
+                      'MOLE_ERR_ISPERIODIC_TYPE', errors);
 end
 
 function testMissingGrid()
     % No explicit logger can be passed when the required grid is absent.
-    caught = false;
-    try
-        grad3D(4);
-    catch err
-        caught = true;
-        assert(strcmp(err.identifier, 'MOLE:MOLE_ERR_INVALID_GRID_ARGS'), ...
-               sprintf('Expected a missing-grid MOLE error; received "%s": %s', ...
-                       err.identifier, err.message));
-    end
-    assert(caught, 'Expected a missing-grid error to be raised.');
+    expect_mole_error(@() grad3D(4), 'MOLE_ERR_INVALID_GRID_ARGS');
 end
 
 function expected = apply_axes(U, Gx, Gy, Gz, grid)

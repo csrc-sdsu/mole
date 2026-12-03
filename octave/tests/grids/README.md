@@ -1,58 +1,57 @@
 # GNU Octave grid tests (fully MATLAB compatible)
 
-Place all files in this directory at `octave/tests/grids` in the MOLE checkout.
-The grid implementations belong in `octave/src/grids`; `MOLE_errors.m` and
-`errors.json` belong in `octave/src/sys`.
+These suites test `octave/src/grids` (`validateGrid` and `makeGrid`) together
+with the `MOLE_errors` logger in `octave/src/sys`. They are discovered and run
+automatically by `run_mole_tests`; see the [test README](../README.md) for
+running everything, adding suites, and the shared helpers.
 
-From the repository root, run these commands in the Octave command window:
+## Run only the grid suites
 
-```octave
-addpath('octave/tests/grids');
-report = run_grid_tests();
-```
-
-Display individual test names and failure messages with:
+From the repository root, in the Octave command window:
 
 ```octave
-report = run_grid_tests(true);
+addpath('octave/tests');
+mole_test_setup();
+report = run_grid_tests();       % Summary per suite.
+report = run_grid_tests(true);   % Also print individual case results.
 ```
 
-The seven suites contain 53 cases. The report distinguishes passed tests,
-failed cases, and cases blocked by dependency-loading or setup errors.
-`report.results` retains each suite's captured output and any blocking reason.
-`report.preflight` records dependency checks. `report.sources` records the
-resolved implementation paths; it does not require a hashing or Java API.
-
-Calling the runner without output arguments raises `MOLETests:Incomplete`
-if any test fails or is blocked:
-
-```octave
-run_grid_tests();
-```
-
-To run the tests from a system terminal at the repository root:
+From a system terminal at the repository root:
 
 ```sh
-octave --no-gui --quiet --eval "addpath('octave/tests/grids'); run_grid_tests();"
+octave --no-gui --quiet --eval "addpath('octave/tests'); mole_test_setup(); run_grid_tests();"
 ```
 
-After configuring the path above, an individual suite can be called directly:
+After the setup above, a single suite can be called directly:
 
 ```octave
 [passed, total] = test_grid2D();
 ```
 
-Each suite uses ordinary local test functions and the shared
-`run_grid_test_cases.m` helper. Call these custom function runners directly
-rather than through Octave's native `test` or `runtests` commands.
+## What the group runner reports
 
-The assertions preserve the original exact equality checks. Expected MOLE
-exceptions are checked by identifier, and valid inputs must leave the logger
-empty and produce no console output. The suite covers uniform grids in one,
-two, and three dimensions, supplied coordinates, inferred attributes,
-constructor input forms, a curvilinear construction, and validation input
-forms. It does not test boundary conditions.
+`run_grid_tests` first checks that `MOLE_errors`, `validateGrid`, and
+`makeGrid` load. A suite whose dependency cannot be loaded, or whose run fails
+inside the test infrastructure, is counted as **blocked** rather than failed,
+so a parse error in a dependency is distinguishable from a failing assertion.
 
-The implementation files must use syntax and APIs supported by the execution
-environment. A parse or loading error in a dependency is reported as blocked.
-Verify compatibility in each supported environment.
+- `report.results`: each suite's counts, captured output, and any blocking
+  reason.
+- `report.preflight`: the dependency checks.
+- `report.sources`: the resolved implementation file for each dependency.
+
+Calling the runner without an output raises `MOLETests:Incomplete` if any case
+fails or is blocked. Its suite list is explicit; add a new grid suite to it if
+the suite should be part of this group.
+
+## Coverage and helpers
+
+The suites cover uniform grids in one, two, and three dimensions, supplied
+coordinates, inferred attributes, constructor input forms, a curvilinear
+construction, and validation input forms. They do not test boundary
+conditions.
+
+Valid inputs must leave the logger empty and produce no console output;
+[`validate_clean`](validate_clean.m), the grid-specific helper in this folder,
+enforces both. Expected errors are checked by exact identifier with the shared
+[`expect_mole_error`](../utilities/expect_mole_error.m).

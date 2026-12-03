@@ -1,18 +1,30 @@
 function report = run_grid_tests(verbose)
 % PURPOSE
-% Run grid validation and construction tests in Octave (Matlab compatible).
+% Run the grid validation and construction suites in GNU Octave.
+%
 % SYNTAX
 % run_grid_tests()
 % report = run_grid_tests(false)
-% report = run_grid_tests(true)   % also display individual test results and failures
+% report = run_grid_tests(true)   % also display individual case results
+%
 % DESCRIPTION
-% Parse/callability blockers are counted separately from assertion failures.
-% Calling without an output raises an error if anything fails or is blocked.
+% Checks that MOLE_errors, validateGrid, and makeGrid load before running
+% the suites. A suite whose dependency cannot be loaded, or whose run fails
+% inside the test infrastructure, is counted as blocked rather than failed.
+% report.preflight records dependency checks and report.sources the
+% resolved implementation files. Calling without an output raises
+% MOLETests:Incomplete if any case fails or is blocked.
+% ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
+% © 2008-2024 San Diego State University Research Foundation (SDSURF).
+% See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
+% ----------------------------------------------------------------------------
     if nargin < 1
         verbose = false;
     end
-    paths = grid_test_setup();
+    % The grid suites live beside this runner.
+    suiteDir = fileparts(mfilename('fullpath'));
+    mole_test_setup();
     report.preflight.MOLE_errors = check_logger();
     report.preflight.validateGrid = check_function('validateGrid');
     report.preflight.makeGrid = check_function('makeGrid');
@@ -33,7 +45,7 @@ function report = run_grid_tests(verbose)
     results = struct('name', {}, 'total', {}, 'passed', {}, 'failed', {}, ...
                      'blocked', {}, 'reason', {}, 'details', {});
     for i = 1:numel(names)
-        file = fullfile(paths.tests, [names{i} '.m']);
+        file = fullfile(suiteDir, [names{i} '.m']);
         planned = numel(regexp(fileread(file), '(?m)^function test[A-Za-z0-9_]+\(\)\s*$', 'match'));
         if planned == 0
             error('MOLETests:NoTests', 'No test functions were found in %s.', names{i});

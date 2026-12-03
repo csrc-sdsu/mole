@@ -37,11 +37,8 @@ function [passed, total, testFunctions] = test_grad(runTests)
         passed = 0;
         return;
     end
-    gradient_test_setup();
-    [passed, total] = run_gradient_test_cases(testFunctions);
-    if nargout == 0 && passed ~= total
-        error('MOLETests:Failed', '%d of %d gradient test cases failed.', total - passed, total);
-    end
+    mole_test_setup();
+    [passed, total] = run_test_cases(testFunctions, nargout == 0);
 end
 
 function testNonperiodicDispatch()
@@ -49,9 +46,10 @@ function testNonperiodicDispatch()
     grid = gradient_test_grid(17, .125, false);
     for k = [2, 4, 6, 8]
         output = evalc('G = grad(k, grid);');
-        output = evalc('expected = gradNonPeriodic(k, grid);');
+        expected = gradNonPeriodic(k, grid);
         assert(isequal(size(G), [18, 19]), 'Unexpected value for size(G).');
         assert(isequal(G, expected), 'Unexpected value for G.');
+        assert(isempty(output), ['Unexpected gradient output: ' output]);
     end
 end
 
@@ -71,9 +69,10 @@ function testPeriodicDispatch()
     grid = gradient_test_grid(17, .125, true);
     for k = [2, 4, 6, 8]
         output = evalc('G = grad(k, grid);');
-        output = evalc('expected = gradPeriodic(k, grid);');
+        expected = gradPeriodic(k, grid);
         assert(isequal(size(G), [17, 17]), 'Unexpected value for size(G).');
         assert(isequal(G, expected), 'Unexpected value for G.');
+        assert(isempty(output), ['Unexpected gradient output: ' output]);
     end
 end
 
@@ -82,7 +81,7 @@ function testExplicitPeriodicLogger()
     grid = gradient_test_grid(17, .125, true);
     errors = MOLE_errors();
     output = evalc('G = grad(4, grid, errors);');
-    expectedOutput = evalc('expected = gradPeriodic(4, grid);');
+    expected = gradPeriodic(4, grid);
     assert(isequal(G, expected), 'Unexpected value for G.');
     assert(isequal(errors.getNumErrors(), 0), 'Unexpected value for errors.getNumErrors().');
     assert(isequal(errors.haveErrors(), false), 'Unexpected value for errors.haveErrors().');
@@ -93,30 +92,31 @@ function testValidatedNonperiodicGrid()
     % Accept a default nonperiodic grid returned by validateGrid.
     grid = validateGrid(struct('topology', 'uniform', 'm', 17, 'dx', .125));
     output = evalc('G = grad(4, grid);');
-    output = evalc('expected = gradNonPeriodic(4, grid);');
+    expected = gradNonPeriodic(4, grid);
     assert(isequal(size(G), [18, 19]), 'Unexpected value for size(G).');
     assert(isequal(G, expected), 'Unexpected value for G.');
+    assert(isempty(output), ['Unexpected gradient output: ' output]);
 end
 
 function testOddOrder()
     % Reject an odd accuracy order through the supplied logger.
     grid = gradient_test_grid(17, .125, false);
     errors = MOLE_errors();
-    expect_gradient_error(@() grad(3, grid, errors), errors, 'MOLE_ERR_OP_INVALID_ORDER');
+    expect_mole_error(@() grad(3, grid, errors), 'MOLE_ERR_OP_INVALID_ORDER', errors);
 end
 
 function testUnsupportedEvenOrder()
     % Reject an even accuracy order without an implemented stencil.
     grid = gradient_test_grid(21, .125, false);
     errors = MOLE_errors();
-    expect_gradient_error(@() grad(10, grid, errors), errors, 'MOLE_ERR_OP_INVALID_ORDER');
+    expect_mole_error(@() grad(10, grid, errors), 'MOLE_ERR_OP_INVALID_ORDER', errors);
 end
 
 function testInsufficientCells()
     % Reject fewer than twice the requested accuracy order in cells.
     grid = gradient_test_grid(7, .125, false);
     errors = MOLE_errors();
-    expect_gradient_error(@() grad(4, grid, errors), errors, 'MOLE_ERR_OP_INSUFFICIENT_CELLS');
+    expect_mole_error(@() grad(4, grid, errors), 'MOLE_ERR_OP_INSUFFICIENT_CELLS', errors);
 end
 
 function testInvalidGrid()
@@ -124,7 +124,7 @@ function testInvalidGrid()
     grid = gradient_test_grid(17, .125, false);
     grid.valid = false;
     errors = MOLE_errors();
-    expect_gradient_error(@() grad(4, grid, errors), errors, 'MOLE_ERR_OP_GRID_HAS_ERRORS');
+    expect_mole_error(@() grad(4, grid, errors), 'MOLE_ERR_OP_GRID_HAS_ERRORS', errors);
 end
 
 function testValidatedPeriodicGrid()
@@ -133,7 +133,8 @@ function testValidatedPeriodicGrid()
     params = struct('topology', 'uniform', 'm', 17, 'dx', .125, 'bc', bc);
     grid = validateGrid(params);
     output = evalc('G = grad(4, grid);');
-    output = evalc('expected = gradPeriodic(4, grid);');
+    expected = gradPeriodic(4, grid);
     assert(isequal(size(G), [17, 17]), 'Unexpected value for size(G).');
     assert(isequal(G, expected), 'Unexpected value for G.');
+    assert(isempty(output), ['Unexpected gradient output: ' output]);
 end

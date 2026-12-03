@@ -9,6 +9,8 @@ function [passed, total, testFunctions] = test_junit_reporting(runTests)
 % DESCRIPTION
 % Checks case counts, diagnostics, XML escaping, and file destinations.
 % Uses temporary files and does not run the discovered suites recursively.
+% Passing false lists case handles without executing them.
+% Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).
@@ -29,25 +31,9 @@ function [passed, total, testFunctions] = test_junit_reporting(runTests)
     if ~runTests
         return;
     end
-    % Locate the shared XML writer relative to this suite.
-    addpath(fileparts(fileparts(mfilename('fullpath'))));
-    % Continue after failures so every registered case reports an outcome.
-    for index = 1:total
-        currentTest = testFunctions{index};
-        try
-            currentTest();
-            passed = passed + 1;
-            fprintf('%s: passed\n', func2str(currentTest));
-        catch err
-            fprintf('%s: failed [%s]\n%s\n', ...
-                    func2str(currentTest), err.identifier, err.message);
-        end
-    end
-    fprintf('Passed %d of %d tests.\n', passed, total);
-    % Fail direct CLI calls; callers requesting counts must check them.
-    if nargout == 0 && passed ~= total
-        error('MOLETests:Failed', '%d of %d tests failed.', total - passed, total);
-    end
+    % Setup also puts the shared XML writer at the tests root on the path.
+    mole_test_setup();
+    [passed, total] = run_test_cases(testFunctions, nargout == 0);
 end
 
 function testPassingCases()
@@ -143,6 +129,3 @@ function [directory, cleanup] = temporary_directory()
     % The caller retains cleanup until its case finishes, then files are removed.
     cleanup = onCleanup(@() rmdir(directory, 's'));
 end
-
-
-

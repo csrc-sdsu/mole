@@ -14,7 +14,8 @@ function report = run_gradient_tests(verbose)
 % verbose defaults to false; true also prints the captured case diagnostics.
 %
 % Ordinary case failures are returned as counts by the suites. Missing files,
-% count mismatches, and exceptions escaping a suite stop this runner at once.
+% missing dependencies, count mismatches, and exceptions escaping a suite
+% stop this runner at once. The 2D and 3D suites run through run_mole_tests.
 % Calling without outputs raises an error after a run containing failed cases;
 % callers capturing report must check report.ok themselves.
 % ----------------------------------------------------------------------------
@@ -25,20 +26,25 @@ function report = run_gradient_tests(verbose)
     if nargin < 1
         verbose = false;
     end
-    % Configure source/helper paths and obtain the gradient suite directory.
-    paths = gradient_test_setup();
+    % The 1D suites live beside this runner.
+    suiteDir = fileparts(mfilename('fullpath'));
+    mole_test_setup();
     dependencies = {'grad', 'gradPeriodic', 'gradNonPeriodic', ...
                     'MOLE_errors', 'validateGrid'};
     % Record resolved files to identify unexpected versions on the search path.
     for i = 1:numel(dependencies)
         report.sources.(dependencies{i}) = which(dependencies{i});
+        if isempty(report.sources.(dependencies{i}))
+            error('MOLETests:Setup', 'Required function or class %s is not on the path.', ...
+                  dependencies{i});
+        end
     end
-    % This explicit list selects the three 1D suites, not the 2D suite.
+    % This explicit list selects the three 1D suites, not the 2D or 3D suites.
     names = {'test_grad', 'test_gradPeriodic', 'test_gradNonPeriodic'};
     results = struct('name', {}, 'passed', {}, 'total', {}, 'failed', {}, 'output', {});
     for i = 1:numel(names)
         % Require the selected suite file to exist before attempting execution.
-        filename = fullfile(paths.tests, [names{i} '.m']);
+        filename = fullfile(suiteDir, [names{i} '.m']);
         if ~isfile(filename)
             error('MOLETests:Setup', 'Missing test file: %s', filename);
         end

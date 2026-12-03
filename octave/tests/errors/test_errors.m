@@ -8,27 +8,19 @@ function [passed, total, testFunctions] = test_errors(runTests)
 % [~, total, testFunctions] = test_errors(false)
 %
 % DESCRIPTION
-% Adds src/sys relative to this file when saved in tests/errors. Runs each
-% test function with a fresh logger and prints individual results and a
-% summary. Checks console output, identifiers, error counts, and input
+% Runs each test function with a fresh logger and prints individual results
+% and a summary. Checks console output, identifiers, error counts, and input
 % rejection using portable GNU Octave syntax.
 %
 % Returns the number of successful tests and the total number of tests.
-% When called without output arguments, raises MOLE:TEST_FAILURE if any
-% test fails. All tests are attempted before reporting the overall failure.
-%
+% Passing false lists case handles without executing them.
+% Without output arguments, raises MOLETests:Failed if any case fails.
+% All tests are attempted before reporting the overall failure.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).
 % See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
 % ----------------------------------------------------------------------------
-    % Locate the error-logging sources relative to this suite.
-    testDir = fileparts(mfilename('fullpath'));
-    % Restore the caller's path when the suite exits, including error exits.
-    originalPath = path;
-    pathCleanup = onCleanup(@() path(originalPath));
-    addpath(fullfile(testDir, '..', '..', 'src', 'sys'));
-
     if nargin < 1
         runTests = true;
     elseif ~islogical(runTests) || ~isscalar(runTests)
@@ -55,27 +47,8 @@ function [passed, total, testFunctions] = test_errors(runTests)
         passed = 0;
         return;
     end
-    passed = 0;
-    % Catch each failure so the remaining cases still execute.
-    for index = 1:total
-        currentTest = testFunctions{index};
-        testName = func2str(currentTest);
-        try
-            currentTest();
-            passed = passed + 1;
-            fprintf('%s: passed\n', testName);
-        catch err
-            fprintf('%s: failed [%s]\n%s\n', ...
-                    testName, err.identifier, err.message);
-        end
-    end
-    fprintf('\nPassed %d of %d tests.\n', passed, total);
-
-    % Fail direct CLI calls; callers requesting counts must check them.
-    if nargout == 0 && passed ~= total
-        error('MOLE:TEST_FAILURE', '%d of %d tests failed.', ...
-              total - passed, total);
-    end
+    mole_test_setup();
+    [passed, total] = run_test_cases(testFunctions, nargout == 0);
 end
 
 function testMoleLogErrors()
@@ -102,13 +75,8 @@ function testMoleLogErrorOutput()
     TestError = MOLE_errors();
     params = 'numelem = 5 ';
     output = evalc('TestError.log_error(''MOLE_ERR_INVALID_ARRAY_SIZE'', ''array1D Construction'', false, params);');
-    expectedOutput = sprintf(['========================================', ...
-    '\nMOLE Error\n========================================\nError:', ... 
-    'MOLE_ERR_INVALID_ARRAY_SIZE\nCode: 200\nParams: numelem = 5', ...
-     '\nLocations: array1D Construction\nMessage: Array dimensions', ...
-     'need to be natural numbers >= 1\n']);
 
-    assert(isequal(output, expectedOutput), 'Unexpected console output.');
+    assert(isequal(output, expected_array_size_report(params)), 'Unexpected console output.');
     assert(isequal(TestError.getNumErrors(), 1), 'Unexpected number of recorded errors.');
 end
 
@@ -193,9 +161,8 @@ function testDefaultInputs()
     % Omitted optional arguments should print a report with empty parameters.
     TestError = MOLE_errors();
     output = evalc('TestError.log_error(''MOLE_ERR_INVALID_ARRAY_SIZE'', ''array1D Construction'');');
-    expectedOutput = sprintf('========================================\nMOLE Error\n========================================\nError: MOLE_ERR_INVALID_ARRAY_SIZE\nCode: 200\nParams: \nLocations: array1D Construction\nMessage: Array dimensions need to be natural numbers >= 1\n');
 
-    assert(isequal(output, expectedOutput), 'Unexpected console output.');
+    assert(isequal(output, expected_array_size_report('')), 'Unexpected console output.');
     assert(isequal(TestError.getNumErrors(), 1), 'Unexpected number of recorded errors.');
 end
 
@@ -255,6 +222,17 @@ function testAbortMessage()
     assert(isequal(TestError.haveErrors(), true), 'Unexpected recorded-error status.');
 end
 
-
-
+function text = expected_array_size_report(params)
+    % Printed report for MOLE_ERR_INVALID_ARRAY_SIZE at 'array1D Construction'.
+    % One format line per printed line keeps the separating spaces visible.
+    text = sprintf([ ...
+        '========================================\n', ...
+        'MOLE Error\n', ...
+        '========================================\n', ...
+        'Error: MOLE_ERR_INVALID_ARRAY_SIZE\n', ...
+        'Code: 200\n', ...
+        'Params: %s\n', ...
+        'Locations: array1D Construction\n', ...
+        'Message: Array dimensions need to be natural numbers >= 1\n'], params);
+end
 

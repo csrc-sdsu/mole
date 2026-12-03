@@ -93,11 +93,11 @@ function G = grad3D(k, grid, errorObj)
         Io = sparse(1:o, 2:o+1, ones(1, o), o, o+2);
     end
 
-    
-    Sx = kron(kron(Io', In'), Gx);
-    Sy = kron(kron(Io', Gy), Im');
-    Sz = kron(kron(Gz, In'), Im');
+    % For column-major U(:), kron(C, kron(B, A)) applies A along x, B along
+    % y, and C along z. Each block differentiates one axis and restricts the
+    % other two to interior centers, so the selections are used untransposed.
+    Sx = kron(kron(Io, In), Gx);
+    Sy = kron(kron(Io, Gy), Im);
+    Sz = kron(kron(Gz, In), Im);
     G = [Sx; Sy; Sz];
 end
-
-

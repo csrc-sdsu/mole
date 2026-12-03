@@ -23,16 +23,11 @@ function cases = mole_test_catalog()
         error('MOLETests:NoTests', 'No current test suites were found.');
     end
     % Map unique case names to handles that the runners can invoke later.
+    % Setup has already rejected duplicate file names across the tree.
     cases = struct();
-    suiteNames = {};
     for i = 1:numel(paths.suiteFiles)
         file = paths.suiteFiles{i};
         [folder, name] = fileparts(file);
-        % Reject duplicate basenames even when suites occupy different folders
-        if any(strcmpi(suiteNames, name))
-            error('MOLETests:DuplicateSuite', 'Duplicate suite filename: %s', name);
-        end
-        suiteNames{end+1} = name;
         % Ensure name based calls resolve to this exact file avoiding shadowing
         addpath(folder);
         if ~strcmp(which(name), file)

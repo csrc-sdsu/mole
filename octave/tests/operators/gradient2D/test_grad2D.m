@@ -8,18 +8,16 @@ function [passed, total, testFunctions] = test_grad2D(runTests)
 % [~, total, testFunctions] = test_grad2D(false)
 %
 % DESCRIPTION
-% Runs independent cases in GNU Octave using the gradient test helpers.
+% Runs independent cases in GNU Octave using the shared test utilities.
 % Checks sparse assembly, axis mapping, mixed periodicity, and errors
 % specific to the two-dimensional interface.
 % Passing false lists case handles without executing them.
+% Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).
 % See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
 % ----------------------------------------------------------------------------
-    % Reuse helpers from the sibling one-dimensional gradient test folder.
-    testDir = fileparts(mfilename('fullpath'));
-    addpath(fullfile(fileparts(testDir), 'gradient'));
     if nargin < 1
         runTests = true;
     elseif ~islogical(runTests) || ~isscalar(runTests)
@@ -36,12 +34,8 @@ function [passed, total, testFunctions] = test_grad2D(runTests)
         return;
     end
     % Configure source paths, then collect the per-case results.
-    gradient_test_setup();
-    [passed, total] = run_gradient_test_cases(testFunctions);
-    % A CLI call without outputs must fail when any case fails.
-    if nargout == 0 && passed ~= total
-        error('MOLETests:Failed', '%d of %d gradient test cases failed.', total-passed, total);
-    end
+    mole_test_setup();
+    [passed, total] = run_test_cases(testFunctions, nargout == 0);
 end
 
 function testAxisAssembly()
@@ -103,7 +97,7 @@ function testInvalidGrid()
     grid = grid_fixture(9,11,false,false);
     grid.valid = false;
     errors = MOLE_errors();
-    expect_gradient_error(@() grad2D(4,grid,errors),errors,'MOLE_ERR_OP_GRID_HAS_ERRORS');
+    expect_mole_error(@() grad2D(4,grid,errors),'MOLE_ERR_OP_GRID_HAS_ERRORS',errors);
 end
 
 function testAxisCellCounts()
@@ -112,8 +106,8 @@ function testAxisCellCounts()
     for index = 1:size(counts,1)
         grid = grid_fixture(counts(index,1),counts(index,2),false,false);
         errors = MOLE_errors();
-        expect_gradient_error(@() grad2D(4,grid,errors), ...
-                              errors,'MOLE_ERR_OP_INSUFFICIENT_CELLS');
+        expect_mole_error(@() grad2D(4,grid,errors), ...
+                          'MOLE_ERR_OP_INSUFFICIENT_CELLS',errors);
     end
 end
 
@@ -122,7 +116,7 @@ function testUnsupportedTopology()
     grid = grid_fixture(9,11,false,false);
     grid.topology = 'curvilinear';
     errors = MOLE_errors();
-    expect_gradient_error(@() grad2D(4,grid,errors),errors,'MOLE_ERR_OP_UNSUPPORTED_TOPOLOGY');
+    expect_mole_error(@() grad2D(4,grid,errors),'MOLE_ERR_OP_UNSUPPORTED_TOPOLOGY',errors);
 end
 
 function testInvalidDimension()
@@ -130,7 +124,7 @@ function testInvalidDimension()
     grid = grid_fixture(9,11,false,false);
     grid.dim = 1;
     errors = MOLE_errors();
-    expect_gradient_error(@() grad2D(4,grid,errors),errors,'MOLE_ERR_INVALID_GRID_DIM');
+    expect_mole_error(@() grad2D(4,grid,errors),'MOLE_ERR_INVALID_GRID_DIM',errors);
 end
 
 
@@ -140,7 +134,7 @@ function testInvalidPeriodicCount()
         grid = grid_fixture(9,11,false,false);
         grid.bc.isPeriodic = flags{1};
         errors = MOLE_errors();
-        expect_gradient_error(@() grad2D(4,grid,errors),errors,'MOLE_ERR_INVALID_ISPERIODIC_DIM');
+        expect_mole_error(@() grad2D(4,grid,errors),'MOLE_ERR_INVALID_ISPERIODIC_DIM',errors);
     end
 end
 

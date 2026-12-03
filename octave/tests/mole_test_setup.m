@@ -9,6 +9,8 @@ function paths = mole_test_setup()
 % Recursively adds current source and test-helper folders to the path.
 % Returns sourceFiles for coverage and suiteFiles for portable test discovery.
 % The ci folder contains reporting adapters and is not a portable suite.
+% Raises MOLETests:DuplicateName if two current .m files on the path share a
+% function name, because the copy that runs would depend on path order.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).
@@ -34,6 +36,9 @@ function paths = mole_test_setup()
     % Collect .m files for coverage and discovery; exclude CI adapters
     [sourceDirs, paths.sourceFiles] = localWalk(paths.src, '');
     [testDirs, testFiles] = localWalk(paths.tests, fullfile(paths.tests, 'ci'));
+    % Check before changing the path so a conflict leaves it untouched.
+    localRequireUniqueNames([localOnPath(paths.sourceFiles, paths.src), ...
+                             localOnPath(testFiles, paths.tests)]);
     % Add current source and test-helper folders to the search path
     localAddFolders(sourceDirs, paths.src);
     localAddFolders(testDirs, paths.tests);
@@ -86,23 +91,48 @@ end
 function localAddFolders(folders, root)
     % addpath prepends; reverse traversal puts parents before descendants.
     for i = numel(folders):-1:1
-        % Inspect only components inside this root, not its ancestor folders.
-        relative = folders{i}(numel(root)+1:end);
-        parts = regexp(relative, '[\\/]', 'split');
-        % Package, class, and private folders resolve through their parents.
-        % Exclude these folders and their descendants from direct path entries.
-        special = false;
-        for j = 1:numel(parts)
-            if ~isempty(parts{j}) && (parts{j}(1) == '+' || parts{j}(1) == '@' || strcmp(parts{j}, 'private'))
-                special = true;
-                break;
-            end
-        end
-        if ~special
+        if ~localIsScoped(folders{i}, root)
             addpath(folders{i});
         end
     end
 end
 
+function scoped = localIsScoped(folder, root)
+    % Package, class, and private folders resolve through their parents.
+    % They and their descendants are never direct search-path entries.
+    % Inspect only components inside this root, not its ancestor folders.
+    parts = regexp(folder(numel(root)+1:end), '[\\/]', 'split');
+    scoped = false;
+    for j = 1:numel(parts)
+        if ~isempty(parts{j}) && (parts{j}(1) == '+' || parts{j}(1) == '@' || strcmp(parts{j}, 'private'))
+            scoped = true;
+            return;
+        end
+    end
+end
 
+function files = localOnPath(files, root)
+    % Keep files whose folders become direct search-path entries.
+    keep = true(size(files));
+    for i = 1:numel(files)
+        keep(i) = ~localIsScoped(fileparts(files{i}), root);
+    end
+    files = files(keep);
+end
+
+function localRequireUniqueNames(files)
+    % Function names are case-insensitive on some file systems.
+    names = cell(size(files));
+    for i = 1:numel(files)
+        [~, names{i}] = fileparts(files{i});
+    end
+    [sortedNames, order] = sort(lower(names));
+    for i = 2:numel(sortedNames)
+        if strcmp(sortedNames{i}, sortedNames{i-1})
+            error('MOLETests:DuplicateName', ...
+                  'Function %s is defined by more than one file:\n  %s\n  %s', ...
+                  names{order(i)}, files{order(i-1)}, files{order(i)});
+        end
+    end
+end
 

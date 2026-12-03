@@ -37,11 +37,8 @@ function [passed, total, testFunctions] = test_gradNonPeriodic(runTests)
         passed = 0;
         return;
     end
-    gradient_test_setup();
-    [passed, total] = run_gradient_test_cases(testFunctions);
-    if nargout == 0 && passed ~= total
-        error('MOLETests:Failed', '%d of %d gradient test cases failed.', total - passed, total);
-    end
+    mole_test_setup();
+    [passed, total] = run_test_cases(testFunctions, nargout == 0);
 end
 
 function testSparseMatrixDimensions()
@@ -120,28 +117,28 @@ function testInsufficientCells()
     % Reject too few cells for the requested order.
     errors = MOLE_errors();
     grid = struct('m', 7, 'dx', 1, 'valid', true);
-    expect_gradient_error(@() gradNonPeriodic(4, grid, errors), errors, 'MOLE_ERR_OP_INSUFFICIENT_CELLS');
+    expect_mole_error(@() gradNonPeriodic(4, grid, errors), 'MOLE_ERR_OP_INSUFFICIENT_CELLS', errors);
 end
 
 function testOddOrder()
     % Reject an odd accuracy order.
     errors = MOLE_errors();
     grid = struct('m', 16, 'dx', 1, 'valid', true);
-    expect_gradient_error(@() gradNonPeriodic(3, grid, errors), errors, 'MOLE_ERR_OP_INVALID_ORDER');
+    expect_mole_error(@() gradNonPeriodic(3, grid, errors), 'MOLE_ERR_OP_INVALID_ORDER', errors);
 end
 
 function testUnsupportedEvenOrder()
     % Reject an unimplemented even accuracy order.
     errors = MOLE_errors();
     grid = struct('m', 21, 'dx', 1, 'valid', true);
-    expect_gradient_error(@() gradNonPeriodic(10, grid, errors), errors, 'MOLE_ERR_OP_INVALID_ORDER');
+    expect_mole_error(@() gradNonPeriodic(10, grid, errors), 'MOLE_ERR_OP_INVALID_ORDER', errors);
 end
 
 function testOrderBelowTwo()
     % Reject an accuracy order below two.
     errors = MOLE_errors();
     grid = struct('m', 16, 'dx', 1, 'valid', true);
-    expect_gradient_error(@() gradNonPeriodic(0, grid, errors), errors, 'MOLE_ERR_OP_INVALID_ORDER');
+    expect_mole_error(@() gradNonPeriodic(0, grid, errors), 'MOLE_ERR_OP_INVALID_ORDER', errors);
 end
 
 function testInvalidGrid()
@@ -149,5 +146,5 @@ function testInvalidGrid()
     grid = gradient_test_grid(17, .125, false);
     grid.valid = false;
     errors = MOLE_errors();
-    expect_gradient_error(@() gradNonPeriodic(4, grid, errors), errors, 'MOLE_ERR_OP_GRID_HAS_ERRORS');
+    expect_mole_error(@() gradNonPeriodic(4, grid, errors), 'MOLE_ERR_OP_GRID_HAS_ERRORS', errors);
 end

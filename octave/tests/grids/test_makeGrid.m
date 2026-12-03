@@ -10,7 +10,7 @@ function [passed, total, testFunctions] = test_makeGrid(runTests)
 % DESCRIPTION
 % Runs named test functions in GNU Octave (MATLAB compatible) and reports each result.
 % Returns the number of successful cases and the total number of cases.
-% Without output arguments, raises MOLETests:Incomplete if any case fails.
+% Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).
@@ -36,11 +36,8 @@ function [passed, total, testFunctions] = test_makeGrid(runTests)
         passed = 0;
         return;
     end
-    grid_test_setup();
-    [passed, total] = run_grid_test_cases(testFunctions);
-    if nargout == 0 && passed ~= total
-        error('MOLETests:Incomplete', '%d of %d tests failed.', total - passed, total);
-    end
+    mole_test_setup();
+    [passed, total] = run_test_cases(testFunctions, nargout == 0);
 end
 
 function testNameValueGrid1D()
