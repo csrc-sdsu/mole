@@ -29,7 +29,7 @@ function G = grad(k, grid, errorObj)
     %Check whether the grid is valid
     if ~grid.valid
         %print all the grid parameters grid has
-        params = ''
+        params = '';
         errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'grad', true, params);
     end
 

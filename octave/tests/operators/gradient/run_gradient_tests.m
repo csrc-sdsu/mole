@@ -1,6 +1,6 @@
 function report = run_gradient_tests(verbose)
 % PURPOSE
-% Run the three one-dimensional gradient suites in GNU Octave.
+% Run the one-dimensional gradient suites in GNU Octave.
 %
 % SYNTAX
 % run_gradient_tests()
@@ -39,8 +39,9 @@ function report = run_gradient_tests(verbose)
                   dependencies{i});
         end
     end
-    % This explicit list selects the three 1D suites, not the 2D or 3D suites.
-    names = {'test_grad', 'test_gradPeriodic', 'test_gradNonPeriodic'};
+    % This explicit list selects the 1D suites, not the 2D or 3D suites.
+    names = {'test_grad', 'test_gradPeriodic', 'test_gradNonPeriodic', ...
+             'testGradient'};
     results = struct('name', {}, 'passed', {}, 'total', {}, 'failed', {}, 'output', {});
     for i = 1:numel(names)
         % Require the selected suite file to exist before attempting execution.

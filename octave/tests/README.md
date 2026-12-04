@@ -119,7 +119,7 @@ Choose one of the following commands for the scope you want to run:
 ```octave
 test_errors();              % Error-logging tests.
 run_grid_tests(true);       % Grid suites, with individual diagnostics.
-run_gradient_tests(true);   % The three one-dimensional gradient suites.
+run_gradient_tests(true);   % The one-dimensional gradient suites.
 test_grad2D();              % Two-dimensional gradient assembly and interface.
 test_grad3D();              % Three-dimensional gradient assembly and interface.
 ```
