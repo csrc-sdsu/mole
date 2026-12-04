@@ -56,7 +56,7 @@ function testGradOfPolynomial1D()
         dx = (x2-x1) / m;
 
         % A nonperiodic grid makes grad return the (m+1) x (m+2) operator.
-        G = grad(k, grid_fixture(m, dx));
+        G = grad(k, polynomial_test_grid(m, dx));
 
         % The scalar field holds both boundary values around the m cell
         % centers; the vector field holds the m+1 face (node) positions.
@@ -91,7 +91,7 @@ function testGradOfPolynomial2D()
         dy = (y2 - y1) / n;
 
         % grad2D reads the counts and spacings for both axes from the grid.
-        G = grad2D(k, grid_fixture(m, dx, n, dy));
+        G = grad2D(k, polynomial_test_grid(m, dx, n, dy));
 
         % staggered grid components
         nodes_x = (x1:dx:x2)';
@@ -150,7 +150,7 @@ function testGradOfPolynomial3D()
         dz = (z2 - z1) / o;
 
         % grad3D reads the counts and spacings for all three axes from the grid.
-        G = grad3D(k, grid_fixture(m, dx, n, dy, o, dz));
+        G = grad3D(k, polynomial_test_grid(m, dx, n, dy, o, dz));
 
         % staggered grid components
         nodes_x = (x1:dx:x2)';
@@ -192,25 +192,5 @@ function testGradOfPolynomial3D()
         assert(norm(err) < tol, ...
                sprintf('3D polynomial gradient failed for k = %d: norm(err) = %.3g, tol = %.3g.', ...
                        k, norm(err), tol));
-    end
-end
-
-function grid = grid_fixture(m, dx, n, dy, o, dz)
-    % Supply the uniform grid metadata read by grad, grad2D, and grad3D.
-    % Arguments follow the legacy grad(k, m, dx, n, dy, o, dz) order, so the
-    % number of count/spacing pairs supplied selects the dimension.
-    % Coordinate arrays are not generated: the cases build their own fields.
-    dim = nargin / 2;
-    % The legacy operators were nonperiodic, so every axis is flagged false.
-    grid = struct('dim', dim, 'topology', 'uniform', 'valid', true, ...
-                  'm', m, 'dx', dx, ...
-                  'bc', struct('isPeriodic', false(1, dim)));
-    if dim >= 2
-        grid.n = n;
-        grid.dy = dy;
-    end
-    if dim == 3
-        grid.o = o;
-        grid.dz = dz;
     end
 end

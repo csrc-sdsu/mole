@@ -1,80 +1,102 @@
-function D = div3D(k, m, dx, n, dy, o, dz, dc, nc)
+function D = div3D(k, grid, errorObj)
 % PURPOSE
-% Returns a three-dimensional mimetic divergence operator depending on whether
-% or not the operator will contain a periodic boundary condition type
-%                              a0 U + b0 dU/dn = g,
-%
-% DESCRIPTION
-% Parameters:
-%                k : Order of accuracy
-%                m : Number of cells
-%               dx : Step size
-%                n : Number of cells along y-axis
-%               dy : Step size along y-axis
-%                o : Number of cells along z-axis
-%               dz : Step size along z-axis
-%    (optional) dc : a0 (6x1 vector for left, right, bottom, top, front, back boundary types, resp.)
-%    (optional) nc : b0 (6x1 vector for left, right, bottom, top, front, back boundary types, resp.)
+% Construct a three-dimensional mimetic divergence on a uniform Cartesian grid.
 %
 % SYNTAX
-% D = div3D(k, m, dx, n, dy, o, dz)
-% D = div3D(k, m, dx, n, dy, o, dz, dc, nc)
+% D = div3D(k, grid)
+% D = div3D(k, grid, errorObj)
 %
+% DESCRIPTION
+%        k : Order of accuracy: 2, 4, 6, or 8.
+%     grid : Validated three-dimensional MOLE grid with m, n, o, dx, dy,
+%            dz, and three logical grid.bc.isPeriodic flags for x, y, z.
+% errorObj : Optional MOLE_errors object receiving construction errors.
+%
+% Each axis requires at least 2*k + 1 cells. The sparse operator acts on the
+% face values [Ux(:); Uy(:); Uz(:)], with x along the first array dimension,
+% y along the second, and z along the third. Their array sizes are
+% [m+~px,n,o], [m,n+~py,o], and [m,n,o+~pz], where px, py, pz are the flags;
+% periodic faces are represented once.
+%
+% D returns center values for an array of size
+% [m + 2*~px, n + 2*~py, o + 2*~pz]. Nonperiodic axes include their two
+% boundary values, whose rows are zero.
+% One-dimensional operators are constructed through div using metadata
+% only; coordinate arrays are neither copied nor regenerated.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).
 % See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
 % ----------------------------------------------------------------------------
-%
-
-    if nargin ~= 7 && nargin ~= 9
-        error('div3D:InvalidNumArgs', 'div3D expects 7 or 9 arguments');
+    if nargin < 3
+        errorObj = MOLE_errors();
     end
-    
-    % for legacy code
-    if nargin == 7
-        D = divNonPeriodic3D(k, m, dx, n, dy, o, dz);
-        return;
+    if nargin < 2
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'div3D', true, ...
+                           'div3D expects k, grid, and an optional error object.');
+    end
+    if ~grid.valid
+        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'div3D', true);
+    end
+    if ~isscalar(grid.dim) || grid.dim ~= 3
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'div3D', true, ...
+                           'div3D requires a three-dimensional grid.');
+    end
+    % Check the flag count before indexing any individual axis.
+    if numel(grid.bc.isPeriodic) ~= 3
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'div3D', true, ...
+                           'Three periodic flags are required, one for each axis.');
+    end
+    if ~islogical(grid.bc.isPeriodic)
+        errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'div3D', true);
     end
 
-    % verify bc-type sizes
-    assert(all(size(dc) == [6 1]), 'dc is a 6x1 vector');
-    assert(all(size(nc) == [6 1]), 'nc is a 6x1 vector');
+    m = grid.m;
+    n = grid.n;
+    o = grid.o;
+    % Remap each axis to the m/dx fields expected by the 1D dispatcher.
+    xGrid = struct('dim', 1, 'valid', grid.valid, ...
+                   'topology', grid.topology, 'm', m, 'dx', grid.dx, ...
+                   'bc', struct('isPeriodic', grid.bc.isPeriodic(1)));
+    yGrid = xGrid;
+    yGrid.m = n;
+    yGrid.dx = grid.dy;
+    yGrid.bc.isPeriodic = grid.bc.isPeriodic(2);
+    zGrid = xGrid;
+    zGrid.m = o;
+    zGrid.dx = grid.dz;
+    zGrid.bc.isPeriodic = grid.bc.isPeriodic(3);
 
-    % D depends on whether bc is periodic or not in each axis
-    qrl = find(dc(1:2).*dc(1:2) + nc(1:2).*nc(1:2),1);
-    if isempty(qrl)
-        Dx = divPeriodic(k, m, dx);
-        Im = speye(m, m);
+    % Reuse the existing stencils, order checks, and cell-count checks.
+    Dx = div(k, xGrid, errorObj);
+    Dy = div(k, yGrid, errorObj);
+    Dz = div(k, zGrid, errorObj);
+
+    % Embed transverse interior values into the output center layout.
+    % A nonperiodic axis places its interior centers in rows 2..end-1,
+    % leaving zero rows at the boundary values; periodic axes have none.
+    if grid.bc.isPeriodic(1)
+        Im = speye(m);
     else
-        Dx = divNonPeriodic(k, m, dx);
-        Im = sparse(m+2, m);
-        Im(2:(m+2)-1, :) = speye(m, m);
+        Im = sparse(2:m+1, 1:m, ones(1, m), m+2, m);
+    end
+    if grid.bc.isPeriodic(2)
+        In = speye(n);
+    else
+        In = sparse(2:n+1, 1:n, ones(1, n), n+2, n);
+    end
+    if grid.bc.isPeriodic(3)
+        Io = speye(o);
+    else
+        Io = sparse(2:o+1, 1:o, ones(1, o), o+2, o);
     end
 
-    qbt = find(dc(3:4).*dc(3:4) + nc(3:4).*nc(3:4),1);
-    if isempty(qbt)
-        Dy = divPeriodic(k, n, dy);
-        In = speye(n, n);
-    else
-        Dy = divNonPeriodic(k, n, dy);
-        In = sparse(n+2, n);
-        In(2:(n+2)-1, :) = speye(n, n);
-    end
-
-    qzf = find(dc(5:6).*dc(5:6) + nc(5:6).*nc(5:6),1);
-    if isempty(qzf)
-        Dz = divPeriodic(k, o, dz);
-        Io = speye(o, o);
-    else
-        Dz = divNonPeriodic(k, o, dz);
-        Io = sparse(o+2, o);
-        Io(2:(o+2)-1, :) = speye(o, o);
-    end
-    
+    % For column-major data, kron(C, kron(B, A)) applies A along x, B along
+    % y, and C along z. Each block differentiates one face family and embeds
+    % the other two axes; side by side, the blocks sum at every center.
     Sx = kron(kron(Io, In), Dx);
     Sy = kron(kron(Io, Dy), Im);
     Sz = kron(kron(Dz, In), Im);
-    
+
     D = [Sx Sy Sz];
 end

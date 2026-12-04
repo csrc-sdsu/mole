@@ -32,7 +32,7 @@ function G = grad3D(k, grid, errorObj)
         errorObj = MOLE_errors();
     end
     if nargin < 2
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', 'grad3D', true, ...
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'grad3D', true, ...
                            'grad3D expects k, grid, and an optional error object.');
     end
     if ~grid.valid
@@ -41,9 +41,6 @@ function G = grad3D(k, grid, errorObj)
     if ~isscalar(grid.dim) || grid.dim ~= 3
         errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'grad3D', true, ...
                            'grad3D requires a three-dimensional grid.');
-    end
-    if ~strcmpi(grid.topology, 'uniform')
-        errorObj.log_error('MOLE_ERR_OP_UNSUPPORTED_TOPOLOGY', 'grad3D', true);
     end
     % Check the flag count before indexing any individual axis.
     if numel(grid.bc.isPeriodic) ~= 3

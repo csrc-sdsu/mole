@@ -21,7 +21,7 @@
   },
   "MAKE_GRID_MISSING_ARGS": {
     "Code": 16,
-    "Message": "The number of arguments doesn't match the args actually passed."
+    "Message": "A required grid attribute was not supplied."
   },
   "MAKE_GRID_UNKNOWN_ATTRIBUTE": {
     "Code": 17,
@@ -30,6 +30,10 @@
   "MAKE_GRID_DUPLICATE_ATTRIBUTES": {
     "Code": 18,
     "Message": "Duplicate grid attribute passed"
+  },
+  "MOLE_ERR_INVALID_ARGS": {
+    "Code": 19,
+    "Message": "The number of arguments passed does not match the number the function expects."
   },
   "MOLE_ERR_INVALID_GRID_DIM": {
     "Code": 100,
@@ -166,6 +170,10 @@
   "MOLE_ERR_OP_DIV_INSUFFICIENT_CELLS": {
     "Code": 309,
     "Message": "Divergence requires at least 2*k + 1 cells along each axis."
+  },
+  "MOLE_ERR_OP_LAP_INSUFFICIENT_CELLS": {
+    "Code": 310,
+    "Message": "Laplacian requires at least 2*k + 1 cells along each axis."
   },
   "MOLE_ERR_UTILS_INVALID_MESH_SIZE": {
     "Code": 500,

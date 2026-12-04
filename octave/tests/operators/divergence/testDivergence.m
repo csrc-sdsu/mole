@@ -1,26 +1,60 @@
-classdef testDivergence < matlab.unittest.TestCase
-    methods (Test)
-        function testNullityOfDivergence(testCase)
-            origPath = path;
-            cleanupObj = onCleanup(@() path(origPath));
-            addpath(genpath('../../src/old_version'))
-            
-            ks = [2, 4, 6, 8];  % Different orders of accuracy
-            tol = 1e-10;
+function [passed, total, testFunctions] = testDivergence(runTests)
+% PURPOSE
+% Test that the one-dimensional divergence annihilates a constant field.
+% SYNTAX
+% testDivergence()
+% [passed, total] = testDivergence()
+% [~, total, testFunctions] = testDivergence(false)
+% DESCRIPTION
+% Builds nonperiodic operators through the div dispatcher at orders 2, 4,
+% 6, and 8 and requires the divergence of a constant face field to vanish
+% at every center, including the two zero boundary rows.
+% Runs named cases in MATLAB or GNU Octave and reports every result.
+% Passing false lists case handles without executing them.
+% Without output arguments, raises MOLETests:Failed if any case fails.
+% ----------------------------------------------------------------------------
+% SPDX-License-Identifier: GPL-3.0-or-later
+% © 2008-2024 San Diego State University Research Foundation (SDSURF).
+% See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
+% ----------------------------------------------------------------------------
+    if nargin < 1
+        runTests = true;
+    elseif ~islogical(runTests) || ~isscalar(runTests)
+        error('MOLETests:InvalidInput', 'runTests must be a logical scalar.');
+    end
+    testFunctions = { ...
+        @testNullityOfDivergence};
+    total = numel(testFunctions);
+    if ~runTests
+        passed = 0;
+        return;
+    end
+    mole_test_setup();
+    [passed, total] = run_test_cases(testFunctions, nargout == 0);
+end
 
-            for k = ks
-                m = 2 * k + 1;
-                dx = 1 / m;
+function testNullityOfDivergence()
+    % A constant field has zero divergence, so D*field must vanish everywhere.
+    ks = [2, 4, 6, 8];  % Different orders of accuracy
+    tol = 1e-10;
 
-                D = div(k, m, dx);
+    for k = ks
+        % div requires at least 2*k + 1 cells; this is that minimum.
+        m = 2 * k + 1;
+        dx = 1 / m;
 
-                field = ones(m + 1, 1);
+        % Supply the fields div reads; a nonperiodic grid makes div return the
+        % (m+2) x (m+1) operator acting on the m+1 face values.
+        grid = struct('m', m, 'dx', dx, 'valid', true, ...
+                      'bc', struct('isPeriodic', false));
+        D = div(k, grid);
 
-                sol = D * field;
+        field = ones(m + 1, 1);
 
-                testCase.verifyLessThan(norm(sol), tol, ...
-                    sprintf("Nullity test failed for k = %d", k));
-            end
-        end
+        sol = D * field;
+
+        assert(norm(sol) < tol, ...
+               sprintf('Nullity test failed for k = %d: norm(sol) = %.3g, tol = %.3g.', ...
+                       k, norm(sol), tol));
     end
 end

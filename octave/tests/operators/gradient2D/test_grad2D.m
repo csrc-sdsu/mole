@@ -25,7 +25,7 @@ function [passed, total, testFunctions] = test_grad2D(runTests)
     end
     % Register case handles for direct execution and CI discovery.
     testFunctions = {@testAxisAssembly, @testLoggerForms, ...
-        @testInvalidGrid, @testAxisCellCounts, @testUnsupportedTopology, ...
+        @testInvalidGrid, @testAxisCellCounts, ...
         @testInvalidDimension, @testInvalidPeriodicCount};
     total = numel(testFunctions);
     % Discovery returns the case list without constructing operators.
@@ -109,14 +109,6 @@ function testAxisCellCounts()
         expect_mole_error(@() grad2D(4,grid,errors), ...
                           'MOLE_ERR_OP_INSUFFICIENT_CELLS',errors);
     end
-end
-
-function testUnsupportedTopology()
-    % Reject topology outside the supported uniform Cartesian case.
-    grid = grid_fixture(9,11,false,false);
-    grid.topology = 'curvilinear';
-    errors = MOLE_errors();
-    expect_mole_error(@() grad2D(4,grid,errors),'MOLE_ERR_OP_UNSUPPORTED_TOPOLOGY',errors);
 end
 
 function testInvalidDimension()

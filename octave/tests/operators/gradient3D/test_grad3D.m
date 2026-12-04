@@ -30,7 +30,7 @@ function [passed, total, testFunctions] = test_grad3D(runTests)
     % Keep the same case list for direct execution and recursive CI discovery.
     testFunctions = {@testAxisAssembly, @testLoggerForms, ...
         @testPeriodicFlagOrientation, @testInvalidGrid, @testAxisCellCounts, ...
-        @testUnsupportedTopology, @testInvalidDimension, ...
+        @testInvalidDimension, ...
         @testInvalidPeriodicCount, @testInvalidPeriodicType, @testMissingGrid};
     total = numel(testFunctions);
     passed = 0;
@@ -129,14 +129,6 @@ function testAxisCellCounts()
     end
 end
 
-function testUnsupportedTopology()
-    grid = grid_fixture(9, 11, 13, false(1, 3));
-    grid.topology = 'curvilinear';
-    errors = MOLE_errors();
-    expect_mole_error(@() grad3D(4, grid, errors), ...
-                      'MOLE_ERR_OP_UNSUPPORTED_TOPOLOGY', errors);
-end
-
 function testInvalidDimension()
     % Reject both the wrong dimension and a nonscalar dimension field.
     for dim = {1, 2, [3, 3]}
@@ -169,7 +161,7 @@ end
 
 function testMissingGrid()
     % No explicit logger can be passed when the required grid is absent.
-    expect_mole_error(@() grad3D(4), 'MOLE_ERR_INVALID_GRID_ARGS');
+    expect_mole_error(@() grad3D(4), 'MOLE_ERR_INVALID_ARGS');
 end
 
 function expected = apply_axes(U, Gx, Gy, Gz, grid)

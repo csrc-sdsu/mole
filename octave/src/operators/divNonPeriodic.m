@@ -1,16 +1,19 @@
-function D = divNonPeriodic(k, m, dx)
+function D = divNonPeriodic(k, grid, errorObj)
 % PURPOSE
-% Returns a m+2 by m+1 one-dimensional mimetic divergence operator
+% Returns a grid.m+2 by grid.m+1 one-dimensional mimetic divergence operator
 %
 % DESCRIPTION
 % Parameters:
-%                k : Order of accuracy
-%                m : Number of cells
-%               dx : Step size
+%                k    : Order of accuracy
+%                grid : MOLE grid object
+%            errorObj : (optional) MOLE_errors object receiving construction errors
+%
+% Rows correspond to the m cell centers plus the two boundary values, the
+% same layout gradNonPeriodic acts on; the first and last rows are zero.
 %
 % SYNTAX
-% D = divNonPeriodic(k, m, dx)
-%
+% D = divNonPeriodic(k, grid)
+% D = divNonPeriodic(k, grid, errorObj)
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).
@@ -18,13 +21,32 @@ function D = divNonPeriodic(k, m, dx)
 % ----------------------------------------------------------------------------
 %
 
-    % Assertions:
-    assert(k >= 2, 'k >= 2');
-    assert(mod(k, 2) == 0, 'k % 2 = 0');
-    assert(m >= 2*k+1, ['m >= ' num2str(2*k+1) ' for k = ' num2str(k)]);
+    if nargin < 3
+        errorObj = MOLE_errors();
+    end
 
+    % Check whether the grid is valid
+    if ~grid.valid
+        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'divNonPeriodic', true);
+    end
+
+    if k < 2 || mod(k, 2) ~= 0 || k > 8
+        params = sprintf(['Order of accuracy k must be 2, 4, 6, or 8' ...
+         ' but k: %s was given.'], mat2str(k));
+        errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'divNonPeriodic', true, params);
+    end
+    if grid.m < 2*k + 1
+        params = sprintf('grid.m and k must meet m >= %s for k = %s', ...
+                num2str(2*k + 1), mat2str(k));
+        errorObj.log_error('MOLE_ERR_OP_DIV_INSUFFICIENT_CELLS', 'divNonPeriodic', true, params);
+    end
+    m = grid.m;
+    dx = grid.dx;
     D = sparse(m+2, m+1);
 
+    % Row 1 and row m+2 stay zero; each case fills the boundary-adjacent rows
+    % with the one-sided block A (mirrored at the right end) and the interior
+    % rows with the centered stencil.
     switch k
         case 2
             for i = 2:m+1

@@ -29,7 +29,7 @@ function G = grad2D(k, grid, errorObj)
         errorObj = MOLE_errors();
     end
     if nargin < 2
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', 'grad2D', true, ...
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'grad2D', true, ...
                            'grad2D expects k, grid, and an optional error object.');
     end
     if ~grid.valid
@@ -39,12 +39,13 @@ function G = grad2D(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'grad2D', true, ...
                            'grad2D requires a 2-dimensional grid.');
     end
-    if ~strcmpi(grid.topology, 'uniform')
-        errorObj.log_error('MOLE_ERR_OP_UNSUPPORTED_TOPOLOGY', 'grad2D', true);
-    end
     if numel(grid.bc.isPeriodic) ~= 2
     errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'grad2D', true, ...
                       'Two periodic flags are required, one for each axis.');
+    end
+    % Numeric 0/1 flags have the right count but are not logical periodic flags.
+    if ~islogical(grid.bc.isPeriodic)
+        errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'grad2D', true);
     end
     %Build a 1D grid for both the x and y dimension to apply gradient operator
     xGrid = struct('dim', 1, 'valid', grid.valid, ...

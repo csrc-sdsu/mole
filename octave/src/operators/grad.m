@@ -26,6 +26,13 @@ function G = grad(k, grid, errorObj)
         errorObj = MOLE_errors();
     end
 
+    %Check function number of arguments first: every later check reads grid
+    %fields, so a missing grid would otherwise fail with a raw Octave error.
+    if nargin ~= 2 && nargin ~= 3
+        params = 'grad expects k, grid, and an optional error object.';
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'grad', true, params);
+    end
+
     %Check whether the grid is valid
     if ~grid.valid
         %print all the grid parameters grid has
@@ -33,13 +40,6 @@ function G = grad(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'grad', true, params);
     end
 
-    %Check function number of arguments
-    if nargin ~= 2 && nargin ~= 3
-        params = sprintf('Grad expects 2 or 3 arguments', mat2str(k));
-        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'grad', true, params);
-    end
-    
-   
     % Check order of accuracy
     if k < 2 || mod(k, 2) ~= 0 || k > 8
         params = sprintf('Order of accuracy k must be greater than 2 and even but k: %s was  given.', mat2str(k));
