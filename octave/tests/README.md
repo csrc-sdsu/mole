@@ -25,6 +25,9 @@ contains `octave/`. No C++ build is required by the current shared test suites.
 - `operators/gradient/`: one-dimensional gradient operators.
 - `operators/gradient2D/`: two-dimensional gradient assembly and interface.
 - `operators/gradient3D/`: three-dimensional gradient assembly and interface.
+- `operators/divergence/`: one-dimensional divergence operators.
+- `operators/divergence2D/`: two-dimensional divergence assembly and interface.
+- `operators/divergence3D/`: three-dimensional divergence assembly and interface.
 - `reporting/`: JUnit XML serialization used by the Octave runner.
 - `utilities/`: helpers shared by more than one test area; see
   [Shared helpers](#shared-helpers).
@@ -122,11 +125,15 @@ run_grid_tests(true);       % Grid suites, with individual diagnostics.
 run_gradient_tests(true);   % The one-dimensional gradient suites.
 test_grad2D();              % Two-dimensional gradient assembly and interface.
 test_grad3D();              % Three-dimensional gradient assembly and interface.
+run_divergence_tests(true); % The one-dimensional divergence suites.
+test_div2D();               % Two-dimensional divergence assembly and interface.
+test_div3D();               % Three-dimensional divergence assembly and interface.
 ```
 
-`run_gradient_tests` covers the 1D suites only; `run_mole_tests` includes the
-1D, 2D, and 3D suites automatically. Group runners are convenient subsets and
-are not executed again by the all-tests runner. Their suite lists are explicit;
+`run_gradient_tests` and `run_divergence_tests` cover their 1D suites only;
+`run_mole_tests` includes the 1D, 2D, and 3D suites automatically. Group
+runners are convenient subsets and are not executed again by the all-tests
+runner. Their suite lists are explicit;
 update the relevant group runner if a new suite should belong to that subset.
 Individual suites return `[passed, total]` when requested; group runners return
 report structures. When capturing suite counts, check them explicitly:
@@ -301,9 +308,10 @@ shared case catalog.
 4. Run the affected suite, then run `run_mole_tests()` from the configured
    Octave session.
 
-The current grid and 1D gradient group runners count declarations of the form
-`function testName()`. Use this naming and declaration style for cases, and
-reserve it for registered cases. Give local helpers other names.
+The current grid, 1D gradient, and 1D divergence group runners count
+declarations of the form `function testName()`. Use this naming and declaration
+style for cases, and reserve it for registered cases. Give local helpers other
+names.
 
 Keep each case independent: create fresh mutable objects, avoid relying on
 execution order, and clean up any resources or state it changes. Use portable
