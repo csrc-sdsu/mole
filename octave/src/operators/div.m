@@ -1,22 +1,27 @@
 function D = div(k, grid, errorObj)
 % PURPOSE
-% This divergence operator computes the net outward flux per unit length of
-% a vector field, mapping values on cell faces to values at cell centers.
+% Returns the one-dimensional mimetic divergence operator. The divergence
+% measures the net outward flux of a vector field per unit length. The
+% operator takes the values of the vector field at the cell faces and
+% approximates its divergence at the cell centers.
 %
 % DESCRIPTION
-% Returns a one-dimensional mimetic divergence operator depending on whether
-% or not the operator will contain a periodic boundary condition type
+% Returns a periodic or a nonperiodic divergence operator, depending on the
+% boundary conditions of the grid. The boundary conditions have the form
 %                              a0 U + b0 dU/dn = g,
-% as recorded by grid.bc.isPeriodic.
+% and validateGrid sets grid.bc.isPeriodic to true when the boundary
+% coefficients grid.bc.dc and grid.bc.nc are all zero.
+%   Periodic:    divPeriodic returns a grid.m by grid.m operator.
+%   Nonperiodic: divNonPeriodic returns a grid.m+2 by grid.m+1 operator.
+%                Its first and last rows, for the two boundary points, are
+%                zero.
 %
 % Parameters:
 %                k    : Order of accuracy: 2, 4, 6, or 8
-%                grid : MOLE grid object with m, dx, valid, and bc.isPeriodic
-%            errorObj : (optional) MOLE_errors object receiving construction errors
-%
-% The grid requires at least 2*k + 1 cells. A periodic grid returns the
-% grid.m by grid.m operator from divPeriodic; otherwise divNonPeriodic
-% returns the grid.m+2 by grid.m+1 operator, whose two boundary rows are zero.
+%                grid : MOLE grid object with m, dx, valid, and
+%                       bc.isPeriodic. The grid needs at least 2*k + 1 cells.
+%            errorObj : (optional) MOLE_errors object that records errors.
+%                       A new MOLE_errors object is used when omitted.
 %
 % SYNTAX
 %  D = div(k, grid)
@@ -31,7 +36,9 @@ function D = div(k, grid, errorObj)
         errorObj = MOLE_errors();
     end
 
-    % Check the argument count first: every later check reads grid fields.
+    % Check the number of arguments first. Every later check reads grid
+    % fields, so a missing grid would otherwise fail with an Octave error
+    % instead of a MOLE error.
     if nargin < 2
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'div', true, ...
                            'div expects k, grid, and an optional error object.');
@@ -42,19 +49,21 @@ function D = div(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'div', true);
     end
 
-    % Check order of accuracy, exist only for k = 2, 4, 6, and 8.
+    % Check the order of accuracy: only k = 2, 4, 6, and 8 are implemented.
     if k < 2 || mod(k, 2) ~= 0 || k > 8
         params = sprintf('Order of accuracy k must be 2, 4, 6, or 8 but k: %s was given.', mat2str(k));
         errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'div', true, params);
     end
 
-    % Divergence requires one more cell than the gradient: m >= 2*k + 1.
+    % Check the number of cells: the divergence needs at least 2*k + 1
+    % cells, one more than the gradient.
     if grid.m < 2*k + 1
         params = sprintf('grid.m and k must meet m >= %s for k = %s', num2str(2*k + 1), mat2str(k));
         errorObj.log_error('MOLE_ERR_OP_DIV_INSUFFICIENT_CELLS', 'div', true, params);
     end
 
-    % Dispatch on the periodic flag computed from dc and nc by validateGrid.
+    % Return the periodic or nonperiodic operator, using the periodic flag
+    % that validateGrid computes from grid.bc.dc and grid.bc.nc.
     if grid.bc.isPeriodic
         D = divPeriodic(k, grid, errorObj);
     else

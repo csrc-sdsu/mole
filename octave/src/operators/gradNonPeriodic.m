@@ -1,11 +1,19 @@
 function G = gradNonPeriodic(k, grid, errorObj)
 % PURPOSE
-% Returns a m+1 by m+2 one-dimensional mimetic gradient operator
+% Returns a m+1 by m+2 one-dimensional mimetic gradient operator when the
+% boundary condition is not periodic.
 %
 % DESCRIPTION
 % Parameters:
-%                k : Order of accuracy
-%                grid : MOLE grid object
+%                k    : Order of accuracy: 2, 4, 6, or 8
+%                grid : MOLE grid object with m (number of cells, at least
+%                       2*k), dx (step size), and valid
+%            errorObj : (optional) MOLE_errors object that records errors.
+%                       A new MOLE_errors object is used when omitted.
+%
+% G takes m+2 values: the value at the left boundary, the m cell-center
+% values, and the value at the right boundary. It returns the derivative at
+% the m+1 cell faces, from the left boundary face to the right boundary face.
 %
 % SYNTAX
 % G = gradNonPeriodic(k, grid)
@@ -22,17 +30,19 @@ function G = gradNonPeriodic(k, grid, errorObj)
         errorObj = MOLE_errors();
     end
 
-    %Check whether the grid is valid
+    % Check whether the grid is valid
     if ~grid.valid
         errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'gradNonPeriodic', true);
     end
 
+    % Check the order of accuracy: only k = 2, 4, 6, and 8 are implemented.
     if k < 2 || mod(k, 2) ~= 0 || k > 8
-        params = sprintf(['Order of accuracy k must be greater than 2 and' ...
-         'even but k: %s was  given.'], mat2str(k));
+        params = sprintf(['Order of accuracy k must be 2, 4, 6, or 8' ...
+         ' but k: %s was given.'], mat2str(k));
         errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'gradNonPeriodic', true, params);
 
     end
+    % Check the number of cells: the gradient needs at least 2*k cells.
     if grid.m < 2*k
         params = sprintf('grid.m and k must meet m >= %s for k = %s', ...
                 num2str(2*k), mat2str(k));
@@ -42,6 +52,13 @@ function G = gradNonPeriodic(k, grid, errorObj)
     dx = grid.dx;
     G = sparse(m+1, m+2);
 
+    % For each order, A holds the coefficients for the first k/2 rows of G,
+    % the faces next to the left boundary, where a centered difference would
+    % need values outside the domain. The last k/2 rows use -rot90(A, 2)
+    % (-fliplr(A) when A is one row): A turned left to right and top to
+    % bottom, with the sign changed because reversing the direction of x
+    % changes the sign of the derivative. The for loop fills the rows in
+    % between with the centered difference. All coefficients are for dx = 1.
     switch k
         case 2
             A = [-8/3 3 -1/3];
@@ -81,5 +98,6 @@ function G = gradNonPeriodic(k, grid, errorObj)
                 G(i, i-3:i+4) = [5/7168 -49/5120 245/3072 -1225/1024 1225/1024 -245/3072 49/5120 -5/7168];
             end
     end
+    % Divide by dx to scale the coefficients to the grid's step size.
     G = (1/dx).*G;
 end

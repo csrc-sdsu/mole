@@ -8,21 +8,26 @@ function G = grad3D(k, grid, errorObj)
 %
 % DESCRIPTION
 %        k : Order of accuracy: 2, 4, 6, or 8.
-%     grid : Validated three-dimensional MOLE grid with m, n, o, dx, dy,
-%            dz, and three logical grid.bc.isPeriodic flags for x, y, z.
-% errorObj : Optional MOLE_errors object receiving construction errors.
+%     grid : Three-dimensional MOLE grid from validateGrid with m, n, o, dx,
+%            dy, dz, and three logical grid.bc.isPeriodic flags for x, y, z.
+% errorObj : Optional MOLE_errors object that records errors. A new
+%            MOLE_errors object is used when omitted.
 %
-% Each axis requires at least 2*k cells. The sparse operator acts on U(:),
-% with x along the first array dimension, y along the second, and z along
-% the third. Periodic axes use interior centers only; nonperiodic axes
-% include the two boundary values. The input array therefore has size
-% [m + 2*~px, n + 2*~py, o + 2*~pz], where px, py, pz are the flags.
+% Each axis needs at least 2*k cells. The sparse operator acts on U(:),
+% where U holds the scalar field with x along the first array dimension, y
+% along the second, and z along the third. A periodic axis has only its
+% cell centers; a nonperiodic axis also has its two boundary values. U
+% therefore has size [m + 2*~px, n + 2*~py, o + 2*~pz], where px, py, pz
+% are the periodic flags.
 %
-% G returns all x-face derivatives, then all y-face derivatives, then all
-% z-face derivatives. Their array sizes are [m+~px,n,o], [m,n+~py,o], and
-% [m,n,o+~pz], respectively. Periodic faces are represented once.
-% One-dimensional operators are constructed through grad using metadata
-% only; coordinate arrays are neither copied nor regenerated.
+% G returns all x-derivatives at the x-faces, then all y-derivatives at the
+% y-faces, then all z-derivatives at the z-faces. Their array sizes are
+% [m+~px, n, o], [m, n+~py, o], and [m, n, o+~pz]. On a periodic axis the
+% faces at the two ends are the same face, so it is stored once.
+%
+% The one-dimensional operators are built by grad from a small 1D grid for
+% each axis. The grid's coordinate arrays are not copied or regenerated.
+% Curvilinear grids are not supported.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).
@@ -47,6 +52,8 @@ function G = grad3D(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'grad3D', true, ...
                            'Three periodic flags are required, one for each axis.');
     end
+    % The periodic flags must be logical; numeric 0/1 values are rejected
+    % even when there are three of them.
     if ~islogical(grid.bc.isPeriodic)
         errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'grad3D', true);
     end
@@ -54,7 +61,9 @@ function G = grad3D(k, grid, errorObj)
     m = grid.m;
     n = grid.n;
     o = grid.o;
-    % Remap each axis to the m/dx fields expected by the 1D dispatcher.
+    % Build a 1D grid for each axis so grad can build its 1D operator. grad
+    % reads the number of cells from m and the step size from dx, so the y-
+    % and z-axis values are stored in those fields.
     xGrid = struct('dim', 1, 'valid', grid.valid, ...
                    'topology', grid.topology, 'm', m, 'dx', grid.dx, ...
                    'bc', struct('isPeriodic', grid.bc.isPeriodic(1)));
@@ -67,18 +76,21 @@ function G = grad3D(k, grid, errorObj)
     zGrid.dx = grid.dz;
     zGrid.bc.isPeriodic = grid.bc.isPeriodic(3);
 
-    % Reuse the existing stencils, order checks, and cell-count checks.
+    % 1D gradients along x, y, and z. grad also checks k and the number of
+    % cells on each axis.
     Gx = grad(k, xGrid, errorObj);
     Gy = grad(k, yGrid, errorObj);
     Gz = grad(k, zGrid, errorObj);
 
-    % Clear temporary temporary structures from memory
+    % Clear temporary grids from memory
     clear xGrid;
     clear yGrid;
     clear zGrid;
 
-    % Restrict transverse axes to interior centers, excluding boundary values.
-    % Periodic axes already contain only interior values.
+    % Im (m by m+2) keeps the m cell-center values of a nonperiodic x-axis
+    % and drops its two boundary values. A periodic x-axis has no boundary
+    % values, so Im is the identity. In and Io do the same for the y- and
+    % z-axes.
     if grid.bc.isPeriodic(1)
         Im = speye(m);
     else
@@ -96,8 +108,9 @@ function G = grad3D(k, grid, errorObj)
     end
 
     % For column-major U(:), kron(C, kron(B, A)) applies A along x, B along
-    % y, and C along z. Each block differentiates one axis and restricts the
-    % other two to interior centers, so the selections are used untransposed.
+    % y, and C along z. Sx takes the x-derivative with Gx and keeps only the
+    % y and z cell centers; Sy and Sz do the same for y and z. G stacks the
+    % x-, y-, and z-derivatives in that order.
     Sx = kron(kron(Io, In), Gx);
     Sy = kron(kron(Io, Gy), Im);
     Sz = kron(kron(Gz, In), Im);
