@@ -42,7 +42,7 @@ function D = div(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'div', true);
     end
 
-    % Check order of accuracy; stencils exist only for k = 2, 4, 6, and 8.
+    % Check order of accuracy, exist only for k = 2, 4, 6, and 8.
     if k < 2 || mod(k, 2) ~= 0 || k > 8
         params = sprintf('Order of accuracy k must be 2, 4, 6, or 8 but k: %s was given.', mat2str(k));
         errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'div', true, params);

@@ -11,7 +11,7 @@ function D = divPeriodic(k, grid, errorObj)
 %            errorObj : (optional) MOLE_errors object receiving construction errors
 %
 % The periodic divergence is the negative transpose of the periodic
-% gradient, so it is built from gradPeriodic rather than its own stencils.
+% gradient, so it is built from gradPeriodic rather than its own construction.
 %
 % SYNTAX
 % D = divPeriodic(k, grid)

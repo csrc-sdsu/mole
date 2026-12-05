@@ -72,6 +72,11 @@ function G = grad3D(k, grid, errorObj)
     Gy = grad(k, yGrid, errorObj);
     Gz = grad(k, zGrid, errorObj);
 
+    % Clear temporary temporary structures from memory
+    clear xGrid;
+    clear yGrid;
+    clear zGrid;
+
     % Restrict transverse axes to interior centers, excluding boundary values.
     % Periodic axes already contain only interior values.
     if grid.bc.isPeriodic(1)

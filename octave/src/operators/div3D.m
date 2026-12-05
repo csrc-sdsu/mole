@@ -1,6 +1,6 @@
 function D = div3D(k, grid, errorObj)
 % PURPOSE
-% Construct a three-dimensional mimetic divergence on a uniform Cartesian grid.
+% Construct a three-dimensional mimetic divergence on a uniform Cartesian grid
 %
 % SYNTAX
 % D = div3D(k, grid)
@@ -42,7 +42,7 @@ function D = div3D(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'div3D', true, ...
                            'div3D requires a three-dimensional grid.');
     end
-    % Check the flag count before indexing any individual axis.
+    % Check the flag count for is peridic before indexing any individual axis.
     if numel(grid.bc.isPeriodic) ~= 3
         errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'div3D', true, ...
                            'Three periodic flags are required, one for each axis.');
@@ -54,7 +54,8 @@ function D = div3D(k, grid, errorObj)
     m = grid.m;
     n = grid.n;
     o = grid.o;
-    % Remap each axis to the m/dx fields expected by the 1D dispatcher.
+    % Create a 1D strucuture in order to reusue and apply divergence operator
+    % across 1D dimension
     xGrid = struct('dim', 1, 'valid', grid.valid, ...
                    'topology', grid.topology, 'm', m, 'dx', grid.dx, ...
                    'bc', struct('isPeriodic', grid.bc.isPeriodic(1)));
@@ -67,11 +68,15 @@ function D = div3D(k, grid, errorObj)
     zGrid.dx = grid.dz;
     zGrid.bc.isPeriodic = grid.bc.isPeriodic(3);
 
-    % Reuse the existing stencils, order checks, and cell-count checks.
+    % reuse the exisiting parameters and call divergence operator across each dimension
     Dx = div(k, xGrid, errorObj);
     Dy = div(k, yGrid, errorObj);
     Dz = div(k, zGrid, errorObj);
 
+    % Clear temporary temporary structures from memory
+    clear xGrid;
+    clear yGrid;
+    clear zGrid;
     % Embed transverse interior values into the output center layout.
     % A nonperiodic axis places its interior centers in rows 2..end-1,
     % leaving zero rows at the boundary values; periodic axes have none.
