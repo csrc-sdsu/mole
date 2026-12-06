@@ -4,5 +4,7 @@ Parabolic partial differential equations describe diffusion processes where init
 
 ## Available Examples
 
+- [1D Parabolic Problems](1D/index.md)
+  - [Transport 1D](1D/Transport1D.md)
 - [2D Parabolic Problems](2D/index.md)
   - [Parabolic 2D](2D/Parabolic2D.md)

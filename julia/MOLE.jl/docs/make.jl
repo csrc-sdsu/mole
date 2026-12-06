@@ -30,6 +30,10 @@ makedocs(
             ],
             "Parabolic Problems" => [
                 "Overview" => "examples/Parabolic/index.md",
+                "1D Parabolic Problems" => [
+                    "Overview" => "examples/Parabolic/1D/index.md",
+                    "Transport 1D" => "examples/Parabolic/1D/Transport1D.md",
+                ],
                 "2D Parabolic Problems" => [
                     "Overview" => "examples/Parabolic/2D/index.md",
                     "Parabolic 2D" => "examples/Parabolic/2D/Parabolic2D.md",
