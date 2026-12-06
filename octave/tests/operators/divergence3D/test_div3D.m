@@ -8,12 +8,10 @@ function [passed, total, testFunctions] = test_div3D(runTests)
 % [~, total, testFunctions] = test_div3D(false)
 %
 % DESCRIPTION
-% Exercises all supported orders and all eight periodicity combinations.
-% Compares sparse operator application with separate axis-wise divergences
-% built from the 1D operator, including the zero rows that a nonperiodic
-% axis keeps for its boundary values. Checks validated grids, 3D-specific
-% input errors, and propagation of 1D errors to the supplied logger.
-% One-dimensional stencil accuracy is covered by the 1D divergence suites.
+% Exercises all supported orders and all eight combinations of periodic
+% and nonperiodic axes. Compares D with the 1D divergences applied along x,
+% y, and z, and checks grids from validateGrid and the input errors div3D
+% reports. The 1D coefficients are tested by the 1D divergence suites.
 %
 % Passing false lists case handles without constructing operators or
 % running cases. Without output arguments, raises MOLETests:Failed after
@@ -45,7 +43,7 @@ function [passed, total, testFunctions] = test_div3D(runTests)
 end
 
 function testAxisAssembly()
-    % Unequal counts and spacings make incorrect axis mappings observable.
+    % Different counts and step sizes per axis make swapped axes detectable.
     for k = [2, 4, 6, 8]
         for mask = 0:7
             flags = logical(bitget(mask, 1:3));
@@ -53,8 +51,7 @@ function testAxisAssembly()
             context = sprintf('k=%d, periodic=%s', k, mat2str(flags));
             D = div3D(k, grid);
 
-            % Each nonperiodic axis adds two boundary values to the centers
-            % and one face to the interior ones along that axis.
+            % A nonperiodic axis adds two boundary values and one face.
             cx = grid.m + 2*~flags(1);
             cy = grid.n + 2*~flags(2);
             cz = grid.o + 2*~flags(3);
@@ -69,14 +66,15 @@ function testAxisAssembly()
             Dx = div(k, x);
             Dy = div(k, y);
             Dz = div(k, z);
-            % Each 1D stencil is repeated once per transverse interior line.
+            % D repeats Dx at each (y, z) pair of cell centers, and likewise
+            % for Dy and Dz.
             expectedNnz = nnz(Dx)*grid.n*grid.o ...
                         + grid.m*nnz(Dy)*grid.o ...
                         + grid.m*grid.n*nnz(Dz);
             assert(nnz(D) == expectedNnz, ...
                    [context ': missing or additional stencil entries.']);
 
-            % A deterministic nonseparable field exercises every face block.
+            % A fixed, nonseparable field checks all three face blocks of D.
             values = 1:columns;
             U = (sin(values/7) + cos(values.^2/23)).';
             expected = apply_axes(U, Dx, Dy, Dz, grid);
@@ -113,9 +111,8 @@ function testPeriodicFlagOrientation()
 end
 
 function testValidatedGrids()
-    % Grids from validateGrid mark an axis periodic when both of its dc and
-    % nc pairs are zero; any periodic axis gives topology 'periodic'. div3D
-    % must accept both topologies and match the metadata fixture.
+    % validateGrid marks an axis periodic when its dc and nc are all zero;
+    % div3D must match the grid_fixture operator for both topologies.
     for flags = {false(3, 1), [true; false; true]}
         f = flags{1};
         % Dirichlet ends (dc = 1) on nonperiodic axes, none on periodic ones.
@@ -184,14 +181,13 @@ function testInvalidPeriodicType()
 end
 
 function testMissingGrid()
-    % No explicit logger can be passed when the required grid is absent.
+    % Without a grid no error object can be passed, so only the ID is checked.
     expect_mole_error(@() div3D(4), 'MOLE_ERR_INVALID_ARGS');
 end
 
 function expected = apply_axes(U, Dx, Dy, Dz, grid)
-    % Build the expected center array without a Kronecker product. Face
-    % values along one axis reach only the interior centers of the other
-    % two axes, so nonperiodic boundary entries receive no contribution there.
+    % Expected D*U without kron: each face block contributes only at the
+    % cell centers (ix, iy, iz) of the other two axes.
     flags = grid.bc.isPeriodic;
     m = grid.m; n = grid.n; o = grid.o;
     ix = (1:m) + ~flags(1);
@@ -215,21 +211,21 @@ function expected = apply_axes(U, Dx, Dy, Dz, grid)
     yValues = permute(reshape(Dy*V, size(Dy, 1), m, o), [2, 1, 3]);
     expected(ix, :, iz) = expected(ix, :, iz) + yValues;
 
-    % Repeat for z without constructing another 3D Kronecker operator.
+    % Same for z: put z in the rows, apply Dz, then restore x/y/z ordering.
     V = reshape(permute(Uz, [3, 1, 2]), size(Dz, 2), []);
     zValues = permute(reshape(Dz*V, size(Dz, 1), m, n), [2, 3, 1]);
     expected(ix, iy, :) = expected(ix, iy, :) + zValues;
 end
 
 function grid = grid_fixture(m, n, o, flags)
-    % Isolate operator construction from coordinate generation and validation.
+    % Set only the grid fields div3D reads; no coordinates are generated.
     grid = struct('dim', 3, 'topology', 'uniform', 'valid', true, ...
                   'm', m, 'n', n, 'o', o, 'dx', .125, 'dy', .23, 'dz', .375, ...
                   'bc', struct('isPeriodic', flags));
 end
 
 function [x, y, z] = axis_fixtures(grid)
-    % Supply the count, spacing, and periodicity consumed by each 1D divergence.
+    % Build each axis's 1D grid the same way div3D does.
     x = struct('dim', 1, 'topology', grid.topology, 'valid', grid.valid, ...
                'm', grid.m, 'dx', grid.dx, ...
                'bc', struct('isPeriodic', grid.bc.isPeriodic(1)));

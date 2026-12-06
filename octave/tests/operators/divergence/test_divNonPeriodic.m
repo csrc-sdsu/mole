@@ -6,12 +6,11 @@ function [passed, total, testFunctions] = test_divNonPeriodic(runTests)
 % [passed, total] = test_divNonPeriodic()
 % [~, total, testFunctions] = test_divNonPeriodic(false)
 % DESCRIPTION
-% Exercises orders 2, 4, 6, and 8 on the m+1 face values. Output rows are
-% the two boundary values around the m cell centers, the layout the
-% nonperiodic gradient acts on; both boundary rows must stay zero.
-% Checks polynomial divergence at every center, including the centers
-% next to the boundary that use the one-sided stencil blocks.
-% Constant-field nullity is covered by testDivergence.
+% Exercises orders 2, 4, 6, and 8. D maps the m+1 face values to the left
+% boundary point, the m cell centers, and the right boundary point; both
+% boundary rows must be zero. Checks polynomial divergence at every center,
+% including the one-sided rows near the boundary. Constant fields are
+% tested by testDivergence.
 % Runs named cases in MATLAB or GNU Octave and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
@@ -42,25 +41,25 @@ function [passed, total, testFunctions] = test_divNonPeriodic(runTests)
 end
 
 function testSparseStructure()
-    % Construct sparse rectangular matrices at the accepted minimum count.
+    % At the minimum m = 2*k + 1 cells, D must be sparse and m+2 by m+1.
     for k = [2, 4, 6, 8]
         m = 2*k + 1;
         grid = struct('m', m, 'dx', 1/m, 'valid', true);
         D = divNonPeriodic(k, grid);
         assert(issparse(D), sprintf('D must be sparse for k = %d.', k));
         assert(isequal(size(D), [m+2, m+1]), sprintf('Unexpected size(D) for k = %d.', k));
-        % The boundary rows hold no divergence; boundary conditions fill them.
+        % Rows 1 and m+2 (the boundary points) must be zero.
         assert(nnz(D([1, end], :)) == 0, ...
                sprintf('Boundary rows of D must be zero for k = %d.', k));
-        % Every center row carries a stencil.
+        % Every cell-center row must have nonzero coefficients.
         assert(all(any(D(2:end-1, :), 2)), ...
                sprintf('A center row of D is empty for k = %d.', k));
     end
 end
 
 function testPolynomialDivergence()
-    % An order-k divergence is exact for polynomials through degree k.
-    % m = 2*k + 1 places most centers inside the one-sided boundary blocks.
+    % An order-k divergence is exact for polynomials of degree 1 through k.
+    % At m = 2*k + 1 this includes the one-sided rows (k >= 4) at each end.
     for k = [2, 4, 6, 8]
         m = 2*k + 1; dx = 1/m;
         grid = struct('m', m, 'dx', dx, 'valid', true);
@@ -69,7 +68,7 @@ function testPolynomialDivergence()
         centers = ((1:m)' - .5)*dx;
         for degree = 1:k
             values = faces.^degree;
-            % Zero entries stand for the boundary rows around the centers.
+            % The two zeros are the expected values in the boundary rows.
             expected = [0; degree*centers.^(degree-1); 0];
             difference = norm(D*values - expected, inf);
             tolerance = 256*eps*max(1, norm(D, inf)*norm(values, inf));
@@ -81,7 +80,8 @@ function testPolynomialDivergence()
 end
 
 function testLoggerForms()
-    % Valid calls accept either logger form and remain quiet.
+    % With or without an error object, a valid call returns the same D,
+    % records no errors, and prints nothing.
     grid = struct('m', 17, 'dx', .125, 'valid', true);
     errors = MOLE_errors();
     defaultOutput = evalc('reference = divNonPeriodic(8, grid);');

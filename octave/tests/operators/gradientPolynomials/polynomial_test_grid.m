@@ -10,9 +10,10 @@ function grid = polynomial_test_grid(m, dx, n, dy, o, dz)
 % DESCRIPTION
 % Supplies the dim, topology, valid, cell-count, spacing, and bc.isPeriodic
 % fields read by grad, grad2D, grad3D, div, div2D, and div3D. Arguments
-% follow the legacy operator order (m, dx, n, dy, o, dz), so the number of
-% count/spacing pairs supplied selects the dimension. Every axis is
-% nonperiodic, matching the legacy calls made without boundary coefficients.
+% follow the order of the older operator signatures, such as
+% div2D(k, m, dx, n, dy), so the number of count/spacing pairs supplied
+% selects the dimension. Every axis is nonperiodic, matching the older
+% calls made without boundary coefficients.
 % Coordinate arrays are not generated: the suites build their own fields.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
@@ -25,7 +26,8 @@ function grid = polynomial_test_grid(m, dx, n, dy, o, dz)
               'polynomial_test_grid expects 2, 4, or 6 inputs (count/spacing pairs).');
     end
     dim = nargin / 2;
-    % Logical flags, one per axis, as validateGrid produces them.
+    % One logical flag per axis, all false. The 2D and 3D operators reject
+    % numeric 0/1 flags.
     grid = struct('dim', dim, 'topology', 'uniform', 'valid', true, ...
                   'm', m, 'dx', dx, ...
                   'bc', struct('isPeriodic', false(1, dim)));

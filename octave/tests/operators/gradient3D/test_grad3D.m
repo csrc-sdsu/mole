@@ -8,10 +8,10 @@ function [passed, total, testFunctions] = test_grad3D(runTests)
 % [~, total, testFunctions] = test_grad3D(false)
 %
 % DESCRIPTION
-% Exercises all supported orders and all eight periodicity combinations.
-% Compares sparse operator application with separate axis-wise derivatives.
-% Checks 3D-specific input errors and propagation to the supplied logger.
-% One-dimensional stencil accuracy is covered by the existing 1D suites.
+% Exercises all supported orders and all eight combinations of periodic
+% and nonperiodic axes. Compares G with the 1D gradients applied along x,
+% y, and z, and checks the input errors grad3D reports. The 1D coefficients
+% are tested by the 1D gradient suites.
 %
 % Passing false exposes case handles for discovery without constructing
 % operators or running cases. Without output arguments, raises
@@ -43,7 +43,7 @@ function [passed, total, testFunctions] = test_grad3D(runTests)
 end
 
 function testAxisAssembly()
-    % Unequal counts and spacings make incorrect axis mappings observable.
+    % Different counts and step sizes per axis make swapped axes detectable.
     for k = [2, 4, 6, 8]
         for mask = 0:7
             flags = logical(bitget(mask, 1:3));
@@ -51,7 +51,7 @@ function testAxisAssembly()
             context = sprintf('k=%d, periodic=%s', k, mat2str(flags));
             G = grad3D(k, grid);
 
-            % Each nonperiodic axis includes both boundary center values.
+            % Each nonperiodic axis adds its two boundary values to the input.
             cx = grid.m + 2*~flags(1);
             cy = grid.n + 2*~flags(2);
             cz = grid.o + 2*~flags(3);
@@ -72,7 +72,7 @@ function testAxisAssembly()
             assert(nnz(G) == expectedNnz, ...
                    [context ': missing or additional stencil entries.']);
 
-            % A deterministic nonseparable field exercises every directional block.
+            % A fixed, nonseparable field checks the x, y, and z blocks of G.
             values = 1:(cx*cy*cz);
             U = reshape(sin(values/7) + cos(values.^2/23), cx, cy, cz);
             expected = apply_axes(U, Gx, Gy, Gz, grid);
@@ -160,12 +160,13 @@ function testInvalidPeriodicType()
 end
 
 function testMissingGrid()
-    % No explicit logger can be passed when the required grid is absent.
+    % Without a grid no error object can be passed, so only the ID is checked.
     expect_mole_error(@() grad3D(4), 'MOLE_ERR_INVALID_ARGS');
 end
 
 function expected = apply_axes(U, Gx, Gy, Gz, grid)
-    % Select interior centers only along directions transverse to a derivative.
+    % Each derivative uses every value along its own axis, but only the cell
+    % centers (ix, iy, iz) along the other two axes.
     flags = grid.bc.isPeriodic;
     ix = (1:grid.m) + ~flags(1);
     iy = (1:grid.n) + ~flags(2);
@@ -179,7 +180,7 @@ function expected = apply_axes(U, Gx, Gy, Gz, grid)
     yValues = Gy*reshape(V, size(Gy, 2), []);
     yValues = permute(reshape(yValues, size(Gy, 1), grid.m, grid.o), [2, 1, 3]);
 
-    % Repeat for z without constructing another 3D Kronecker operator.
+    % Same for z: put z in the rows, apply Gz, then restore x/y/z ordering.
     V = permute(U(ix, iy, :), [3, 1, 2]);
     zValues = Gz*reshape(V, size(Gz, 2), []);
     zValues = permute(reshape(zValues, size(Gz, 1), grid.m, grid.n), [2, 3, 1]);
@@ -187,14 +188,14 @@ function expected = apply_axes(U, Gx, Gy, Gz, grid)
 end
 
 function grid = grid_fixture(m, n, o, flags)
-    % Isolate operator construction from coordinate generation and validation.
+    % Set only the grid fields grad3D reads; no coordinates are generated.
     grid = struct('dim', 3, 'topology', 'uniform', 'valid', true, ...
                   'm', m, 'n', n, 'o', o, 'dx', .125, 'dy', .23, 'dz', .375, ...
                   'bc', struct('isPeriodic', flags));
 end
 
 function [x, y, z] = axis_fixtures(grid)
-    % Supply the count, spacing, and periodicity consumed by each 1D gradient.
+    % Build each axis's 1D grid the same way grad3D does.
     x = struct('dim', 1, 'topology', grid.topology, 'valid', grid.valid, ...
                'm', grid.m, 'dx', grid.dx, ...
                'bc', struct('isPeriodic', grid.bc.isPeriodic(1)));

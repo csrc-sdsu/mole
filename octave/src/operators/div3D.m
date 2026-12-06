@@ -53,7 +53,7 @@ function D = div3D(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'div3D', true, ...
                            'Three periodic flags are required, one for each axis.');
     end
-    % The periodic flags must be logical; numeric 0/1 values are rejected
+    % The periodic flags must be logical; numeric 0 or 1 values are rejected
     % even when there are three of them.
     if ~islogical(grid.bc.isPeriodic)
         errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'div3D', true);
@@ -62,9 +62,9 @@ function D = div3D(k, grid, errorObj)
     m = grid.m;
     n = grid.n;
     o = grid.o;
-    % Build a 1D grid for each axis so div can build its 1D operator. div
-    % reads the number of cells from m and the step size from dx, so the y-
-    % and z-axis values are stored in those fields.
+    % Build a 1D grid per axis for div, which reads the cell count from m
+    % and the step size from dx, so the y- and z-axis values go in those
+    % fields.
     xGrid = struct('dim', 1, 'valid', grid.valid, ...
                    'topology', grid.topology, 'm', m, 'dx', grid.dx, ...
                    'bc', struct('isPeriodic', grid.bc.isPeriodic(1)));
@@ -77,8 +77,7 @@ function D = div3D(k, grid, errorObj)
     zGrid.dx = grid.dz;
     zGrid.bc.isPeriodic = grid.bc.isPeriodic(3);
 
-    % 1D divergences along x, y, and z. div also checks k and the number of
-    % cells on each axis.
+    % div also checks k and the number of cells on each axis.
     Dx = div(k, xGrid, errorObj);
     Dy = div(k, yGrid, errorObj);
     Dz = div(k, zGrid, errorObj);
@@ -88,10 +87,9 @@ function D = div3D(k, grid, errorObj)
     clear yGrid;
     clear zGrid;
     % Im (m+2 by m) puts the m cell-center values of a nonperiodic x-axis in
-    % rows 2 to m+1 and leaves rows 1 and m+2, the two boundary values,
-    % zero. A periodic x-axis has no boundary values, so Im is the identity.
-    % In and Io do the same for the y- and z-axes. Im is the transpose of
-    % the Im used in grad3D.
+    % rows 2 to m+1 and leaves the two boundary rows zero. A periodic x-axis
+    % has no boundary values, so Im is the identity. In and Io do the same
+    % for y and z.
     if grid.bc.isPeriodic(1)
         Im = speye(m);
     else
@@ -109,10 +107,8 @@ function D = div3D(k, grid, errorObj)
     end
 
     % For column-major data, kron(C, kron(B, A)) applies A along x, B along
-    % y, and C along z. Sx applies Dx along x and places the result at the
-    % y and z cell centers; Sy and Sz do the same for y and z. With Sx, Sy,
-    % and Sz side by side, D adds the three contributions at every cell
-    % center.
+    % y, and C along z. Sx applies Dx at each y and z cell center; Sy and Sz
+    % do the same for y and z. Side by side, D sums the three terms.
     Sx = kron(kron(Io, In), Dx);
     Sy = kron(kron(Io, Dy), Im);
     Sz = kron(kron(Dz, In), Im);

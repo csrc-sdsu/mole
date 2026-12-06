@@ -12,12 +12,11 @@ function D = divPeriodic(k, grid, errorObj)
 %                       A new MOLE_errors object is used when omitted.
 %
 % D takes the vector field at the m faces and returns the divergence at the
-% m cell centers. Row i is the divergence at cell center i, which lies
-% between faces i and i+1 (face m+1 is face 1).
+% m cell centers. Row i is center i, between faces i and i+1, where face
+% m+1 is face 1.
 %
 % The periodic divergence is the negative transpose of the periodic
-% gradient, D = -G', so it is built from gradPeriodic instead of having its
-% own coefficients.
+% gradient, D = -G', so it is built from gradPeriodic.
 %
 % SYNTAX
 % D = divPeriodic(k, grid)
@@ -44,15 +43,13 @@ function D = divPeriodic(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'divPeriodic', true, params);
     end
 
-    % Check the number of cells here: the divergence needs at least 2*k + 1
-    % cells, but gradPeriodic only checks for 2*k, so it would accept m = 2*k.
+    % gradPeriodic only requires 2*k cells, so check the divergence minimum,
+    % 2*k + 1, here.
     if grid.m < 2*k + 1
         params = sprintf('grid.m and k must meet m >= %s for k = %s', num2str(2*k + 1), mat2str(k));
         errorObj.log_error('MOLE_ERR_OP_DIV_INSUFFICIENT_CELLS', 'divPeriodic', true, params);
     end
 
-    % Build the periodic gradient on the same grid and return its negative
-    % transpose. errorObj is passed on so gradPeriodic records any error in
-    % the same object.
+    % D = -G', with any error recorded in the same errorObj.
     D = - gradPeriodic(k, grid, errorObj)';
 end

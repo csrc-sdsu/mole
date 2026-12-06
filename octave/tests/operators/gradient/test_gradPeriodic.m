@@ -6,8 +6,8 @@ function [passed, total, testFunctions] = test_gradPeriodic(runTests)
 % [passed, total] = test_gradPeriodic()
 % [~, total, testFunctions] = test_gradPeriodic(false)
 % DESCRIPTION
-% Exercises orders 2, 4, 6, and 8 using unique periodic cell centers and
-% compares derivatives with an analytical periodic function.
+% Exercises orders 2, 4, 6, and 8 on m cell centers and m faces (face m+1
+% is face 1). Compares the result with the exact derivative of sin(2*pi*x).
 % Runs named cases in MATLAB or GNU Octave and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
@@ -42,7 +42,7 @@ function [passed, total, testFunctions] = test_gradPeriodic(runTests)
 end
 
 function testSparseMatrixDimensions()
-    % Construct sparse square matrices at the accepted minimum cell count.
+    % At the minimum m = 2*k, G must be sparse, m by m, and nonzero.
     for k = [2, 4, 6, 8]
         m = 2*k;
         grid = struct('m', m, 'dx', 1/m, 'valid', true);
@@ -54,7 +54,7 @@ function testSparseMatrixDimensions()
 end
 
 function testConstantDerivative()
-    % Differentiate a constant to zero at every periodic node.
+    % The derivative of a constant is zero at every face.
     for k = [2, 4, 6, 8]
         m = 2*k + 1;
         grid = struct('m', m, 'dx', 1/m, 'valid', true);
@@ -65,7 +65,7 @@ function testConstantDerivative()
 end
 
 function testPeriodicWraparound()
-    % Second-order differences wrap from the last center to the first.
+    % At k = 2, face i gives (u(i) - u(i-1))/dx; face 1 wraps around to u(m).
     m = 8; dx = .25;
     grid = struct('m', m, 'dx', dx, 'valid', true);
     u = sin((1:m)') + cos(2*(1:m)');
@@ -76,7 +76,7 @@ function testPeriodicWraparound()
 end
 
 function testConvergence()
-    % Refinement produces the expected order of periodic differentiation.
+    % Halving dx must reduce the largest error by more than 2^(k-1).
     for k = [2, 4, 6, 8]
         derivativeError = zeros(1, 2);
         for level = 1:2
@@ -95,7 +95,8 @@ function testConvergence()
 end
 
 function testLoggerForms()
-    % Valid calls accept either logger form and remain quiet.
+    % With or without an error object, a valid call returns the same G,
+    % records no errors, and prints nothing.
     grid = struct('m', 17, 'dx', .125, 'valid', true);
     errors = MOLE_errors();
     defaultOutput = evalc('reference = gradPeriodic(8, grid);');
@@ -108,7 +109,7 @@ function testLoggerForms()
 end
 
 function testInsufficientCells()
-    % Reject too few cells for the requested order.
+    % Reject m = 7 for k = 4: the gradient needs at least 2*k = 8 cells.
     errors = MOLE_errors();
     grid = struct('m', 7, 'dx', 1, 'valid', true);
     expect_mole_error(@() gradPeriodic(4, grid, errors), 'MOLE_ERR_OP_INSUFFICIENT_CELLS', errors);

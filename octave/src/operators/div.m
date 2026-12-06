@@ -1,9 +1,8 @@
 function D = div(k, grid, errorObj)
 % PURPOSE
-% Returns the one-dimensional mimetic divergence operator. The divergence
-% measures the net outward flux of a vector field per unit length. The
-% operator takes the values of the vector field at the cell faces and
-% approximates its divergence at the cell centers.
+% Returns the one-dimensional mimetic divergence operator, which takes
+% vector field values at the cell faces and approximates the net outward
+% flux per unit length at the cell centers.
 %
 % DESCRIPTION
 % Returns a periodic or a nonperiodic divergence operator, depending on the
@@ -36,9 +35,8 @@ function D = div(k, grid, errorObj)
         errorObj = MOLE_errors();
     end
 
-    % Check the number of arguments first. Every later check reads grid
-    % fields, so a missing grid would otherwise fail with an Octave error
-    % instead of a MOLE error.
+    % Check this first: the later checks read grid fields, so a missing grid
+    % would fail with an Octave error instead of a MOLE error.
     if nargin < 2
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'div', true, ...
                            'div expects k, grid, and an optional error object.');
@@ -62,8 +60,6 @@ function D = div(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_OP_DIV_INSUFFICIENT_CELLS', 'div', true, params);
     end
 
-    % Return the periodic or nonperiodic operator, using the periodic flag
-    % that validateGrid computes from grid.bc.dc and grid.bc.nc.
     if grid.bc.isPeriodic
         D = divPeriodic(k, grid, errorObj);
     else

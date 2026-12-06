@@ -44,7 +44,7 @@ function [passed, total, testFunctions] = testGradPolynomial(runTests)
 end
 
 function testGradOfPolynomial1D()
-    % Differentiate x^k on [x1, x2] through the 1D grad dispatcher.
+    % Differentiate x^k on [x1, x2] with the 1D grad.
     ks = [2, 4, 6, 8];  % Different orders of accuracy
     tol = 1e-11;
     x1 = 0;
@@ -58,8 +58,8 @@ function testGradOfPolynomial1D()
         % A nonperiodic grid makes grad return the (m+1) x (m+2) operator.
         G = grad(k, polynomial_test_grid(m, dx));
 
-        % The scalar field holds both boundary values around the m cell
-        % centers; the vector field holds the m+1 face (node) positions.
+        % sfield: boundary points and cell centers, where G takes its input.
+        % vfield: the m+1 faces (nodes), where G returns the derivative.
         sfield = [x1, x1+dx/2:dx:x2-dx/2, x2]';
         vfield = (x1:dx:x2)';
 
@@ -93,13 +93,13 @@ function testGradOfPolynomial2D()
         % grad2D reads the counts and spacings for both axes from the grid.
         G = grad2D(k, polynomial_test_grid(m, dx, n, dy));
 
-        % staggered grid components
+        % Face (node) and cell-center positions along each axis.
         nodes_x = (x1:dx:x2)';
         nodes_y = (y1:dy:y2)';
         centers_x = (x1+dx/2:dx:x2-dx/2)';
         centers_y = (y1+dy/2:dy:y2-dy/2)';
 
-        % set up vector field
+        % Face coordinates where G returns values.
         % meshgrid(Y, X) puts x along the first array dimension, matching the
         % column-major ordering of the x-face and y-face blocks of grad2D.
         [~, vfield_x] = meshgrid(centers_y, nodes_x);
@@ -107,7 +107,7 @@ function testGradOfPolynomial2D()
         [vfield_y, ~] = meshgrid(nodes_y, centers_x);
         vfield_y = reshape(vfield_y, [], 1);
 
-        % set up scalar field
+        % Coordinates of G's input values.
         % Each nonperiodic axis carries its two boundary values, giving the
         % (m+2) x (n+2) input that grad2D expects.
         [sfield_y, sfield_x] = meshgrid([y1,centers_y',y2]', [x1,centers_x',x2]');
@@ -152,7 +152,7 @@ function testGradOfPolynomial3D()
         % grad3D reads the counts and spacings for all three axes from the grid.
         G = grad3D(k, polynomial_test_grid(m, dx, n, dy, o, dz));
 
-        % staggered grid components
+        % Face (node) and cell-center positions along each axis.
         nodes_x = (x1:dx:x2)';
         nodes_y = (y1:dy:y2)';
         nodes_z = (z1:dz:z2)';
@@ -160,7 +160,7 @@ function testGradOfPolynomial3D()
         centers_y = (y1+dy/2:dy:y2-dy/2)';
         centers_z = (z1+dz/2:dz:z2-dz/2)';
 
-        % set up vector field
+        % Face coordinates where G returns values.
         % meshgrid(Y, X, Z) orders the arrays x, y, z, matching the
         % column-major ordering of the x-, y-, and z-face blocks of grad3D.
         [~, vfield_x, ~] = meshgrid(centers_y, nodes_x, centers_z);
@@ -170,7 +170,7 @@ function testGradOfPolynomial3D()
         [~, ~, vfield_z] = meshgrid(centers_y, centers_x, nodes_z);
         vfield_z = reshape(vfield_z, [], 1);
 
-        % set up scalar field
+        % Coordinates of G's input values.
         % Each nonperiodic axis carries its two boundary values, giving the
         % (m+2) x (n+2) x (o+2) input that grad3D expects.
         [sfield_y, sfield_x, sfield_z] = meshgrid([y1,centers_y',y2]', ...

@@ -1,10 +1,7 @@
 function G = grad(k, grid, errorObj)
 % PURPOSE
-% Returns the one-dimensional mimetic gradient operator. The gradient of a
-% scalar field is the vector of its partial derivatives; in one dimension
-% it is the derivative du/dx. The operator takes the values of the scalar
-% field at the cell centers and approximates its derivative at the cell
-% faces.
+% Returns the one-dimensional mimetic gradient operator, which takes scalar
+% field values at the cell centers and approximates du/dx at the cell faces.
 %
 % DESCRIPTION
 % Returns a periodic or a nonperiodic gradient operator, depending on the
@@ -35,9 +32,8 @@ function G = grad(k, grid, errorObj)
         errorObj = MOLE_errors();
     end
 
-    % Check the number of arguments first. Every later check reads grid
-    % fields, so a missing grid would otherwise fail with an Octave error
-    % instead of a MOLE error.
+    % Check this first: the later checks read grid fields, so a missing grid
+    % would fail with an Octave error instead of a MOLE error.
     if nargin ~= 2 && nargin ~= 3
         params = 'grad expects k, grid, and an optional error object.';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'grad', true, params);
@@ -63,8 +59,6 @@ function G = grad(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_OP_INSUFFICIENT_CELLS', 'grad', true, params);
     end
 
-    % Return the periodic or nonperiodic operator, using the periodic flag
-    % that validateGrid computes from grid.bc.dc and grid.bc.nc.
     if grid.bc.isPeriodic
         G = gradPeriodic(k, grid, errorObj);
     else

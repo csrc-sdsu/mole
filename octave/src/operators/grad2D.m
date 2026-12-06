@@ -50,14 +50,13 @@ function G = grad2D(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'grad2D', true, ...
                            'Two periodic flags are required, one for each axis.');
     end
-    % The periodic flags must be logical; numeric 0/1 values are rejected
+    % The periodic flags must be logical; numeric 0 or 1 values are rejected
     % even when there are two of them.
     if ~islogical(grid.bc.isPeriodic)
         errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'grad2D', true);
     end
-    % Build a 1D grid for each axis so grad can build its 1D operator. grad
-    % reads the number of cells from m and the step size from dx, so the
-    % y-axis values are stored in those fields.
+    % Build a 1D grid per axis for grad, which reads the cell count from m
+    % and the step size from dx, so the y-axis values go in those fields.
     xGrid = struct('dim', 1, 'valid', grid.valid, ...
                    'topology', grid.topology, 'm', grid.m, 'dx', grid.dx, ...
                    'bc', struct('isPeriodic', grid.bc.isPeriodic(1)));
@@ -66,8 +65,7 @@ function G = grad2D(k, grid, errorObj)
     yGrid.dx = grid.dy;
     yGrid.bc.isPeriodic = grid.bc.isPeriodic(2);
 
-    % 1D gradients along x and y. grad also checks k and the number of cells
-    % on each axis.
+    % grad also checks k and the number of cells on each axis.
     Gx = grad(k, xGrid, errorObj);
     Gy = grad(k, yGrid, errorObj);
     
@@ -90,9 +88,7 @@ function G = grad2D(k, grid, errorObj)
     end
 
     % For column-major U(:), kron(B, A) applies A along x and B along y.
-    % kron(In, Gx) applies Gx to each column of U (each line along x) and
-    % keeps only the columns at the y cell centers. kron(Gy, Im) applies Gy
-    % to each row of U (each line along y) and keeps only the rows at the x
-    % cell centers. G stacks the x-derivatives on top of the y-derivatives.
+    % kron(In, Gx) differentiates along x at each y cell center, and
+    % kron(Gy, Im) differentiates along y at each x cell center.
     G = [kron(In, Gx); kron(Gy, Im)];
 end

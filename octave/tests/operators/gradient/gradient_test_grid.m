@@ -1,11 +1,12 @@
 function grid = gradient_test_grid(m, dx, isPeriodic)
 % PURPOSE
-% Construct a one-dimensional fixture for gradient unit tests.
+% Build a minimal one-dimensional grid struct for the gradient tests.
 % SYNTAX
 % grid = gradient_test_grid(m, dx, isPeriodic)
 % DESCRIPTION
-% Supplies the valid, m, dx, and bc.isPeriodic fields consumed by grad.
-% Integration tests construct grids directly through validateGrid.
+% Sets only the fields grad reads: valid, m (number of cells), dx (step
+% size), and bc.isPeriodic. Tests that need a complete grid build it with
+% validateGrid instead.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).

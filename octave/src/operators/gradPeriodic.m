@@ -11,12 +11,9 @@ function G = gradPeriodic(k, grid, errorObj)
 %            errorObj : (optional) MOLE_errors object that records errors.
 %                       A new MOLE_errors object is used when omitted.
 %
-% On a periodic grid the faces at the two ends of the domain are the same
-% face, so there are m faces and m cell centers. G takes the m cell-center
-% values and returns the derivative at the m faces. Row i is the derivative
-% at face i, which lies between cell centers i-1 and i (cell center 0 is
-% cell center m). Every row has the same coefficients as the row above,
-% shifted one column to the right, so G is a circulant matrix.
+% G takes the m cell-center values and returns the derivative at the m
+% faces (the faces at the two ends of the domain are the same face). Row i
+% is face i, between cell centers i-1 and i, where center 0 is center m.
 %
 % SYNTAX
 % G = gradPeriodic(k, grid)
@@ -50,22 +47,18 @@ function G = gradPeriodic(k, grid, errorObj)
     end
     m = grid.m;
     dx = grid.dx;
-    % Construct the circulant matrix. V holds the coefficients that every
-    % row uses, and idx(i, j) is the position in V of the coefficient that
-    % goes in G(i, j).
+    % Construct the circulant matrix G(i, j) = V(idx(i, j)): each row is the
+    % row above shifted one column right.
     V = sparse(1, m); % coefficients shared by all rows, for dx = 1
     idx = repmat(-1,m, m); % position in V for each entry of G
-    % The next three lines give idx(i, j) = mod(i - j + 1, m) + 1, so moving
-    % one row down and one column right gives the same position in V.
+    % idx(i, j) = mod(i - j + 1, m) + 1
     idx(:,1) = 1:m;
     idx = cumsum(idx, 2);
     idx = rem(idx+m, m) + 1;
 
-    % Coefficients of the centered difference for each order, for dx = 1.
-    % In row i, V(2) multiplies cell center i and V(3) multiplies cell
-    % center i-1, the two centers next to face i. V(1) multiplies center
-    % i+1, V(4) center i-2, V(5) center i-3, and so on. V(end) and V(end-1)
-    % wrap around to centers i+2 and i+3.
+    % Centered-difference coefficients. In row i, V(1), V(2), V(3), V(4), ...
+    % multiply centers i+1, i, i-1, i-2, ...; V(end) and V(end-1) wrap around
+    % to centers i+2 and i+3.
     switch k
         case 2
             V(2:3) = [1, -1];
@@ -80,7 +73,6 @@ function G = gradPeriodic(k, grid, errorObj)
             V(1:6) = [-245/3072, 1225/1024, -1225/1024, 245/3072, -49/5120, 5/7168]; V(end-1) = -5/7168; V(end) = 49/5120;
     end
 
-    % Fill G with the coefficients of V, then divide by dx.
     G = V(idx);
     G = (1/dx).*G;
 end

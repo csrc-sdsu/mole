@@ -9,8 +9,10 @@ function [passed, total, testFunctions] = test_grad2D(runTests)
 %
 % DESCRIPTION
 % Runs independent cases in GNU Octave using the shared test utilities.
-% Checks sparse assembly, axis mapping, mixed periodicity, and errors
-% specific to the two-dimensional interface.
+% Checks that G is sparse, has the right size, and matches the 1D
+% gradients applied along x and y, for every order and every combination
+% of periodic and nonperiodic axes. Also checks the input errors grad2D
+% reports.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
@@ -49,8 +51,8 @@ function testAxisAssembly()
                 % Nonperiodic axes include two boundary values in the input
                 cx = grid.m+2*(~px);
                 cy = grid.n+2*(~py);
-                % Count x and y face outputs
-                % Periodic seams are not repeated
+                % Rows: the (m+~px)*n x-faces, then the m*(n+~py) y-faces.
+                % A periodic axis stores its end face once.
                 rows = (grid.m + ~px) * grid.n+grid.m * (grid.n + ~py);
                 assert(issparse(G));
                 assert(isequal(size(G),[rows,cx*cy]));
@@ -59,19 +61,21 @@ function testAxisAssembly()
                 Gx = grad(k,x); Gy = grad(k,y);
                 % Use a deterministic field that varies along both axes.
                 U = reshape(sin(1:size(G,2)),size(Gx,2),size(Gy,2));
-                % Differentiate each column in x and omitting y-boundary padding
+                % Apply Gx down each column of U. If y is nonperiodic, the
+                % first and last columns hold y boundary values and are skipped.
                 if py
                     xValues = Gx*U;
                 else
                     xValues = Gx*U(:,2:end-1);
                 end
-                % Differentiate each row in y and omitting x-boundary padding
+                % Apply Gy along each row of U. If x is nonperiodic, the
+                % first and last rows hold x boundary values and are skipped.
                 if px
                     yValues = U*Gy.';
                 else
                     yValues = U(2:end-1,:)*Gy.';
                 end
-                % Stack x before y matching the column-major field layout
+                % G returns all x-derivatives, then all y-derivatives.
                 expected = [xValues(:);yValues(:)];
                 % Allow roundoff scaled by the operator and field magnitudes.
                 tolerance = 128 * eps * max(1,norm(G,inf)*norm(U(:),inf));
@@ -82,7 +86,8 @@ function testAxisAssembly()
 end
 
 function testLoggerForms()
-    % Check matching operators, quiet output, and zero recorded errors.
+    % With or without an error object, grad2D returns the same G, prints
+    % nothing, and records no errors.
     grid = grid_fixture(9,11,false,true);
     errors = MOLE_errors();
     defaultOutput = evalc('G = grad2D(4,grid);');
@@ -112,7 +117,7 @@ function testAxisCellCounts()
 end
 
 function testInvalidDimension()
-    % Reject a dimension flag inconsistent with the 2D interface.
+    % Reject a grid whose dim is not 2.
     grid = grid_fixture(9,11,false,false);
     grid.dim = 1;
     errors = MOLE_errors();
@@ -131,14 +136,14 @@ function testInvalidPeriodicCount()
 end
 
 function grid = grid_fixture(m,n,px,py)
-    % Supply synthetic grid metadata without generating coordinate arrays.
+    % Set only the grid fields grad2D reads; no coordinate arrays are built.
     grid = struct('dim',2,'topology','uniform','valid',true, ...
                   'm',m,'n',n,'dx',.125,'dy',.23, ...
                   'bc',struct('isPeriodic',[px;py]));
 end
 
 function [x,y] = axis_fixtures(grid)
-    % Map each axis into the 1D grad interface used by the reference.
+    % Build each axis's 1D grid the same way grad2D does.
     x = struct('dim',1,'topology',grid.topology,'valid',grid.valid, ...
                'm',grid.m,'dx',grid.dx,'bc',struct('isPeriodic',grid.bc.isPeriodic(1)));
     y = x;

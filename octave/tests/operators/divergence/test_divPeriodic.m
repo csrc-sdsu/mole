@@ -6,12 +6,10 @@ function [passed, total, testFunctions] = test_divPeriodic(runTests)
 % [passed, total] = test_divPeriodic()
 % [~, total, testFunctions] = test_divPeriodic(false)
 % DESCRIPTION
-% Exercises orders 2, 4, 6, and 8 on m unique periodic faces, where face j
-% lies at (j-1)*dx and center j at (j-1/2)*dx, so center j sits between
-% faces j and j+1 and face m+1 wraps around to face 1. Checks the seam
-% stencil, convergence against an analytical periodic field, and the
-% discrete divergence theorem. Also checks the 2*k + 1 cell minimum that
-% divPeriodic enforces itself, since gradPeriodic accepts 2*k cells.
+% Exercises orders 2, 4, 6, and 8 on m faces and m cell centers; center j
+% lies between faces j and j+1, and face m+1 is face 1. Checks the
+% wraparound, convergence, the discrete divergence theorem, and the 2*k + 1
+% cell minimum, which divPeriodic checks because gradPeriodic accepts 2*k.
 % Runs named cases in MATLAB or GNU Octave and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
@@ -45,7 +43,7 @@ function [passed, total, testFunctions] = test_divPeriodic(runTests)
 end
 
 function testSparseMatrixDimensions()
-    % Construct sparse square matrices at the accepted minimum cell count.
+    % At the minimum m = 2*k + 1, D must be sparse, m by m, and nonzero.
     for k = [2, 4, 6, 8]
         m = 2*k + 1;
         grid = struct('m', m, 'dx', 1/m, 'valid', true);
@@ -71,8 +69,7 @@ function testConstantDivergence()
 end
 
 function testPeriodicWraparound()
-    % At second order, center j differences faces j+1 and j; the last
-    % center must take its right face from face 1 across the seam.
+    % At k = 2, center j gives (u(j+1) - u(j))/dx; center m wraps to u(1).
     m = 8; dx = .25;
     grid = struct('m', m, 'dx', dx, 'valid', true);
     D = divPeriodic(2, grid);
@@ -107,9 +104,9 @@ function testConvergence()
 end
 
 function testDiscreteConservation()
-    % On a closed periodic domain every face flux leaves one cell and enters
-    % its neighbor, so each column of D must sum to zero. Then sum(D*u) = 0
-    % for any face field u: the discrete divergence theorem with no boundary.
+    % Columns of D sum to zero because D = -G' and G gives zero for a
+    % constant, so sum(D*u) = 0: the discrete divergence theorem with no
+    % boundary.
     for k = [2, 4, 6, 8]
         m = 2*k + 1;
         grid = struct('m', m, 'dx', 1/m, 'valid', true);
@@ -123,7 +120,8 @@ function testDiscreteConservation()
 end
 
 function testLoggerForms()
-    % Valid calls accept either logger form and remain quiet.
+    % With or without an error object, a valid call returns the same D,
+    % records no errors, and prints nothing.
     grid = struct('m', 17, 'dx', .125, 'valid', true);
     errors = MOLE_errors();
     defaultOutput = evalc('reference = divPeriodic(8, grid);');

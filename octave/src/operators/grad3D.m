@@ -52,7 +52,7 @@ function G = grad3D(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'grad3D', true, ...
                            'Three periodic flags are required, one for each axis.');
     end
-    % The periodic flags must be logical; numeric 0/1 values are rejected
+    % The periodic flags must be logical; numeric 0 or 1 values are rejected
     % even when there are three of them.
     if ~islogical(grid.bc.isPeriodic)
         errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'grad3D', true);
@@ -61,9 +61,9 @@ function G = grad3D(k, grid, errorObj)
     m = grid.m;
     n = grid.n;
     o = grid.o;
-    % Build a 1D grid for each axis so grad can build its 1D operator. grad
-    % reads the number of cells from m and the step size from dx, so the y-
-    % and z-axis values are stored in those fields.
+    % Build a 1D grid per axis for grad, which reads the cell count from m
+    % and the step size from dx, so the y- and z-axis values go in those
+    % fields.
     xGrid = struct('dim', 1, 'valid', grid.valid, ...
                    'topology', grid.topology, 'm', m, 'dx', grid.dx, ...
                    'bc', struct('isPeriodic', grid.bc.isPeriodic(1)));
@@ -76,8 +76,7 @@ function G = grad3D(k, grid, errorObj)
     zGrid.dx = grid.dz;
     zGrid.bc.isPeriodic = grid.bc.isPeriodic(3);
 
-    % 1D gradients along x, y, and z. grad also checks k and the number of
-    % cells on each axis.
+    % grad also checks k and the number of cells on each axis.
     Gx = grad(k, xGrid, errorObj);
     Gy = grad(k, yGrid, errorObj);
     Gz = grad(k, zGrid, errorObj);
@@ -89,8 +88,7 @@ function G = grad3D(k, grid, errorObj)
 
     % Im (m by m+2) keeps the m cell-center values of a nonperiodic x-axis
     % and drops its two boundary values. A periodic x-axis has no boundary
-    % values, so Im is the identity. In and Io do the same for the y- and
-    % z-axes.
+    % values, so Im is the identity. In and Io do the same for y and z.
     if grid.bc.isPeriodic(1)
         Im = speye(m);
     else
@@ -108,9 +106,8 @@ function G = grad3D(k, grid, errorObj)
     end
 
     % For column-major U(:), kron(C, kron(B, A)) applies A along x, B along
-    % y, and C along z. Sx takes the x-derivative with Gx and keeps only the
-    % y and z cell centers; Sy and Sz do the same for y and z. G stacks the
-    % x-, y-, and z-derivatives in that order.
+    % y, and C along z. Sx differentiates along x at each y and z cell
+    % center; Sy and Sz do the same for y and z.
     Sx = kron(kron(Io, In), Gx);
     Sy = kron(kron(Io, Gy), Im);
     Sz = kron(kron(Gz, In), Im);

@@ -6,9 +6,9 @@ function [passed, total, testFunctions] = testGradient(runTests)
 % [passed, total] = testGradient()
 % [~, total, testFunctions] = testGradient(false)
 % DESCRIPTION
-% Builds nonperiodic operators through the grad dispatcher at orders 2, 4,
-% 6, and 8 and requires the derivative of a constant to vanish at every
-% face, including both boundary faces.
+% Builds nonperiodic operators with grad at orders 2, 4, 6, and 8 and
+% requires the derivative of a constant to vanish at every face, including
+% both boundary faces.
 % Runs named cases in MATLAB or GNU Octave and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.

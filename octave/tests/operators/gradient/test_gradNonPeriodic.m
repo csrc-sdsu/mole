@@ -6,8 +6,9 @@ function [passed, total, testFunctions] = test_gradNonPeriodic(runTests)
 % [passed, total] = test_gradNonPeriodic()
 % [~, total, testFunctions] = test_gradNonPeriodic(false)
 % DESCRIPTION
-% Exercises orders 2, 4, 6, and 8 with endpoint-padded cell-center data.
-% Checks polynomial differentiation at boundary and interior nodes.
+% Exercises orders 2, 4, 6, and 8. G takes m+2 values (the m cell centers
+% with a boundary value at each end) and returns the derivative at the m+1
+% faces. Checks polynomial derivatives at the boundary and interior faces.
 % Runs named cases in MATLAB or GNU Octave and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
@@ -42,7 +43,7 @@ function [passed, total, testFunctions] = test_gradNonPeriodic(runTests)
 end
 
 function testSparseMatrixDimensions()
-    % Construct sparse rectangular matrices at the accepted minimum count.
+    % At the minimum m = 2*k, G must be sparse, m+1 by m+2, and nonzero.
     for k = [2, 4, 6, 8]
         m = 2*k;
         grid = struct('m', m, 'dx', 1/m, 'valid', true);
@@ -54,7 +55,7 @@ function testSparseMatrixDimensions()
 end
 
 function testConstantDerivative()
-    % Differentiate a constant to zero, including both boundary nodes.
+    % The derivative of a constant is zero at every face, boundaries included.
     for k = [2, 4, 6, 8]
         m = 2*k + 1;
         grid = struct('m', m, 'dx', .125, 'valid', true);
@@ -65,7 +66,7 @@ function testConstantDerivative()
 end
 
 function testPolynomialDerivatives()
-    % Differentiate polynomials through the requested accuracy order.
+    % An order-k gradient is exact for polynomials of degree 1 through k.
     for k = [2, 4, 6, 8]
         m = 2*k; dx = 1/m;
         grid = struct('m', m, 'dx', dx, 'valid', true);
@@ -82,7 +83,8 @@ function testPolynomialDerivatives()
 end
 
 function testConvergence()
-    % Check convergence over boundary and interior derivative values.
+    % Halving dx must reduce the largest error over all faces, boundary
+    % faces included, by more than a factor of 2^(k-1).
     for k = [2, 4, 6, 8]
         derivativeError = zeros(1, 2);
         for level = 1:2
@@ -101,7 +103,8 @@ function testConvergence()
 end
 
 function testLoggerForms()
-    % Valid calls accept either logger form and remain quiet.
+    % With or without an error object, a valid call returns the same G,
+    % records no errors, and prints nothing.
     grid = struct('m', 17, 'dx', .125, 'valid', true);
     errors = MOLE_errors();
     defaultOutput = evalc('reference = gradNonPeriodic(8, grid);');
@@ -114,7 +117,7 @@ function testLoggerForms()
 end
 
 function testInsufficientCells()
-    % Reject too few cells for the requested order.
+    % Reject m = 7 for k = 4: the gradient needs at least 2*k = 8 cells.
     errors = MOLE_errors();
     grid = struct('m', 7, 'dx', 1, 'valid', true);
     expect_mole_error(@() gradNonPeriodic(4, grid, errors), 'MOLE_ERR_OP_INSUFFICIENT_CELLS', errors);

@@ -1,13 +1,16 @@
 function [passed, total, testFunctions] = test_grad(runTests)
 % PURPOSE
-% Test one-dimensional gradient dispatch and error reporting.
+% Test that grad returns the periodic or nonperiodic gradient and reports
+% input errors.
 % SYNTAX
 % test_grad()
 % [passed, total] = test_grad()
 % [~, total, testFunctions] = test_grad(false)
 % DESCRIPTION
-% Exercises periodic and nonperiodic dispatch, optional logger arguments,
-% grid validity errors, and integration with validateGrid.
+% Checks that grad returns gradPeriodic or gradNonPeriodic based on
+% grid.bc.isPeriodic, with and without an error object, for grids built by
+% hand and by validateGrid. Also checks the errors for an invalid order of
+% accuracy, too few cells, and an invalid grid.
 % Runs named cases in MATLAB or GNU Octave and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
@@ -42,7 +45,7 @@ function [passed, total, testFunctions] = test_grad(runTests)
 end
 
 function testNonperiodicDispatch()
-    % Dispatch nonperiodic grids at every supported accuracy order.
+    % A nonperiodic grid makes grad return gradNonPeriodic at every order.
     grid = gradient_test_grid(17, .125, false);
     for k = [2, 4, 6, 8]
         output = evalc('G = grad(k, grid);');
@@ -54,7 +57,8 @@ function testNonperiodicDispatch()
 end
 
 function testExplicitLogger()
-    % Accept an explicit logger without recording errors or printing output.
+    % With an error object and a valid grid, grad records no errors and
+    % prints nothing.
     grid = gradient_test_grid(17, .125, false);
     errors = MOLE_errors();
     output = evalc('G = grad(4, grid, errors);');
@@ -65,7 +69,7 @@ function testExplicitLogger()
 end
 
 function testPeriodicDispatch()
-    % Dispatch periodic grids at every supported accuracy order.
+    % A periodic grid makes grad return gradPeriodic at every order.
     grid = gradient_test_grid(17, .125, true);
     for k = [2, 4, 6, 8]
         output = evalc('G = grad(k, grid);');
@@ -77,7 +81,8 @@ function testPeriodicDispatch()
 end
 
 function testExplicitPeriodicLogger()
-    % Preserve periodic dispatch when the logger is supplied explicitly.
+    % With an error object and a periodic grid, grad returns gradPeriodic,
+    % records no errors, and prints nothing.
     grid = gradient_test_grid(17, .125, true);
     errors = MOLE_errors();
     output = evalc('G = grad(4, grid, errors);');
@@ -99,28 +104,28 @@ function testValidatedNonperiodicGrid()
 end
 
 function testOddOrder()
-    % Reject an odd accuracy order through the supplied logger.
+    % Reject an odd order of accuracy and record it in the error object.
     grid = gradient_test_grid(17, .125, false);
     errors = MOLE_errors();
     expect_mole_error(@() grad(3, grid, errors), 'MOLE_ERR_OP_INVALID_ORDER', errors);
 end
 
 function testUnsupportedEvenOrder()
-    % Reject an even accuracy order without an implemented stencil.
+    % Reject k = 10, an even order of accuracy that is not implemented.
     grid = gradient_test_grid(21, .125, false);
     errors = MOLE_errors();
     expect_mole_error(@() grad(10, grid, errors), 'MOLE_ERR_OP_INVALID_ORDER', errors);
 end
 
 function testInsufficientCells()
-    % Reject fewer than twice the requested accuracy order in cells.
+    % Reject m = 7 for k = 4: the gradient needs at least 2*k = 8 cells.
     grid = gradient_test_grid(7, .125, false);
     errors = MOLE_errors();
     expect_mole_error(@() grad(4, grid, errors), 'MOLE_ERR_OP_INSUFFICIENT_CELLS', errors);
 end
 
 function testInvalidGrid()
-    % Reject a grid flagged as invalid through the supplied logger.
+    % Reject a grid with valid = false and record it in the error object.
     grid = gradient_test_grid(17, .125, false);
     grid.valid = false;
     errors = MOLE_errors();
@@ -128,7 +133,8 @@ function testInvalidGrid()
 end
 
 function testValidatedPeriodicGrid()
-    % Accept a periodic grid returned by validateGrid.
+    % All-zero dc and nc coefficients make validateGrid mark the grid
+    % periodic, so grad must return gradPeriodic.
     bc = struct('dc', zeros(2, 1), 'nc', zeros(2, 1));
     params = struct('topology', 'uniform', 'm', 17, 'dx', .125, 'bc', bc);
     grid = validateGrid(params);

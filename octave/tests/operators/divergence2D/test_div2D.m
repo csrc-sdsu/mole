@@ -8,12 +8,10 @@ function [passed, total, testFunctions] = test_div2D(runTests)
 % [~, total, testFunctions] = test_div2D(false)
 %
 % DESCRIPTION
-% Exercises all supported orders and all four x/y periodicity combinations.
-% Compares sparse operator application with separate axis-wise divergences
-% built from the 1D operator, including the zero rows that a nonperiodic
-% axis keeps for its boundary values. Checks validated grids, 2D-specific
-% input errors, and propagation of 1D errors to the supplied logger.
-% One-dimensional stencil accuracy is covered by the 1D divergence suites.
+% Exercises all supported orders and all four combinations of periodic and
+% nonperiodic axes. Compares D with the 1D divergences applied along x and
+% y, and checks grids from validateGrid and the input errors div2D reports.
+% The 1D coefficients are tested by the 1D divergence suites.
 %
 % Passing false lists case handles without constructing operators or
 % running cases. Without output arguments, raises MOLETests:Failed after
@@ -45,7 +43,7 @@ function [passed, total, testFunctions] = test_div2D(runTests)
 end
 
 function testAxisAssembly()
-    % Unequal counts and spacings make incorrect axis mappings observable.
+    % Different counts and step sizes per axis make swapped axes detectable.
     for k = [2, 4, 6, 8]
         for px = [false, true]
             for py = [false, true]
@@ -53,8 +51,7 @@ function testAxisAssembly()
                 context = sprintf('k=%d, periodic=[%d %d]', k, px, py);
                 D = div2D(k, grid);
 
-                % Each nonperiodic axis adds two boundary values to the
-                % centers and one face to the m (or n) interior ones.
+                % A nonperiodic axis adds two boundary values and one face.
                 cx = grid.m + 2*~px;
                 cy = grid.n + 2*~py;
                 fx = grid.m + ~px;
@@ -66,12 +63,13 @@ function testAxisAssembly()
                 [x, y] = axis_fixtures(grid);
                 Dx = div(k, x);
                 Dy = div(k, y);
-                % Each 1D stencil is repeated once per transverse interior line.
+                % D repeats Dx at each of the n y-centers and Dy at each of
+                % the m x-centers.
                 expectedNnz = nnz(Dx)*grid.n + grid.m*nnz(Dy);
                 assert(nnz(D) == expectedNnz, ...
                        [context ': missing or additional stencil entries.']);
 
-                % A deterministic nonseparable field exercises both face blocks.
+                % A fixed, nonseparable field checks both face blocks of D.
                 values = 1:size(D, 2);
                 U = (sin(values/7) + cos(values.^2/23)).';
                 Ux = reshape(U(1:fx*grid.n), fx, grid.n);
@@ -89,7 +87,8 @@ function testAxisAssembly()
 end
 
 function testLoggerForms()
-    % Check matching operators, quiet output, and zero recorded errors.
+    % With or without an error object, div2D returns the same D, prints
+    % nothing, and records no errors.
     grid = grid_fixture(9, 11, false, true);
     errors = MOLE_errors();
     % Capture printed output; successful construction should be quiet.
@@ -103,9 +102,8 @@ function testLoggerForms()
 end
 
 function testValidatedGrids()
-    % Grids from validateGrid mark an axis periodic when both of its dc and
-    % nc pairs are zero, and then report topology 'periodic'. div2D must
-    % accept them and match the metadata fixture with the same flags.
+    % validateGrid marks an axis periodic when its dc and nc are all zero;
+    % div2D must match the grid_fixture operator with the same flags.
     for px = [false, true]
         for py = [false, true]
             % Dirichlet ends (dc = 1) on nonperiodic axes, none on periodic ones.
@@ -132,7 +130,7 @@ end
 
 function testAxisCellCounts()
     % For k = 4, each axis needs 9 cells; 8 would still satisfy the gradient.
-    % Fail each axis in turn to confirm both reach the 1D check and logger.
+    % Fail each axis in turn.
     counts = [8, 11; 9, 8];
     for index = 1:size(counts, 1)
         grid = grid_fixture(counts(index, 1), counts(index, 2), false, false);
@@ -172,14 +170,13 @@ function testInvalidPeriodicType()
 end
 
 function testMissingGrid()
-    % No explicit logger can be passed when the required grid is absent.
+    % Without a grid no error object can be passed, so only the ID is checked.
     expect_mole_error(@() div2D(4), 'MOLE_ERR_INVALID_ARGS');
 end
 
 function expected = apply_axes(Ux, Uy, Dx, Dy, grid)
-    % Build the expected center array without a Kronecker product. Face
-    % values along one axis reach only the interior centers of the other
-    % axis, so nonperiodic boundary entries receive no contribution there.
+    % Expected D*U without kron: x-face values contribute at the y-centers
+    % (columns iy), y-face values at the x-centers (rows ix).
     flags = grid.bc.isPeriodic;
     ix = (1:grid.m) + ~flags(1);
     iy = (1:grid.n) + ~flags(2);
@@ -193,14 +190,14 @@ function expected = apply_axes(Ux, Uy, Dx, Dy, grid)
 end
 
 function grid = grid_fixture(m, n, px, py)
-    % Isolate operator construction from coordinate generation and validation.
+    % Set only the grid fields div2D reads; no coordinates are generated.
     grid = struct('dim', 2, 'topology', 'uniform', 'valid', true, ...
                   'm', m, 'n', n, 'dx', .125, 'dy', .23, ...
                   'bc', struct('isPeriodic', [px; py]));
 end
 
 function [x, y] = axis_fixtures(grid)
-    % Supply the count, spacing, and periodicity consumed by each 1D divergence.
+    % Build each axis's 1D grid the same way div2D does.
     x = struct('dim', 1, 'topology', grid.topology, 'valid', grid.valid, ...
                'm', grid.m, 'dx', grid.dx, ...
                'bc', struct('isPeriodic', grid.bc.isPeriodic(1)));

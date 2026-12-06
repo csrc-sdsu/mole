@@ -11,9 +11,8 @@ function G = gradNonPeriodic(k, grid, errorObj)
 %            errorObj : (optional) MOLE_errors object that records errors.
 %                       A new MOLE_errors object is used when omitted.
 %
-% G takes m+2 values: the value at the left boundary, the m cell-center
-% values, and the value at the right boundary. It returns the derivative at
-% the m+1 cell faces, from the left boundary face to the right boundary face.
+% G takes the left boundary value, the m cell-center values, and the right
+% boundary value, and returns the derivative at the m+1 cell faces.
 %
 % SYNTAX
 % G = gradNonPeriodic(k, grid)
@@ -52,13 +51,11 @@ function G = gradNonPeriodic(k, grid, errorObj)
     dx = grid.dx;
     G = sparse(m+1, m+2);
 
-    % For each order, A holds the coefficients for the first k/2 rows of G,
-    % the faces next to the left boundary, where a centered difference would
-    % need values outside the domain. The last k/2 rows use -rot90(A, 2)
-    % (-fliplr(A) when A is one row): A turned left to right and top to
-    % bottom, with the sign changed because reversing the direction of x
-    % changes the sign of the derivative. The for loop fills the rows in
-    % between with the centered difference. All coefficients are for dx = 1.
+    % A holds one-sided coefficients for the k/2 faces nearest the left
+    % boundary, where a centered difference would need values outside the
+    % domain. The right end uses A reversed and negated, -rot90(A, 2) or
+    % -fliplr(A) for one row, since reversing x flips the derivative's sign.
+    % The loop fills the interior rows. Coefficients are for dx = 1.
     switch k
         case 2
             A = [-8/3 3 -1/3];
@@ -98,6 +95,5 @@ function G = gradNonPeriodic(k, grid, errorObj)
                 G(i, i-3:i+4) = [5/7168 -49/5120 245/3072 -1225/1024 1225/1024 -245/3072 49/5120 -5/7168];
             end
     end
-    % Divide by dx to scale the coefficients to the grid's step size.
     G = (1/dx).*G;
 end

@@ -6,9 +6,9 @@ function [passed, total, testFunctions] = testDivergence(runTests)
 % [passed, total] = testDivergence()
 % [~, total, testFunctions] = testDivergence(false)
 % DESCRIPTION
-% Builds nonperiodic operators through the div dispatcher at orders 2, 4,
-% 6, and 8 and requires the divergence of a constant face field to vanish
-% at every center, including the two zero boundary rows.
+% Builds nonperiodic operators with div at orders 2, 4, 6, and 8 and
+% requires the divergence of a constant face field to vanish at every
+% center, including the two zero boundary rows.
 % Runs named cases in MATLAB or GNU Octave and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
@@ -43,7 +43,7 @@ function testNullityOfDivergence()
         m = 2 * k + 1;
         dx = 1 / m;
 
-        % Supply the fields div reads; a nonperiodic grid makes div return the
+        % Supply the fields div needs; a nonperiodic grid makes div return the
         % (m+2) x (m+1) operator acting on the m+1 face values.
         grid = struct('m', m, 'dx', dx, 'valid', true, ...
                       'bc', struct('isPeriodic', false));

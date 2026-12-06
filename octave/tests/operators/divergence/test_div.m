@@ -1,15 +1,16 @@
 function [passed, total, testFunctions] = test_div(runTests)
 % PURPOSE
-% Test one-dimensional divergence dispatch and error reporting.
+% Test that div returns the periodic or nonperiodic divergence and reports
+% input errors.
 % SYNTAX
 % test_div()
 % [passed, total] = test_div()
 % [~, total, testFunctions] = test_div(false)
 % DESCRIPTION
-% Exercises periodic and nonperiodic dispatch on grid.bc.isPeriodic,
-% optional logger arguments, integration with validateGrid, and the input
-% errors div raises before dispatching. Stencil values are checked by
-% test_divPeriodic and test_divNonPeriodic, not repeated here.
+% Checks that div returns divPeriodic or divNonPeriodic based on
+% grid.bc.isPeriodic, with and without an error object, for grids built by
+% hand and by validateGrid, and the input errors div reports itself. The
+% operator values are tested by test_divPeriodic and test_divNonPeriodic.
 % Runs named cases in MATLAB or GNU Octave and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
@@ -62,7 +63,7 @@ function testPeriodicDispatch()
     for k = [2, 4, 6, 8]
         output = evalc('D = div(k, grid);');
         expected = divPeriodic(k, grid);
-        % Periodic faces and centers are both represented once: m by m.
+        % A periodic grid has m faces and m centers, so D is m by m.
         assert(isequal(size(D), [17, 17]), sprintf('Unexpected size(D) for k = %d.', k));
         assert(isequal(D, expected), sprintf('div did not return divPeriodic for k = %d.', k));
         assert(isempty(output), ['Unexpected divergence output: ' output]);
@@ -70,7 +71,8 @@ function testPeriodicDispatch()
 end
 
 function testLoggerForms()
-    % An explicit logger must not change either operator or record errors.
+    % For both grids, a call with an error object returns the same operator
+    % as a call without one, records no errors, and prints nothing.
     for isPeriodic = [false, true]
         grid = grid_fixture(17, .125, isPeriodic);
         errors = MOLE_errors();
@@ -96,7 +98,7 @@ end
 
 function testValidatedPeriodicGrid()
     % Zero Dirichlet and Neumann coefficients make validateGrid mark the
-    % axis periodic, which div must route to divPeriodic.
+    % grid periodic, so div must return divPeriodic.
     bc = struct('dc', zeros(2, 1), 'nc', zeros(2, 1));
     params = struct('topology', 'uniform', 'm', 17, 'dx', .125, 'bc', bc);
     grid = validateGrid(params);
@@ -126,7 +128,7 @@ function testInvalidOrder()
 end
 
 function testInvalidGrid()
-    % Reject a grid flagged as invalid through the supplied logger.
+    % Reject a grid with valid = false and record it in the error object.
     grid = grid_fixture(17, .125, false);
     grid.valid = false;
     errors = MOLE_errors();
@@ -134,12 +136,12 @@ function testInvalidGrid()
 end
 
 function testMissingGrid()
-    % No explicit logger can be passed when the required grid is absent.
+    % Without a grid no error object can be passed, so only the ID is checked.
     expect_mole_error(@() div(4), 'MOLE_ERR_INVALID_ARGS');
 end
 
 function grid = grid_fixture(m, dx, isPeriodic)
-    % Supply only the fields div reads, isolating it from grid validation.
+    % Only the fields div needs, so these tests do not depend on validateGrid.
     grid = struct('m', m, 'dx', dx, 'valid', true, ...
                   'bc', struct('isPeriodic', isPeriodic));
 end
