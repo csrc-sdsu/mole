@@ -10,5 +10,8 @@ Elliptic2D-Case-2
 Elliptic2D-Nodal-Curv
 Elliptic2D-Nodal-Curv-Sinusoidal
 Elliptic2D-X-Dirichlet-Y-Dirichlet
+Elliptic2D-X-Periodic-Y-Periodic
+Elliptic2D-X-Periodic-Y-Dirichlet
+Elliptic2D-Periodic
 Minimal-Poisson-2D
 ``` 
