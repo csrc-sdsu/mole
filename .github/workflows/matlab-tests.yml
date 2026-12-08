@@ -75,24 +75,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y octave
 
-      - name: Check out MOcov
-        uses: actions/checkout@v6
-        with:
-          repository: MOxUnit/MOcov
-          ref: 6cb29e52660b95964ee9f955d1fe9ec5234fa40f
-          path: .ci-mocov
-          persist-credentials: false
-
-      - name: Patch MOcov switch-label parsing
-        run: git -C .ci-mocov apply ../octave/tests/ci/mocov-otherwise.patch
-
-      - name: Run Octave tests with line coverage
-        env:
-          MOCOV_ROOT: ${{ github.workspace }}/.ci-mocov
-        run: >-
-          octave --no-gui --quiet --eval
-          "addpath('octave/tests/ci');
-          run_mole_octave_coverage(getenv('MOCOV_ROOT'));"
+      - name: Run Octave tests
+        run: |
+          octave --no-gui --quiet --eval "addpath('octave/tests'); run_mole_tests('test-results/octave-results.xml');"
 
       - name: Upload Octave test results
         if: always()
@@ -100,12 +85,4 @@ jobs:
         with:
           name: octave-test-results
           path: test-results/octave-results.xml
-          if-no-files-found: error
-
-      - name: Upload Octave line coverage
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: octave-code-coverage
-          path: code-coverage/octave-coverage.xml
           if-no-files-found: error
