@@ -145,6 +145,7 @@ MOLE.Operators.interpol(::Val{:centers_to_faces}, k::Int, m::Int)
 MOLE.Operators.interpol(::Val{:faces_to_centers}, k::Int, m::Int)
 MOLE.Operators.interpol(::Val{:centers_to_faces}, k::Int, m::Int, n::Int)
 MOLE.Operators.interpol(::Val{:faces_to_centers}, k::Int, m::Int, n::Int)
+MOLE.Operators.curl(k::Int, m::Int, dx, n::Int, dy)
 ```
 
 ### Utilities
