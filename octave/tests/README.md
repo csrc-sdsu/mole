@@ -14,6 +14,8 @@ are excluded from the current test run.
 - The current source files and `octave/src/sys/errors.json` in their repository
   locations. The setup helpers configure source and test-helper paths.
 - For shell commands, the `octave` executable must be on the system `PATH`.
+- For Octave line coverage only: Bash, Git, and the pinned MOcov checkout
+  described in [Octave line coverage](#octave-line-coverage).
 
 Run the following commands from the **repository root**, the directory that
 contains `octave/`. No C++ build is required by the current shared test suites.
@@ -31,7 +33,8 @@ contains `octave/`. No C++ build is required by the current shared test suites.
 - `reporting/`: JUnit XML serialization used by the Octave runner.
 - `utilities/`: helpers shared by more than one test area; see
   [Shared helpers](#shared-helpers).
-- `ci/`: CI reporting adapters and XML-reporting entry points.
+- `ci/`: CI reporting adapters, XML-reporting entry points, and the MOcov
+  patch used for Octave coverage.
 - `mole_test_setup.m`, `mole_test_catalog.m`, `run_mole_tests.m`, and
   `write_mole_junit.m`: shared path setup, case discovery, execution, and
   JUnit output.
@@ -65,7 +68,9 @@ also write JUnit XML, pass a file path; missing parent folders are created:
 run_mole_tests('test-results/octave-results.xml');
 ```
 
-Coverage reports are produced only by the MATLAB reporting integration
+CI produces two coverage reports: Octave line coverage through the entry point
+described in [Octave line coverage](#octave-line-coverage), and MATLAB
+coverage through the MATLAB reporting integration
 [described below](#xml-reporting-integration).
 
 ## Results and exit status
@@ -219,40 +224,104 @@ The shared helpers are:
 ## How CI works
 
 The [workflow configuration](../../.github/workflows) defines the jobs, test
-commands, and uploaded artifacts. For Octave execution, install Octave on the
-runner and invoke the same all-tests command used locally. A test step is:
+commands, and uploaded artifacts. For Octave, the workflow installs Octave,
+checks out MOcov at a pinned commit into `.ci-mocov`, applies
+[`ci/mocov-otherwise.patch`](ci/mocov-otherwise.patch), and runs the suite
+once through the coverage entry point:
 
 ```yaml
-- name: Run Octave tests
-  run: |
-    octave --no-gui --quiet --eval "addpath('octave/tests'); run_mole_tests('test-results/octave-results.xml');"
+- name: Run Octave tests with line coverage
+  env:
+    MOCOV_ROOT: ${{ github.workspace }}/.ci-mocov
+  run: >-
+    octave --no-gui --quiet --eval
+    "addpath('octave/tests/ci');
+    run_mole_octave_coverage(getenv('MOCOV_ROOT'));"
 ```
 
 The test step follows this sequence:
 
-1. `mole_test_setup` adds current source and helper directories to the path,
+1. `run_mole_octave_coverage` has MOcov copy every current `.m` file under
+   `octave/src` to a temporary folder, adding a call that counts each
+   executable line.
+2. It places those copies, `errors.json`, and a copy of `tests` side by side
+   in another temporary folder. `mole_test_setup` looks for `src` next to its
+   own folder, so it puts the counting copies on the path.
+3. `mole_test_setup` adds current source and helper directories to the path,
    excluding `old_version` and the CI reporting adapters.
-2. `mole_test_catalog` discovers the portable suites and obtains their named
+4. `mole_test_catalog` discovers the portable suites and obtains their named
    case handles without executing the case bodies.
-3. `run_mole_tests` executes each case and records its status, duration, and
-   failure details.
-4. The runner prints individual results and a final total, then writes the
-   JUnit file. If any case fails, its final exception gives the Octave
-   process a nonzero exit status, failing the CI step.
+5. `run_mole_tests` executes each case and records its status, duration, and
+   failure details. It prints individual results and a final total, writes
+   the JUnit file, and returns its report instead of raising.
+6. MOcov writes the coverage file. If any case failed, the entry point then
+   raises `MOLETests:Failed`, which gives the Octave process a nonzero exit
+   status and fails the CI step. Both reports are written before that error.
+
+MOcov is not part of this repository. The workflow pins commit
+`6cb29e52660b95964ee9f955d1fe9ec5234fa40f` and applies the patch, which stops
+MOcov from adding its counting call to a bare `otherwise` label. Without the
+patch, the call lands in front of the `otherwise` in `validateGrid.m` and runs
+as the last statement of the previous `case`, so the label is reported with
+that case's hits. Statements inside the `otherwise` branch are counted either
+way. When changing the pinned commit, regenerate the patch against it.
 
 Calling `test('run_mole_tests.m')` searches for built-in `%!test` blocks; call
 `run_mole_tests()` directly to execute these shared suites. When checking more
 than one execution environment, independent jobs allow each to report its own
 result.
 
+### Octave line coverage
+
+To produce the coverage report locally, check out the pinned MOcov commit and
+apply the patch once, in Bash from the repository root:
+
+```sh
+export MOCOV_ROOT="$(mktemp -d)/MOcov"
+git clone --no-checkout https://github.com/MOxUnit/MOcov.git "$MOCOV_ROOT"
+git -C "$MOCOV_ROOT" checkout --detach 6cb29e52660b95964ee9f955d1fe9ec5234fa40f
+git -C "$MOCOV_ROOT" apply "$PWD/octave/tests/ci/mocov-otherwise.patch"
+```
+
+Then, in the same shell, run the suite in a new Octave process:
+
+```sh
+octave --no-gui --quiet --eval "addpath('octave/tests/ci'); run_mole_octave_coverage(getenv('MOCOV_ROOT'));"
+```
+
+`MOCOV_ROOT` is the checkout folder, which contains an inner `MOcov` folder;
+the entry point adds the inner folder to the path itself. The command writes
+the same two files as CI, described below, and exits with a nonzero status if
+any case fails. Use a new Octave process for each coverage run. On Windows,
+the run has been checked from Git Bash with GNU Octave 11.3; there the
+coverage file writes paths with `\`, for example `grids\makeGrid.m`.
+
 ### XML reporting integration
 
 The Octave runner writes JUnit results itself when given a file path, as the
-Octave step above does with `test-results/octave-results.xml`. Coverage, and
-the MATLAB JUnit report, come from a separate MATLAB reporting integration
+Octave step above does with `test-results/octave-results.xml`. The MATLAB
+coverage and JUnit reports come from a separate MATLAB reporting integration
 configured through the CI reporting adapters. These adapters require the
 reporting environment configured by the workflow and cannot be run directly
 in Octave.
+
+The Octave step produces these files under the repository root:
+
+- `test-results/octave-results.xml`: JUnit results, one `testcase` per
+  registered case, with status, execution time, and failure details. CI
+  uploads it as the `octave-test-results` artifact.
+- `code-coverage/octave-coverage.xml`: Cobertura-style line coverage of every
+  current `.m` file under `octave/src`, excluding `old_version`. File names
+  are relative to `octave/src`, for example `operators/grad3D.m`. CI uploads
+  it as the `octave-code-coverage` artifact.
+
+In the coverage file, each `line` element gives a source line number and a hit
+count; a positive count means the line ran at least once. The totals include
+only the lines MOcov treats as executable. Blank and comment lines, `function`
+and `end` lines, `case`, `otherwise`, `else`, and `elseif` labels, and the
+continuation lines of a statement split with `...` are not listed. Branch
+counts are always zero because only line coverage is measured. The coverage
+percentage is informational; no minimum is enforced.
 
 When the MATLAB reporting integration is enabled, it produces these files
 under the repository root:
@@ -292,6 +361,12 @@ its coverage file list recursively from `mole_test_setup`, excluding
 - [`ci/run_gradient_ci.m`](ci/run_gradient_ci.m) preserves the previous reporting
   command name by forwarding to `run_mole_ci`. It now covers all current suites,
   despite its older name.
+- [`ci/run_mole_octave_coverage.m`](ci/run_mole_octave_coverage.m) is the
+  Octave coverage entry point. It runs `run_mole_tests` once under MOcov and
+  writes both Octave reports. Its input is the MOcov checkout folder, not the
+  inner `MOcov` folder or `mocov.m`.
+- [`ci/mocov-otherwise.patch`](ci/mocov-otherwise.patch) is applied to the
+  pinned MOcov checkout before the coverage run; Octave does not load it.
 
 The reporting action configures its own reports; it does not call the
 standalone `run_mole_ci` function. Both reporting paths use the same adapter and
@@ -454,6 +529,21 @@ handle interface above.
   and reached its reporting stage. Inspect its discovery/setup diagnostics and
   artifact-upload logs. A report left from an earlier run does not prove that
   the latest run completed.
+- **`MOLETests:CoverageSetup` with `MOcov not found`:** set `MOCOV_ROOT` to
+  the MOcov checkout folder, the one that contains the inner `MOcov` folder.
+- **The `otherwise` line of `validateGrid.m` is listed in the Octave coverage
+  file:** the patch is not applied to the checkout in `MOCOV_ROOT`.
+- **Missing `errors.json` during an Octave coverage run:** `MOLE_errors` reads
+  the file from its own folder, so check the entry point's copy into the
+  staged `src/sys` folder.
+- **Octave coverage shows zero hits or the wrong files:** start a new Octave
+  process from the repository root. During the run, `which('run_mole_tests')`
+  must point to the staged copy, and the coverage scope must be `octave/src`
+  without `old_version`.
+- **Octave JUnit is present but coverage is missing:** MOcov stopped while
+  writing its report; inspect the first error in the log. If both files are
+  missing, the run stopped before the tests finished, for example in setup or
+  discovery.
 - **Unexpected coverage scope:** compare the YAML `source-folder` setting with
   the intended current source folders; the standalone reporting runner uses
   the `sourceFiles` field returned by `mole_test_setup` as its source list.
