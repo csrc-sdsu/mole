@@ -1,8 +1,8 @@
 % ====================== Test 2 =====================
-% 3D Poisson BVP: Robin (on left and right faces), Periodic, Periodic BC
+% 3D Poisson BVP: Neumann (on left and right faces), Periodic, Periodic BC
 % -(u_xx + u_yy + u_zz) = - f(x,y,z), -1 < x < 1, 0 < y,z < 2 pi
 % - f(x,y,z) = 16(1-x^2)cos(4x) - 16x sin(4x) + 2(cos(4x)+sin(2y)+sin(4z)) + (1-x^2)(4 sin(2y) + 16 sin(4z))
-% BC: u(-1,y,z) = 0, u(1,x,y) = 0, u(x,0,z) = u(x,2 pi,z), u_y(x,0,z) = u_y(x,2 pi,z), u(x,y,0) = u(x,y,2 pi), u_z(x,y,0) = u_z(x,y,2 pi)
+% BC: -u_x(-1,y,z) = -2(cos(4)+sin(2y)+sin(4z)), u_x(1,y,z) = -2(cos(4)+sin(2y)+sin(4z)), u(x,0,z) = u(x,2 pi,z), u_y(x,0,z) = u_y(x,2 pi,z), u(x,y,0) = u(x,y,2 pi), u_z(x,y,0) = u_z(x,y,2 pi)
 % exact solution: (cos(4x)+sin(2y)+sin(4z))*(1-x^2)
 % ===================================================
 % example that uses addScalarBC3D
@@ -26,7 +26,7 @@ zc = (dz/2:dz:2*pi-dz/2)';
 % yc = [0 dy/2:dy:2*pi-dy/2 2*pi]';
 % zc = [0 dz/2:dz:2*pi-dz/2 2*pi]';
 [Y,X,Z] = meshgrid(yc,xc,zc);
-t = 'u_xx + u_yy + u_zz = f(x,y,z), -1 < x < 1, 0 < y,z < 2 pi, u(-1,y,z) = 0, u(1,y,z) = 0, periodic BC on y,z, with exact solution u(x,y,z) = (cos(4x)+sin(2y)+sin(4z))*(1-x^2)';
+t = 'u_xx + u_yy + u_zz = f(x,y,z), -1 < x < 1, 0 < y,z < 2 pi, Neumann BC on x, periodic BC on y,z, with exact solution u(x,y,z) = (cos(4x)+sin(2y)+sin(4z))*(1-x^2)';
 ue = (cos(4*X)+sin(2*Y)+sin(4*Z)).*(1-X.^2);
 dc = [0;0;0;0;0;0];
 nc = [1;1;0;0;0;0];
