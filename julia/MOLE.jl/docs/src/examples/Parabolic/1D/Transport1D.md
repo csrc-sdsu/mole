@@ -2,6 +2,8 @@
 
 This example solves a one-dimensional advection-reaction-dispersion problem using MOLE.jl. It is based on the existing C++ [`transport1D.cpp`](https://github.com/csrc-sdsu/mole/blob/main/examples/cpp/transport1D.cpp) example.
 
+The problem is based on the [original formulation](https://wwwbrr.cr.usgs.gov/projects/GWC_coupled/phreeqc/html/final-22.html).
+
 The problem models the transport of a concentration field through advection and hydrodynamic dispersion.
 
 ## Problem Setup
@@ -9,7 +11,7 @@ The problem models the transport of a concentration field through advection and 
 The computational domain is
 
 ```math
-x \in [0,130]
+x \in [0,130] \; \mathrm{m}
 ```
 
 with $m = 26$ cells. The spatial step is therefore
@@ -26,10 +28,10 @@ k = 2.
 
 The physical parameters used in the example are:
 
-- dispersivity: $5$ m,
-- pore-water velocity: $15$ m/year,
+- dispersivity: $5 \; \mathrm{m}$,
+- pore-water velocity: $15 \; \mathrm{m/year}$,
 - retardation factor: $R = 2.5$, and
-- initial concentration: $C_0 = 1$ mmol/kgw.
+- initial concentration: $C_0 = 1 \; \mathrm{mmol/kgw}$.
 
 The hydrodynamic dispersion coefficient is obtained by multiplying the dispersivity by the pore-water velocity,
 
@@ -40,7 +42,7 @@ D_h = 5 \times 15 = 75 \; \mathrm{m^2/year}.
 The initial time step is
 
 ```math
-\Delta t = \frac{4}{208},
+\Delta t = \frac{4}{208} \; \mathrm{years};
 ```
 
 and the time step used in the concentration update is adjusted by the retardation factor,
