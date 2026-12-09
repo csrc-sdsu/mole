@@ -14,7 +14,7 @@ using SparseArrays
 """
     curl(k, m, dx, n, dy)
 
-Returns a two-dimensional non periodic mimetic curl operator.
+Returns a two-dimensional non periodic mimetic curl operator with three components. This is  often called a 2.5D curl operator. It computes the standard 3D curl of a vector field $U(x, y) = (u(x, y,z), v(x, y,z), w(x, y,z))$ that has three directional components but only varies across a 2D plane ($\frac{\partial}{\partial z} = 0$). Setting $\frac{\partial}{\partial z} = 0$ in a standard 3D curl formula, we obtain $\nabla_{2D} \times U = (∂w/∂y) \hat{\mathbf{i}} -(∂w/∂x) \hat{\mathbf{j}} + (∂v/∂x - ∂u/∂y) \hat{\mathbf{k}}$.
 
 The input is a vector field with three components, stacked in this order (x varies
 fastest within each block):
