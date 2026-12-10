@@ -369,3 +369,190 @@ function gradNonUniform(k::Int, xticks::AbstractVector, yticks::AbstractVector)
     G = [Sx; Sy]
 
 end
+
+#-----------------------
+# 3-D Gradient Operators
+#-----------------------
+
+"""
+    _gradAxis(k, m, dx, hasbc)
+
+Returns the one-dimensional gradient along one axis, together with the matrix that
+selects the cells of that axis when building the other components of a
+multidimensional gradient. Non periodic if `hasbc` is true, periodic otherwise.
+"""
+function _gradAxis(k::Int, m::Int, dx, hasbc::Bool)
+    if hasbc
+        G = gradNonPeriodic(k, m, dx)
+        Im = sparse(I, m + 2, m + 2)[2:(end - 1), :]
+    else
+        G = gradPeriodic(k, m, dx)
+        Im = sparse(I, m, m)
+    end
+    return G, Im
+end
+
+
+"""
+    _gradKron(Gx, Im, Gy, In, Gz, Io)
+
+Assembles the three-dimensional gradient `[Sx; Sy; Sz]` from the one-dimensional
+gradients and the cell-selection matrices of each axis (x varies fastest, then y,
+then z).
+"""
+function _gradKron(Gx, Im, Gy, In, Gz, Io)
+    Sx = kron(kron(Io, In), Gx)
+    Sy = kron(kron(Io, Gy), Im)
+    Sz = kron(kron(Gz, In), Im)
+
+    G = [Sx; Sy; Sz]
+end
+
+
+"""
+    grad(k, m, dx, n, dy, o, dz; dc, nc)
+
+Returns a three-dimensional mimetic gradient operator. Default is non periodic.
+
+An axis uses the periodic operator when both its Dirichlet and Neumann coefficients
+are zero, so periodic and non periodic axes can be mixed.
+
+# Arguments
+- `k::Int`: Order of accuracy
+- `m::Int`: Number of cells in x-direction
+- `dx::T`: Step size in x-direction
+- `n::Int`: Number of cells in y-direction
+- `dy::T`: Step size in y-direction
+- `o::Int`: Number of cells in z-direction
+- `dz::T`: Step size in z-direction
+- `dc::NTuple{6,T}`: Dirichlet coefficients of the left, right, bottom, top, front, and back boundaries (optional)
+- `nc::NTuple{6,T}`: Neumann coefficients of the left, right, bottom, top, front, and back boundaries (optional)
+"""
+function grad(
+    k::Int,
+    m::Int,
+    dx,
+    n::Int,
+    dy,
+    o::Int,
+    dz;
+    dc::NTuple{6, T} = (1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+    nc::NTuple{6, T} = (1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+) where {T}
+
+    hasbclr =
+        (dc[1] != zero(T)) || (dc[2] != zero(T)) || (nc[1] != zero(T)) || (nc[2] != zero(T))
+    hasbcbt =
+        (dc[3] != zero(T)) || (dc[4] != zero(T)) || (nc[3] != zero(T)) || (nc[4] != zero(T))
+    hasbcfb =
+        (dc[5] != zero(T)) || (dc[6] != zero(T)) || (nc[5] != zero(T)) || (nc[6] != zero(T))
+
+    Gx, Im = _gradAxis(k, m, dx, hasbclr)
+    Gy, In = _gradAxis(k, n, dy, hasbcbt)
+    Gz, Io = _gradAxis(k, o, dz, hasbcfb)
+
+    G = _gradKron(Gx, Im, Gy, In, Gz, Io)
+
+end
+
+
+"""
+    grad(k, xticks, yticks, zticks)
+
+Returns a three-dimensional non-uniform mimetic gradient operator
+
+# Arguments
+- `k::Int`: Order of accuracy
+- `xticks::AbstractVector`: Centers' ticks (x-axis) (including the boundaries!)
+- `yticks::AbstractVector`: Centers' ticks (y-axis) (including the boundaries!)
+- `zticks::AbstractVector`: Centers' ticks (z-axis) (including the boundaries!)
+"""
+function grad(
+    k::Int,
+    xticks::AbstractVector,
+    yticks::AbstractVector,
+    zticks::AbstractVector,
+)
+    return gradNonUniform(k, xticks, yticks, zticks)
+end
+
+
+"""
+    gradNonPeriodic(k, m, dx, n, dy, o, dz)
+
+Returns a three-dimensional non periodic mimetic gradient operator.
+
+# Arguments
+- `k::Int`: Order of accuracy
+- `m::Int`: Number of cells in x-direction
+- `dx`: Step size in x-direction
+- `n::Int`: Number of cells in y-direction
+- `dy`: Step size in y-direction
+- `o::Int`: Number of cells in z-direction
+- `dz`: Step size in z-direction
+"""
+function gradNonPeriodic(k::Int, m::Int, dx, n::Int, dy, o::Int, dz)
+
+    Gx, Im = _gradAxis(k, m, dx, true)
+    Gy, In = _gradAxis(k, n, dy, true)
+    Gz, Io = _gradAxis(k, o, dz, true)
+
+    G = _gradKron(Gx, Im, Gy, In, Gz, Io)
+
+end
+
+
+"""
+    gradPeriodic(k, m, dx, n, dy, o, dz)
+
+Returns a three-dimensional periodic mimetic gradient operator.
+
+# Arguments
+- `k::Int`: Order of accuracy
+- `m::Int`: Number of cells in x-direction
+- `dx`: Step size in x-direction
+- `n::Int`: Number of cells in y-direction
+- `dy`: Step size in y-direction
+- `o::Int`: Number of cells in z-direction
+- `dz`: Step size in z-direction
+"""
+function gradPeriodic(k::Int, m::Int, dx, n::Int, dy, o::Int, dz)
+
+    Gx, Im = _gradAxis(k, m, dx, false)
+    Gy, In = _gradAxis(k, n, dy, false)
+    Gz, Io = _gradAxis(k, o, dz, false)
+
+    G = _gradKron(Gx, Im, Gy, In, Gz, Io)
+
+end
+
+
+"""
+    gradNonUniform(k, xticks, yticks, zticks)
+
+Returns a three-dimensional non-uniform mimetic gradient operator
+
+# Arguments
+- `k::Int`: Order of accuracy
+- `xticks::AbstractVector`: Centers' ticks (x-axis) (including the boundaries!)
+- `yticks::AbstractVector`: Centers' ticks (y-axis) (including the boundaries!)
+- `zticks::AbstractVector`: Centers' ticks (z-axis) (including the boundaries!)
+"""
+function gradNonUniform(
+    k::Int,
+    xticks::AbstractVector,
+    yticks::AbstractVector,
+    zticks::AbstractVector,
+)
+
+    Gx = gradNonUniform(k, xticks)
+    Gy = gradNonUniform(k, yticks)
+    Gz = gradNonUniform(k, zticks)
+
+    Im = sparse(I, size(Gx, 2), size(Gx, 2))[2:(end - 1), :]
+    In = sparse(I, size(Gy, 2), size(Gy, 2))[2:(end - 1), :]
+    Io = sparse(I, size(Gz, 2), size(Gz, 2))[2:(end - 1), :]
+
+    G = _gradKron(Gx, Im, Gy, In, Gz, Io)
+
+end
