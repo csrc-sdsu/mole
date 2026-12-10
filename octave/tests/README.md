@@ -28,6 +28,11 @@ contains `octave/`. No C++ build is required by the current shared test suites.
 - `operators/divergence/`: one-dimensional divergence operators.
 - `operators/divergence2D/`: two-dimensional divergence assembly and interface.
 - `operators/divergence3D/`: three-dimensional divergence assembly and interface.
+- `operators/laplacian/`: one-dimensional Laplacian operators.
+- `operators/laplacian2D/`: two-dimensional Laplacian assembly and interface.
+- `operators/laplacian3D/`: three-dimensional Laplacian assembly and interface.
+- `operators/gradientPolynomials/`: exact results on polynomials for the 1D,
+  2D, and 3D gradient, divergence, and Laplacian.
 - `reporting/`: JUnit XML serialization used by the Octave runner.
 - `utilities/`: helpers shared by more than one test area; see
   [Shared helpers](#shared-helpers).
@@ -128,9 +133,13 @@ test_grad3D();              % Three-dimensional gradient assembly and interface.
 run_divergence_tests(true); % The one-dimensional divergence suites.
 test_div2D();               % Two-dimensional divergence assembly and interface.
 test_div3D();               % Three-dimensional divergence assembly and interface.
+run_laplacian_tests(true);  % The one-dimensional Laplacian suites.
+test_lap2D();               % Two-dimensional Laplacian assembly and interface.
+test_lap3D();               % Three-dimensional Laplacian assembly and interface.
 ```
 
-`run_gradient_tests` and `run_divergence_tests` cover their 1D suites only;
+`run_gradient_tests`, `run_divergence_tests`, and `run_laplacian_tests` cover
+their 1D suites only;
 `run_mole_tests` includes the 1D, 2D, and 3D suites automatically. Group
 runners are convenient subsets and are not executed again by the all-tests
 runner. Their suite lists are explicit;
@@ -308,8 +317,8 @@ shared case catalog.
 4. Run the affected suite, then run `run_mole_tests()` from the configured
    Octave session.
 
-The current grid, 1D gradient, and 1D divergence group runners count
-declarations of the form `function testName()`. Use this naming and declaration
+The current grid, 1D gradient, 1D divergence, and 1D Laplacian group runners
+count declarations of the form `function testName()`. Use this naming and declaration
 style for cases, and reserve it for registered cases. Give local helpers other
 names.
 

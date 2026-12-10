@@ -9,8 +9,8 @@ function grid = polynomial_test_grid(m, dx, n, dy, o, dz)
 %
 % DESCRIPTION
 % Supplies the dim, topology, valid, cell-count, spacing, and bc.isPeriodic
-% fields read by grad, grad2D, grad3D, div, div2D, and div3D. Arguments
-% follow the order of the older operator signatures, such as
+% fields read by grad, grad2D, grad3D, div, div2D, div3D, lap, lap2D, and
+% lap3D. Arguments follow the order of the older operator signatures, such as
 % div2D(k, m, dx, n, dy), so the number of count/spacing pairs supplied
 % selects the dimension. Every axis is nonperiodic, matching the older
 % calls made without boundary coefficients.
