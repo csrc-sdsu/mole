@@ -32,7 +32,8 @@ classdef MoleCITest < matlab.unittest.TestCase
             % inputs to runCase. Discovery excludes old_version
 
             % The output name matches the TestParameter property it initializes.
-            % Moving up twice finds octave/tests, where the shared discovery and setup helpers live.
+            % This file is in tests/utilities/ci/current, so moving up twice
+            % finds tests/utilities, where the shared discovery and setup helpers live.
             ciDir = fileparts(mfilename('fullpath'));
             addpath(fileparts(fileparts(ciDir)));
             moleCase = mole_test_catalog();

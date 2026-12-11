@@ -10,7 +10,7 @@ running everything, adding suites, and the shared helpers.
 From the repository root, in the Octave command window:
 
 ```octave
-addpath('octave/tests');
+addpath('octave/tests/utilities');
 mole_test_setup();
 report = run_grid_tests();       % Summary per suite.
 report = run_grid_tests(true);   % Also print individual case results.
@@ -19,7 +19,7 @@ report = run_grid_tests(true);   % Also print individual case results.
 From a system terminal at the repository root:
 
 ```sh
-octave --no-gui --quiet --eval "addpath('octave/tests'); mole_test_setup(); run_grid_tests();"
+octave --no-gui --quiet --eval "addpath('octave/tests/utilities'); mole_test_setup(); run_grid_tests();"
 ```
 
 After the setup above, a single suite can be called directly:

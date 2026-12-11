@@ -6,9 +6,13 @@ function paths = mole_test_setup()
 % paths = mole_test_setup()
 %
 % DESCRIPTION
-% Recursively adds current source and test-helper folders to the path.
-% Returns sourceFiles for coverage and suiteFiles for portable test discovery.
-% The ci folder contains reporting adapters and is not a portable suite.
+% Recursively adds current source, test, and utility folders to the path.
+% Returns the src, tests, and utilities folders, sourceFiles for coverage,
+% and suiteFiles for portable test discovery.
+% This file lives in tests/utilities, which holds the test infrastructure:
+% its folders are added to the path but are never searched for suites.
+% Its ci folder holds the MATLAB reporting adapters, which set up their own
+% paths, so it is left off the path.
 % Raises MOLETests:DuplicateName if two current .m files on the path share a
 % function name, because the copy that runs would depend on path order.
 % ----------------------------------------------------------------------------
@@ -17,7 +21,9 @@ function paths = mole_test_setup()
 % See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
 % ----------------------------------------------------------------------------
     % Resolve paths from this file, independent of the working directory.
-    paths.tests = fileparts(mfilename('fullpath'));
+    % This file is in tests/utilities, so the parent of its folder is tests.
+    paths.utilities = fileparts(mfilename('fullpath'));
+    paths.tests = fileparts(paths.utilities);
     paths.src = fullfile(fileparts(paths.tests), 'src');
     % Stop early if the expected source tree is missing.
     if ~isfolder(paths.src)
@@ -33,16 +39,22 @@ function paths = mole_test_setup()
             rmpath(entries{i});
         end
     end
-    % Collect .m files for coverage and discovery; exclude CI adapters
+    % Collect .m files in three groups: library sources (for coverage), test
+    % folders (where suites live), and utilities (infrastructure, never
+    % searched for suites). utilities/ci is skipped, as described above.
     [sourceDirs, paths.sourceFiles] = localWalk(paths.src, '');
-    [testDirs, testFiles] = localWalk(paths.tests, fullfile(paths.tests, 'ci'));
+    [testDirs, testFiles] = localWalk(paths.tests, paths.utilities);
+    [utilityDirs, utilityFiles] = localWalk(paths.utilities, fullfile(paths.utilities, 'ci'));
     % Check before changing the path so a conflict leaves it untouched.
     localRequireUniqueNames([localOnPath(paths.sourceFiles, paths.src), ...
-                             localOnPath(testFiles, paths.tests)]);
-    % Add current source and test-helper folders to the search path
+                             localOnPath(testFiles, paths.tests), ...
+                             localOnPath(utilityFiles, paths.utilities)]);
+    % Add current source, test, and utility folders to the search path
     localAddFolders(sourceDirs, paths.src);
     localAddFolders(testDirs, paths.tests);
-    % Suite filenames start or end with "test", ignoring case
+    localAddFolders(utilityDirs, paths.utilities);
+    % Suite filenames start or end with "test", ignoring case. Only the test
+    % folders are searched, so a utility can never be mistaken for a suite.
     paths.suiteFiles = {};
     for i = 1:numel(testFiles)
         [~, name] = fileparts(testFiles{i});

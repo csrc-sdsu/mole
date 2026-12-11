@@ -9,7 +9,7 @@ function report = run_mole_tests(junitFile)
 % report = run_mole_tests(junitFile)
 %
 % DESCRIPTION
-% Recursively discovers suites under tests while excluding old_version.
+% Recursively discovers suites under tests, excluding old_version and utilities.
 % Attempts every discovered case and prints its result. Calling without
 % output raises an error after the run when any case fails.
 % junitFile is an optional character vector; empty disables XML output.

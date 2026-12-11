@@ -22,18 +22,20 @@ function results = run_mole_ci()
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).
 % See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
 % ----------------------------------------------------------------------------
-    % Locate the repository from this file's position in octave/tests/ci.
+    % This file is in octave/tests/utilities/ci. Its parent folder,
+    % utilities, holds the shared setup and discovery helpers.
     ciDir = fileparts(mfilename('fullpath'));
-    octaveDir = fileparts(fileparts(ciDir));
-    repoDir = fileparts(octaveDir);
 
     % Make the CI helpers and shared test-discovery helpers callable.
     addpath(ciDir);
-    addpath(fullfile(octaveDir, 'tests'));
+    addpath(fileparts(ciDir));
 
     % Configure current source/helper paths and obtain the source files to
     % measure coverage.
     paths = mole_test_setup();
+
+    % Setup knows where octave/tests is; the repository root is two levels up.
+    repoDir = fileparts(fileparts(paths.tests));
 
     % Discover the named shared cases without executing their test bodies.
     cases = mole_test_catalog();

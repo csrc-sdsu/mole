@@ -10,7 +10,7 @@ function cases = mole_test_catalog()
 % Each suite exposes [passed,total,functions] = suite(false) for discovery.
 % Returns named zero-input case handles without executing test bodies.
 % Raises an error for unsupported or empty suites instead of skipping them.
-% old_version folders and CI reporting adapters are excluded by setup.
+% old_version folders and the utilities folder are excluded by setup.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).

@@ -33,13 +33,17 @@ contains `octave/`. No C++ build is required by the current shared test suites.
 - `operators/laplacian3D/`: three-dimensional Laplacian assembly and interface.
 - `operators/gradientPolynomials/`: exact results on polynomials for the 1D,
   2D, and 3D gradient, divergence, and Laplacian.
-- `reporting/`: JUnit XML serialization used by the Octave runner.
-- `utilities/`: helpers shared by more than one test area; see
-  [Shared helpers](#shared-helpers).
-- `ci/`: CI reporting adapters and XML-reporting entry points.
-- `mole_test_setup.m`, `mole_test_catalog.m`, `run_mole_tests.m`, and
-  `write_mole_junit.m`: shared path setup, case discovery, execution, and
-  JUnit output.
+- `reporting/`: tests for the JUnit XML writer used by the Octave runner.
+- `utilities/`: the test infrastructure. It holds no tests.
+  - `mole_test_setup.m`, `mole_test_catalog.m`, and `run_mole_tests.m`:
+    shared path setup, case discovery, and execution.
+  - `run_test_cases.m` and `expect_mole_error.m`: helpers shared by more than
+    one test area; see [Shared helpers](#shared-helpers).
+  - `reporting/write_mole_junit.m`: JUnit XML output for the Octave runner.
+  - `ci/`: MATLAB CI reporting adapters and XML-reporting entry points.
+
+Test folders hold suites and the helpers that only their own suites use.
+Code that sets up, finds, runs, or reports tests belongs in `utilities/`.
 
 ## Quick start
 
@@ -51,7 +55,7 @@ working directory is specified.
 ### Run all tests in Octave
 
 ```sh
-octave --no-gui --quiet --eval "addpath('octave/tests'); run_mole_tests();"
+octave --no-gui --quiet --eval "addpath('octave/tests/utilities'); run_mole_tests();"
 ```
 
 ### Run interactively in Octave
@@ -59,7 +63,7 @@ octave --no-gui --quiet --eval "addpath('octave/tests'); run_mole_tests();"
 From the repository root in the Octave command window:
 
 ```octave
-addpath('octave/tests');
+addpath('octave/tests/utilities');
 run_mole_tests();
 ```
 
@@ -114,11 +118,12 @@ These group reports are separate from the per-case `run_mole_tests` report.
 ## Run a smaller selection
 
 Configure paths once from the repository root. Every suite and group runner
-relies on this step: it puts `mole_test_setup` itself, the suites, and the
-shared `utilities/` helpers on the path.
+relies on this step: `addpath` makes `mole_test_setup` available, and
+`mole_test_setup` then puts the sources, the suites, and the rest of
+`utilities/` on the path.
 
 ```octave
-addpath('octave/tests');
+addpath('octave/tests/utilities');
 mole_test_setup();
 ```
 
@@ -165,9 +170,9 @@ handle directly raises its exception immediately if it fails.
 
 ## Discovery and exclusions
 
-[`mole_test_setup.m`](mole_test_setup.m) recursively scans the current test and
-source trees. [`mole_test_catalog.m`](mole_test_catalog.m) obtains the case
-handles from every discovered portable suite.
+[`mole_test_setup.m`](utilities/mole_test_setup.m) recursively scans the current
+test and source trees. [`mole_test_catalog.m`](utilities/mole_test_catalog.m)
+obtains the case handles from every discovered portable suite.
 
 The discovery rules are:
 
@@ -184,23 +189,26 @@ The discovery rules are:
   directories are not added directly to the search path, and files inside
   them are exempt from the uniqueness rule.
 - Directories named `old_version` are skipped at any depth, ignoring case.
-- Hidden entries are skipped. The top-level `ci/` directory is reserved for
-  reporting infrastructure and is excluded from portable suite discovery.
+- Hidden entries are skipped.
+- `utilities/` is never searched for suites, whatever its file names are. Its
+  folders are added to the path, except `utilities/ci/`: it holds the MATLAB
+  reporting adapters, which set up their own paths.
 - Empty suites, invalid handles, duplicate case names, and unsupported suite
   interfaces cause an error instead of being silently skipped.
 
 Setup also removes existing project search-path entries under `old_version`
 and does not add those directories again.
 
-**Helpers should have names that do not start or end with `test`, so they are not mistaken for suites.**
+**Helpers kept in test folders should have names that do not start or end with `test`, so they are not mistaken for suites.**
 
 ## Shared helpers
 
 Helpers live in exactly one place, chosen by who uses them:
 
-- **`utilities/`** holds helpers used by more than one test area. Every
-  folder here is on the path after `mole_test_setup`, so suites call these
-  helpers by name without any `addpath` of their own.
+- **`utilities/`** holds helpers used by more than one test area, next to
+  the test infrastructure. Its folders (except `ci/`) are on the path after
+  `mole_test_setup`, so suites call these helpers by name without any
+  `addpath` of their own.
 - **A domain folder** (for example `grids/` or `operators/gradient/`) holds
   helpers used only by the suites in that area, such as
   [`validate_clean`](grids/validate_clean.m) and
@@ -234,13 +242,13 @@ runner and invoke the same all-tests command used locally. A test step is:
 ```yaml
 - name: Run Octave tests
   run: |
-    octave --no-gui --quiet --eval "addpath('octave/tests'); run_mole_tests('test-results/octave-results.xml');"
+    octave --no-gui --quiet --eval "addpath('octave/tests/utilities'); run_mole_tests('test-results/octave-results.xml');"
 ```
 
 The test step follows this sequence:
 
 1. `mole_test_setup` adds current source and helper directories to the path,
-   excluding `old_version` and the CI reporting adapters.
+   excluding `old_version` and the CI reporting adapters in `utilities/ci/`.
 2. `mole_test_catalog` discovers the portable suites and obtains their named
    case handles without executing the case bodies.
 3. `run_mole_tests` executes each case and records its status, duration, and
@@ -259,7 +267,7 @@ result.
 The Octave runner writes JUnit results itself when given a file path, as the
 Octave step above does with `test-results/octave-results.xml`. Coverage, and
 the MATLAB JUnit report, come from a separate MATLAB reporting integration
-configured through the CI reporting adapters. These adapters require the
+configured through the CI reporting adapters in `utilities/ci/`. These adapters require the
 reporting environment configured by the workflow and cannot be run directly
 in Octave.
 
@@ -277,7 +285,7 @@ report files are overwritten by subsequent report-producing runs. Each XML
 report describes the reporting integration's own test run; it does not include
 the outcome of a separate Octave step.
 
-Selecting `octave/tests/ci/current` for the reporting integration registers all
+Selecting `octave/tests/utilities/ci/current` for the reporting integration registers all
 shared cases through its adapter. The adapter uses the shared catalog, so its
 case selection follows the same discovery and exclusion rules as the Octave
 runner.
@@ -291,14 +299,14 @@ its coverage file list recursively from `mole_test_setup`, excluding
 
 ### Reporting files
 
-- [`ci/current/MoleCITest.m`](ci/current/MoleCITest.m) registers and executes the
+- [`utilities/ci/current/MoleCITest.m`](utilities/ci/current/MoleCITest.m) registers and executes the
   shared case functions through the reporting framework. It contains no copies
   of the numerical assertions and does not write reports itself.
-- [`ci/run_mole_ci.m`](ci/run_mole_ci.m) is the reporting entry point. In its
+- [`utilities/ci/run_mole_ci.m`](utilities/ci/run_mole_ci.m) is the reporting entry point. In its
   supported reporting environment, it checks registration counts, attaches the
   JUnit and coverage plugins, runs the suite, and calls `assertSuccess` after
   reporting. Use `run_mole_tests` for Octave execution.
-- [`ci/run_gradient_ci.m`](ci/run_gradient_ci.m) preserves the previous reporting
+- [`utilities/ci/run_gradient_ci.m`](utilities/ci/run_gradient_ci.m) preserves the previous reporting
   command name by forwarding to `run_mole_ci`. It now covers all current suites,
   despite its older name.
 
@@ -414,7 +422,7 @@ After creating a suite, configure paths again so its folder is available.
 Replace the example suite and case names below with your actual names:
 
 ```octave
-addpath('octave/tests');
+addpath('octave/tests/utilities');
 mole_test_setup();
 
 [passed, total, caseFunctions] = test_feature(false);
@@ -439,7 +447,8 @@ handle interface above.
 - **Executable not found:** make the installed Octave executable available on
   `PATH`, or invoke it by its full path.
 - **`run_mole_tests` is undefined:** run from the repository root and execute
-  `addpath('octave/tests')` before calling it.
+  `addpath('octave/tests/utilities')` before calling it. The runner lives in
+  `utilities/`, so the older `addpath('octave/tests')` no longer finds it.
 - **`MOLETests:Setup`:** confirm that the current source directories, test
   helpers, and error catalog are present. Use `which('grad')`,
   `which('validateGrid')`, or `which('MOLE_errors')` to inspect resolved files.
@@ -451,7 +460,7 @@ handle interface above.
 - **`MOLETests:InvalidCase`:** use unique case identifiers; inspect the
   identifier in the diagnostic.
 - **`Undefined function` for `mole_test_setup`, `run_test_cases`, or
-  `expect_mole_error`:** run `addpath('octave/tests'); mole_test_setup();`
+  `expect_mole_error`:** run `addpath('octave/tests/utilities'); mole_test_setup();`
   from the repository root before calling a suite or group runner directly.
 - **Missing cases or `MOLETests:CountMismatch`:** inspect the suite's
   `testFunctions` list and confirm `total` matches its length. Check filename

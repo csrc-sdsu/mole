@@ -31,7 +31,7 @@ function [passed, total, testFunctions] = test_junit_reporting(runTests)
     if ~runTests
         return;
     end
-    % Setup also puts the shared XML writer at the tests root on the path.
+    % Setup also puts the XML writer in utilities/reporting on the path.
     mole_test_setup();
     [passed, total] = run_test_cases(testFunctions, nargout == 0);
 end

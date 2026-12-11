@@ -34,7 +34,7 @@ jobs:
           test-results-junit: test-results/results.xml
           code-coverage-cobertura: code-coverage/coverage.xml
           source-folder: octave/src/operators;octave/src/grids;octave/src/sys
-          select-by-folder: octave/tests/ci/current
+          select-by-folder: octave/tests/utilities/ci/current
           strict: false
           use-parallel: false
           generate-summary: true
@@ -77,7 +77,7 @@ jobs:
 
       - name: Run Octave tests
         run: |
-          octave --no-gui --quiet --eval "addpath('octave/tests'); run_mole_tests('test-results/octave-results.xml');"
+          octave --no-gui --quiet --eval "addpath('octave/tests/utilities'); run_mole_tests('test-results/octave-results.xml');"
 
       - name: Upload Octave test results
         if: always()
