@@ -8,4 +8,6 @@ This section demonstrates three-dimensional elliptic partial differential equati
 Elliptic3D
 Elliptic3D-addScalarBC3D
 Elliptic3D-Dirichlet-Dirichlet-Dirichlet
+Elliptic3D-Dirichlet-Periodic-Periodic
+Elliptic3D-Neumann-Periodic-Periodic
 ``` 

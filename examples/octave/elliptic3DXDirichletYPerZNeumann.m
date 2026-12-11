@@ -1,10 +1,10 @@
 % ====================== Test 2 =====================
 % 3D Poisson BVP: Dirichlet (on left and right faces), Periodic along Y-axis, Neumann along Z-axis BC
 % -(u_xx + u_yy + u_zz) = 2 sin(2 pi y) z (1 + 2 pi^2 x(1-x)), 0 < x,y,z < 1
-% BC: u(-1,y,z) = 0, u(1,x,y) = 0, periodic along Y-axis, u_z(x,y,0) = -x(1-x)sin(2 pi y), u_z(x,y,0) = x(1-x)sin(2 pi y)
+% BC: u(0,y,z) = 0, u(1,y,z) = 0, periodic along Y-axis, u_z(x,y,0) = x(1-x)sin(2 pi y), u_z(x,y,1) = x(1-x)sin(2 pi y)
 % exact solution: x(1-x)sin(2 pi y)z
 % ===================================================
-% example that uses addScalarGral3D
+% example that uses addScalarBC3D
 %
 close all; clc;
 
@@ -23,7 +23,7 @@ xc = [0 dx/2:dx:1-dx/2 1]';
 yc = (dy/2:dy:1-dy/2)';
 zc = [0 dz/2:dz:1-dz/2 1]';
 [Y,X,Z] = meshgrid(yc,xc,zc);
-t = '-(u_xx + u_yy + u_zz) = 2 sin(2 pi y) z (1 + 2 pi^2 x(1-x)), 0 < x,y,z < 1, u(-1,y,z) = 0, u(1,x,y) = 0, periodic along Y-axis, u_z(x,y,0) = -x(1-x)sin(2 pi y), u_z(x,y,0) = x(1-x)sin(2 pi y), with exact solution u(x,y,z) = x(1-x)sin(2 pi y)z';
+t = 'u_z(x,y,0) = x(1-x)sin(2 pi y), u_z(x,y,1) = x(1-x)sin(2 pi y), 0 < x,y,z < 1, u(0,y,z) = 0, u(1,y,z) = 0, periodic along Y-axis, -u_z(x,y,0) = -x(1-x)sin(2 pi y), u_z(x,y,1) = x(1-x)sin(2 pi y), with exact solution u(x,y,z) = x(1-x)sin(2 pi y)z';
 ue = X.*(1-X).*sin(2*pi*Y).*Z;
 dc = [1;1;0;0;0;0];
 nc = [0;0;0;0;1;1];
