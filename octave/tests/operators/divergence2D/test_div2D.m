@@ -47,7 +47,7 @@ function testAxisAssembly()
     for k = [2, 4, 6, 8]
         for px = [false, true]
             for py = [false, true]
-                grid = grid_fixture(2*k+1, 2*k+4, px, py);
+                grid = grid_fixture2D(2*k+1, 2*k+4, px, py);
                 context = sprintf('k=%d, periodic=[%d %d]', k, px, py);
                 D = div2D(k, grid);
 
@@ -89,7 +89,7 @@ end
 function testLoggerForms()
     % With or without an error object, div2D returns the same D, prints
     % nothing, and records no errors.
-    grid = grid_fixture(9, 11, false, true);
+    grid = grid_fixture2D(9, 11, false, true);
     errors = MOLE_errors();
     % Capture printed output; successful construction should be quiet.
     defaultOutput = evalc('D = div2D(4, grid);');
@@ -103,7 +103,7 @@ end
 
 function testValidatedGrids()
     % validateGrid marks an axis periodic when its dc and nc are all zero;
-    % div2D must match the grid_fixture operator with the same flags.
+    % div2D must match the grid_fixture2D operator with the same flags.
     for px = [false, true]
         for py = [false, true]
             % Dirichlet ends (dc = 1) on nonperiodic axes, none on periodic ones.
@@ -114,7 +114,7 @@ function testValidatedGrids()
             context = sprintf('periodic=[%d %d]', px, py);
             assert(grid.valid && isequal(grid.bc.isPeriodic, [px; py]), ...
                    [context ': validateGrid did not produce the expected flags.']);
-            assert(isequal(div2D(4, grid), div2D(4, grid_fixture(9, 11, px, py))), ...
+            assert(isequal(div2D(4, grid), div2D(4, grid_fixture2D(9, 11, px, py))), ...
                    [context ': validated grid changed the operator.']);
         end
     end
@@ -122,7 +122,7 @@ end
 
 function testInvalidGrid()
     % Reject a grid whose validation flag is false.
-    grid = grid_fixture(9, 11, false, false);
+    grid = grid_fixture2D(9, 11, false, false);
     grid.valid = false;
     errors = MOLE_errors();
     expect_mole_error(@() div2D(4, grid, errors), 'MOLE_ERR_OP_GRID_HAS_ERRORS', errors);
@@ -133,7 +133,7 @@ function testAxisCellCounts()
     % Fail each axis in turn.
     counts = [8, 11; 9, 8];
     for index = 1:size(counts, 1)
-        grid = grid_fixture(counts(index, 1), counts(index, 2), false, false);
+        grid = grid_fixture2D(counts(index, 1), counts(index, 2), false, false);
         errors = MOLE_errors();
         expect_mole_error(@() div2D(4, grid, errors), ...
                           'MOLE_ERR_OP_DIV_INSUFFICIENT_CELLS', errors);
@@ -143,7 +143,7 @@ end
 function testInvalidDimension()
     % Reject both the wrong dimension and a nonscalar dimension field.
     for dim = {1, 3, [2, 2]}
-        grid = grid_fixture(9, 11, false, false);
+        grid = grid_fixture2D(9, 11, false, false);
         grid.dim = dim{1};
         errors = MOLE_errors();
         expect_mole_error(@() div2D(4, grid, errors), 'MOLE_ERR_INVALID_GRID_DIM', errors);
@@ -153,7 +153,7 @@ end
 function testInvalidPeriodicCount()
     % Two axes require two flags; test both one flag and three flags.
     for flags = {false, false(3, 1)}
-        grid = grid_fixture(9, 11, false, false);
+        grid = grid_fixture2D(9, 11, false, false);
         grid.bc.isPeriodic = flags{1};
         errors = MOLE_errors();
         expect_mole_error(@() div2D(4, grid, errors), ...
@@ -162,8 +162,8 @@ function testInvalidPeriodicCount()
 end
 
 function testInvalidPeriodicType()
-    grid = grid_fixture(9, 11, false, false);
     % Numeric zero/one values have the right count but are not logical flags.
+    grid = grid_fixture2D(9, 11, false, false);
     grid.bc.isPeriodic = [0; 1];
     errors = MOLE_errors();
     expect_mole_error(@() div2D(4, grid, errors), 'MOLE_ERR_ISPERIODIC_TYPE', errors);
@@ -187,22 +187,4 @@ function expected = apply_axes(Ux, Uy, Dx, Dy, grid)
 
     % Dy acts along the second dimension, so it multiplies each row of Uy.
     expected(ix, :) = expected(ix, :) + Uy*Dy.';
-end
-
-function grid = grid_fixture(m, n, px, py)
-    % Set only the grid fields div2D reads; no coordinates are generated.
-    grid = struct('dim', 2, 'topology', 'uniform', 'valid', true, ...
-                  'm', m, 'n', n, 'dx', .125, 'dy', .23, ...
-                  'bc', struct('isPeriodic', [px; py]));
-end
-
-function [x, y] = axis_fixtures(grid)
-    % Build each axis's 1D grid the same way div2D does.
-    x = struct('dim', 1, 'topology', grid.topology, 'valid', grid.valid, ...
-               'm', grid.m, 'dx', grid.dx, ...
-               'bc', struct('isPeriodic', grid.bc.isPeriodic(1)));
-    y = x;
-    y.m = grid.n;
-    y.dx = grid.dy;
-    y.bc.isPeriodic = grid.bc.isPeriodic(2);
 end

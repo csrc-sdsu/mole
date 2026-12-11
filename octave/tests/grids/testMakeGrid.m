@@ -8,8 +8,8 @@ function [passed, total, testFunctions] = testMakeGrid(runTests)
 % [~, total, testFunctions] = testMakeGrid(false)
 %
 % DESCRIPTION
-% Runs named test functions in GNU Octave (MATLAB compatible) and reports each result.
-% Returns the number of successful cases and the total number of cases.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
+% Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
@@ -44,6 +44,9 @@ function testSuppliedCurvilinearNodes()
     assert(isequal(g.topology, 'curvilinear'), 'Unexpected value for g.topology.');
     assert(isequal(g.nodes.X, p.nodes.X), 'Unexpected value for g.nodes.X.');
     assert(isequal(g.nodes.Y, p.nodes.Y), 'Unexpected value for g.nodes.Y.');
+    % The map X = Xi + Eta/4 is affine, so centers and faces are the mapped
+    % logical midpoints. Every value is a multiple of 1/8, which is exact in
+    % floating point, so isequal needs no tolerance.
     [XiC, EtaC] = ndgrid(0.5:m-0.5, 0.5:n-0.5);
     assert(isequal(g.centers.X, XiC + EtaC/4), 'Unexpected value for g.centers.X.');
     assert(isequal(g.centers.Y, EtaC), 'Unexpected value for g.centers.Y.');

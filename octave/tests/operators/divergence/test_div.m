@@ -2,16 +2,18 @@ function [passed, total, testFunctions] = test_div(runTests)
 % PURPOSE
 % Test that div returns the periodic or nonperiodic divergence and reports
 % input errors.
+%
 % SYNTAX
 % test_div()
 % [passed, total] = test_div()
 % [~, total, testFunctions] = test_div(false)
+%
 % DESCRIPTION
 % Checks that div returns divPeriodic or divNonPeriodic based on
 % grid.bc.isPeriodic, with and without an error object, for grids built by
 % hand and by validateGrid, and the input errors div reports itself. The
 % operator values are tested by test_divPeriodic and test_divNonPeriodic.
-% Runs named cases in MATLAB or GNU Octave and reports every result.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
@@ -46,7 +48,7 @@ end
 function testNonperiodicDispatch()
     % A nonperiodic flag selects divNonPeriodic at every supported order.
     % m = 17 is the minimum count for k = 8 (2*k + 1), so all orders apply.
-    grid = grid_fixture(17, .125, false);
+    grid = grid_fixture1D(17, .125, false);
     for k = [2, 4, 6, 8]
         output = evalc('D = div(k, grid);');
         expected = divNonPeriodic(k, grid);
@@ -59,7 +61,7 @@ end
 
 function testPeriodicDispatch()
     % A periodic flag selects divPeriodic at every supported order.
-    grid = grid_fixture(17, .125, true);
+    grid = grid_fixture1D(17, .125, true);
     for k = [2, 4, 6, 8]
         output = evalc('D = div(k, grid);');
         expected = divPeriodic(k, grid);
@@ -74,7 +76,7 @@ function testLoggerForms()
     % For both grids, a call with an error object returns the same operator
     % as a call without one, records no errors, and prints nothing.
     for isPeriodic = [false, true]
-        grid = grid_fixture(17, .125, isPeriodic);
+        grid = grid_fixture1D(17, .125, isPeriodic);
         errors = MOLE_errors();
         defaultOutput = evalc('reference = div(4, grid);');
         explicitOutput = evalc('D = div(4, grid, errors);');
@@ -112,7 +114,7 @@ end
 function testInsufficientCells()
     % The divergence needs 2*k + 1 cells, one more than the gradient, so
     % m = 2*k is the largest count that must still be rejected.
-    grid = grid_fixture(8, .125, false);
+    grid = grid_fixture1D(8, .125, false);
     errors = MOLE_errors();
     expect_mole_error(@() div(4, grid, errors), 'MOLE_ERR_OP_DIV_INSUFFICIENT_CELLS', errors);
 end
@@ -120,7 +122,7 @@ end
 function testInvalidOrder()
     % Cover each rejected range: below two, odd, and even above eight.
     % m = 21 satisfies the cell count for k = 10, isolating the order check.
-    grid = grid_fixture(21, .125, false);
+    grid = grid_fixture1D(21, .125, false);
     for k = [0, 3, 10]
         errors = MOLE_errors();
         expect_mole_error(@() div(k, grid, errors), 'MOLE_ERR_OP_INVALID_ORDER', errors);
@@ -129,7 +131,7 @@ end
 
 function testInvalidGrid()
     % Reject a grid with valid = false and record it in the error object.
-    grid = grid_fixture(17, .125, false);
+    grid = grid_fixture1D(17, .125, false);
     grid.valid = false;
     errors = MOLE_errors();
     expect_mole_error(@() div(4, grid, errors), 'MOLE_ERR_OP_GRID_HAS_ERRORS', errors);
@@ -138,10 +140,4 @@ end
 function testMissingGrid()
     % Without a grid no error object can be passed, so only the ID is checked.
     expect_mole_error(@() div(4), 'MOLE_ERR_INVALID_ARGS');
-end
-
-function grid = grid_fixture(m, dx, isPeriodic)
-    % Only the fields div needs, so these tests do not depend on validateGrid.
-    grid = struct('m', m, 'dx', dx, 'valid', true, ...
-                  'bc', struct('isPeriodic', isPeriodic));
 end

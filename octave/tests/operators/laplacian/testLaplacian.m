@@ -1,15 +1,17 @@
 function [passed, total, testFunctions] = testLaplacian(runTests)
 % PURPOSE
 % Test that the one-dimensional Laplacian annihilates a constant field.
+%
 % SYNTAX
 % testLaplacian()
 % [passed, total] = testLaplacian()
 % [~, total, testFunctions] = testLaplacian(false)
+%
 % DESCRIPTION
 % Builds nonperiodic operators with lap at orders 2, 4, 6, and 8 and
 % requires the second derivative of a constant to vanish at every center,
 % including the two zero boundary rows.
-% Runs named cases in MATLAB or GNU Octave and reports every result.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
@@ -44,12 +46,9 @@ function testNullityOfLaplacian()
         m = 2 * k + 1;
         dx = 1 / m;
 
-        % Supply the fields lap needs; a nonperiodic grid makes lap return the
-        % (m+2) x (m+2) operator acting on the m cell centers plus the two
-        % boundary values.
-        grid = struct('m', m, 'dx', dx, 'valid', true, ...
-                      'bc', struct('isPeriodic', false));
-        L = lap(k, grid);
+        % A nonperiodic grid makes lap return the (m+2) x (m+2) operator
+        % acting on the m cell centers plus the two boundary values.
+        L = lap(k, grid_fixture1D(m, dx, false));
 
         field = ones(m + 2, 1);
 

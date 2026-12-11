@@ -11,7 +11,8 @@ function write_mole_junit(report, filename)
 % Creates missing parent directories and replaces an existing report.
 % Each result becomes one testcase with its name, duration, and diagnostics.
 % Serializes existing results without executing tests or measuring coverage.
-% Raises MOLETests:ReportWrite if the destination cannot be written.
+% Raises MOLETests:InvalidInput for an invalid filename and
+% MOLETests:ReportWrite if the destination cannot be written.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).

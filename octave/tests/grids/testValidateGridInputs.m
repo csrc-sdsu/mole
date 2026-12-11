@@ -1,6 +1,6 @@
 function [passed, total, testFunctions] = testValidateGridInputs(runTests)
 % PURPOSE
-% Test validate grid user inputs.
+% Test the input forms validateGrid accepts and rejects.
 %
 % SYNTAX
 % testValidateGridInputs()
@@ -8,8 +8,8 @@ function [passed, total, testFunctions] = testValidateGridInputs(runTests)
 % [~, total, testFunctions] = testValidateGridInputs(false)
 %
 % DESCRIPTION
-% Runs named test functions in GNU Octave (MATLAB compatible) and reports each result.
-% Returns the number of successful cases and the total number of cases.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
+% Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
@@ -36,29 +36,30 @@ function [passed, total, testFunctions] = testValidateGridInputs(runTests)
 end
 
 function testGridOnly()
-    % Call validate grid with grid struct only.
-    p = struct('topology', 'uniform', 'm', 5, 'dx', .5);;
+    % Accept validateGrid(grid), the grid struct alone.
+    p = struct('topology', 'uniform', 'm', 5, 'dx', .5);
     g = validateGrid(p);
     assert(isequal(g.valid, true), 'Unexpected value for g.valid.');
 end
 
 function testAllowPartial()
-    % Call validate grid with grid and allow partial. For second syntax case.
+    % Accept validateGrid(grid, allowPartial).
     p = struct('topology', 'uniform', 'm', 5, 'dx', .5);
     g = validateGrid(p, true);
     assert(isequal(g.valid, true), 'Unexpected value for g.valid.');
 end
 
 function testErrorLogger()
-    % Call validate grid with grid and error object. For thrid syntax case.
-    p = struct('topology', 'uniform', 'm', 5, 'dx', .5);;
+    % Accept validateGrid(grid, errorObj), with the logger second.
+    p = struct('topology', 'uniform', 'm', 5, 'dx', .5);
     errorObj = MOLE_errors();
-    g = validateGrid(p, errorObj );
+    g = validateGrid(p, errorObj);
     assert(isequal(g.valid, true), 'Unexpected value for g.valid.');
 end
 
 function testInvalidInputTypes()
-    % Call validate grid with invalid input types.
+    % Reject a number as the second input, a non-logger as the third, and a
+    % logger in both positions.
     p = struct('topology', 'uniform', 'm', 5, 'dx', .5);
     errorObj = MOLE_errors();
     expect_mole_error(@() validateGrid(p, 56), 'MOLE_ERR_INVALID_INPUT_TYPE');

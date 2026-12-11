@@ -13,8 +13,8 @@ function [passed, total, testFunctions] = test_grad3D(runTests)
 % y, and z, and checks the input errors grad3D reports. The 1D coefficients
 % are tested by the 1D gradient suites.
 %
-% Passing false exposes case handles for discovery without constructing
-% operators or running cases. Without output arguments, raises
+% Passing false lists case handles without constructing operators or
+% running cases. Without output arguments, raises
 % MOLETests:Failed after every case is reported if any case fails.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
@@ -47,7 +47,7 @@ function testAxisAssembly()
     for k = [2, 4, 6, 8]
         for mask = 0:7
             flags = logical(bitget(mask, 1:3));
-            grid = grid_fixture(2*k, 2*k+1, 2*k+3, flags);
+            grid = grid_fixture3D(2*k, 2*k+1, 2*k+3, flags);
             context = sprintf('k=%d, periodic=%s', k, mat2str(flags));
             G = grad3D(k, grid);
 
@@ -87,7 +87,9 @@ function testAxisAssembly()
 end
 
 function testLoggerForms()
-    grid = grid_fixture(9, 11, 13, [false, true, false]);
+    % With or without an error object, grad3D returns the same G, prints
+    % nothing, and records no errors.
+    grid = grid_fixture3D(9, 11, 13, [false, true, false]);
     errors = MOLE_errors();
     % Capture printed output; successful construction should be quiet.
     defaultOutput = evalc('G = grad3D(4, grid);');
@@ -101,7 +103,7 @@ end
 
 function testPeriodicFlagOrientation()
     % Flags describe axes by position, regardless of vector orientation.
-    grid = grid_fixture(9, 11, 13, [false, true, false]);
+    grid = grid_fixture3D(9, 11, 13, [false, true, false]);
     reference = grad3D(4, grid);
     grid.bc.isPeriodic = grid.bc.isPeriodic(:);
     assert(isequal(grad3D(4, grid), reference), ...
@@ -109,7 +111,8 @@ function testPeriodicFlagOrientation()
 end
 
 function testInvalidGrid()
-    grid = grid_fixture(9, 11, 13, false(1, 3));
+    % Reject a grid whose validation flag is false.
+    grid = grid_fixture3D(9, 11, 13, false(1, 3));
     grid.valid = false;
     errors = MOLE_errors();
     expect_mole_error(@() grad3D(4, grid, errors), ...
@@ -120,7 +123,7 @@ function testAxisCellCounts()
     % For k=4, make one axis at a time fall below the eight-cell minimum.
     counts = [7, 11, 13; 9, 7, 13; 9, 11, 7];
     for index = 1:size(counts, 1)
-        grid = grid_fixture(counts(index, 1), counts(index, 2), ...
+        grid = grid_fixture3D(counts(index, 1), counts(index, 2), ...
                             counts(index, 3), false(1, 3));
         errors = MOLE_errors();
         % The helper requires the exact ID and exactly one new recorded error.
@@ -132,7 +135,7 @@ end
 function testInvalidDimension()
     % Reject both the wrong dimension and a nonscalar dimension field.
     for dim = {1, 2, [3, 3]}
-        grid = grid_fixture(9, 11, 13, false(1, 3));
+        grid = grid_fixture3D(9, 11, 13, false(1, 3));
         grid.dim = dim{1};
         errors = MOLE_errors();
         expect_mole_error(@() grad3D(4, grid, errors), ...
@@ -143,7 +146,7 @@ end
 function testInvalidPeriodicCount()
     % Incorrect counts must raise a MOLE error before any axis is indexed.
     for flags = {false(0, 1), false, false(2, 1), false(4, 1)}
-        grid = grid_fixture(9, 11, 13, flags{1});
+        grid = grid_fixture3D(9, 11, 13, flags{1});
         errors = MOLE_errors();
         expect_mole_error(@() grad3D(4, grid, errors), ...
                           'MOLE_ERR_INVALID_ISPERIODIC_DIM', errors);
@@ -151,8 +154,8 @@ function testInvalidPeriodicCount()
 end
 
 function testInvalidPeriodicType()
-    grid = grid_fixture(9, 11, 13, false(1, 3));
     % Numeric zero/one values have the right count but are not logical flags.
+    grid = grid_fixture3D(9, 11, 13, false(1, 3));
     grid.bc.isPeriodic = [0, 1, 0];
     errors = MOLE_errors();
     expect_mole_error(@() grad3D(4, grid, errors), ...
@@ -185,26 +188,4 @@ function expected = apply_axes(U, Gx, Gy, Gz, grid)
     zValues = Gz*reshape(V, size(Gz, 2), []);
     zValues = permute(reshape(zValues, size(Gz, 1), grid.m, grid.n), [2, 3, 1]);
     expected = [xValues(:); yValues(:); zValues(:)];
-end
-
-function grid = grid_fixture(m, n, o, flags)
-    % Set only the grid fields grad3D reads; no coordinates are generated.
-    grid = struct('dim', 3, 'topology', 'uniform', 'valid', true, ...
-                  'm', m, 'n', n, 'o', o, 'dx', .125, 'dy', .23, 'dz', .375, ...
-                  'bc', struct('isPeriodic', flags));
-end
-
-function [x, y, z] = axis_fixtures(grid)
-    % Build each axis's 1D grid the same way grad3D does.
-    x = struct('dim', 1, 'topology', grid.topology, 'valid', grid.valid, ...
-               'm', grid.m, 'dx', grid.dx, ...
-               'bc', struct('isPeriodic', grid.bc.isPeriodic(1)));
-    y = x;
-    y.m = grid.n;
-    y.dx = grid.dy;
-    y.bc.isPeriodic = grid.bc.isPeriodic(2);
-    z = x;
-    z.m = grid.o;
-    z.dx = grid.dz;
-    z.bc.isPeriodic = grid.bc.isPeriodic(3);
 end

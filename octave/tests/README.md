@@ -10,7 +10,8 @@ are excluded from the current test run.
 ## Requirements
 
 - A repository checkout containing both `octave/tests` and `octave/src`.
-- GNU Octave. The portable runner has been exercised with GNU Octave 9.4.
+- GNU Octave. The portable runner has been exercised with GNU Octave 9.4 and
+  11.3; CI installs the Ubuntu `octave` package.
 - The current source files and `octave/src/sys/errors.json` in their repository
   locations. The setup helpers configure source and test-helper paths.
 - For shell commands, the `octave` executable must be on the system `PATH`.
@@ -39,8 +40,9 @@ contains `octave/`. No C++ build is required by the current shared test suites.
     shared path setup, case discovery, and execution.
   - `run_test_cases.m` and `expect_mole_error.m`: helpers shared by more than
     one test area; see [Shared helpers](#shared-helpers).
+  - `fixtures/`: minimal grid structs shared by the operator suites.
   - `reporting/write_mole_junit.m`: JUnit XML output for the Octave runner.
-  - `ci/`: MATLAB CI reporting adapters and XML-reporting entry points.
+  - `ci/`: CI reporting adapters and XML-reporting entry points.
 
 Test folders hold suites and the helpers that only their own suites use.
 Code that sets up, finds, runs, or reports tests belongs in `utilities/`.
@@ -74,7 +76,7 @@ also write JUnit XML, pass a file path; missing parent folders are created:
 run_mole_tests('test-results/octave-results.xml');
 ```
 
-Coverage reports are produced only by the MATLAB reporting integration
+Coverage reports are produced only by the CI reporting integration
 [described below](#xml-reporting-integration).
 
 ## Results and exit status
@@ -144,11 +146,10 @@ test_lap3D();               % Three-dimensional Laplacian assembly and interface
 ```
 
 `run_gradient_tests`, `run_divergence_tests`, and `run_laplacian_tests` cover
-their 1D suites only;
-`run_mole_tests` includes the 1D, 2D, and 3D suites automatically. Group
-runners are convenient subsets and are not executed again by the all-tests
-runner. Their suite lists are explicit;
-update the relevant group runner if a new suite should belong to that subset.
+their 1D suites only; `run_mole_tests` includes the 1D, 2D, and 3D suites
+automatically. Group runners are convenient subsets and are not executed
+again by the all-tests runner. Their suite lists are explicit; update the
+relevant group runner if a new suite should belong to that subset.
 Individual suites return `[passed, total]` when requested; group runners return
 report structures. When capturing suite counts, check them explicitly:
 
@@ -191,7 +192,7 @@ The discovery rules are:
 - Directories named `old_version` are skipped at any depth, ignoring case.
 - Hidden entries are skipped.
 - `utilities/` is never searched for suites, whatever its file names are. Its
-  folders are added to the path, except `utilities/ci/`: it holds the MATLAB
+  folders are added to the path, except `utilities/ci/`: it holds the CI
   reporting adapters, which set up their own paths.
 - Empty suites, invalid handles, duplicate case names, and unsupported suite
   interfaces cause an error instead of being silently skipped.
@@ -199,7 +200,8 @@ The discovery rules are:
 Setup also removes existing project search-path entries under `old_version`
 and does not add those directories again.
 
-**Helpers kept in test folders should have names that do not start or end with `test`, so they are not mistaken for suites.**
+**Helpers kept in test folders should have names that do not start or end
+with `test`, so they are not mistaken for suites.**
 
 ## Shared helpers
 
@@ -212,10 +214,12 @@ Helpers live in exactly one place, chosen by who uses them:
 - **A domain folder** (for example `grids/` or `operators/gradient/`) holds
   helpers used only by the suites in that area, such as
   [`validate_clean`](grids/validate_clean.m) and
-  [`gradient_test_grid`](operators/gradient/gradient_test_grid.m). Move a
-  helper to `utilities/` when a second area needs it, rather than copying it.
+  [`assert_gradient_close`](operators/gradient/assert_gradient_close.m). Move
+  a helper to `utilities/` when a second area needs it, rather than copying
+  it.
 - **A local function** inside the suite file holds a helper used by one
-  suite only, such as the grid fixtures in `test_grad2D.m`.
+  suite only, such as `apply_axes` in `test_grad3D.m`, which builds that
+  suite's expected result.
 
 Suites must not `addpath` sibling test folders to reach another area's
 helpers; that creates hidden dependencies between folders. If a helper is
@@ -232,6 +236,12 @@ The shared helpers are:
   raise the exact `MOLE:<errorName>` identifier. When the MOLE_errors logger
   passed to the code under test is also supplied, it additionally requires
   exactly one newly recorded error.
+- [`fixtures/`](utilities/fixtures) builds minimal grid structs for the
+  operator suites. `grid_fixture1D`, `grid_fixture2D`, and `grid_fixture3D`
+  set only the fields the operators read; the 2D and 3D versions use a
+  different spacing on each axis so that swapped axes are detected.
+  `axis_fixtures` splits a 2D or 3D fixture into the 1D grid of each axis,
+  the same way the 2D and 3D operators do.
 
 ## How CI works
 
@@ -266,12 +276,12 @@ result.
 
 The Octave runner writes JUnit results itself when given a file path, as the
 Octave step above does with `test-results/octave-results.xml`. Coverage, and
-the MATLAB JUnit report, come from a separate MATLAB reporting integration
-configured through the CI reporting adapters in `utilities/ci/`. These adapters require the
-reporting environment configured by the workflow and cannot be run directly
-in Octave.
+a second JUnit report, come from a separate CI reporting integration
+configured through the CI reporting adapters in `utilities/ci/`. These
+adapters require the reporting environment configured by the workflow and
+cannot be run directly in Octave.
 
-When the MATLAB reporting integration is enabled, it produces these files
+When the CI reporting integration is enabled, it produces these files
 under the repository root:
 
 - `test-results/results.xml`: JUnit results with individual case names, status,
@@ -285,10 +295,10 @@ report files are overwritten by subsequent report-producing runs. Each XML
 report describes the reporting integration's own test run; it does not include
 the outcome of a separate Octave step.
 
-Selecting `octave/tests/utilities/ci/current` for the reporting integration registers all
-shared cases through its adapter. The adapter uses the shared catalog, so its
-case selection follows the same discovery and exclusion rules as the Octave
-runner.
+Selecting `octave/tests/utilities/ci/current` for the reporting integration
+registers all shared cases through its adapter. The adapter uses the shared
+catalog, so its case selection follows the same discovery and exclusion rules
+as the Octave runner.
 
 The reporting action's `source-folder` setting controls its coverage scope.
 It lists `octave/src/operators`, `octave/src/grids`, and `octave/src/sys` in the
@@ -299,16 +309,17 @@ its coverage file list recursively from `mole_test_setup`, excluding
 
 ### Reporting files
 
-- [`utilities/ci/current/MoleCITest.m`](utilities/ci/current/MoleCITest.m) registers and executes the
-  shared case functions through the reporting framework. It contains no copies
-  of the numerical assertions and does not write reports itself.
-- [`utilities/ci/run_mole_ci.m`](utilities/ci/run_mole_ci.m) is the reporting entry point. In its
-  supported reporting environment, it checks registration counts, attaches the
-  JUnit and coverage plugins, runs the suite, and calls `assertSuccess` after
-  reporting. Use `run_mole_tests` for Octave execution.
-- [`utilities/ci/run_gradient_ci.m`](utilities/ci/run_gradient_ci.m) preserves the previous reporting
-  command name by forwarding to `run_mole_ci`. It now covers all current suites,
-  despite its older name.
+- [`utilities/ci/current/MoleCITest.m`](utilities/ci/current/MoleCITest.m)
+  registers and executes the shared case functions through the reporting
+  framework. It contains no copies of the numerical assertions and does not
+  write reports itself.
+- [`utilities/ci/run_mole_ci.m`](utilities/ci/run_mole_ci.m) is the reporting
+  entry point. In its supported reporting environment, it checks registration
+  counts, attaches the JUnit and coverage plugins, runs the suite, and calls
+  `assertSuccess` after reporting. Use `run_mole_tests` for Octave execution.
+- [`utilities/ci/run_gradient_ci.m`](utilities/ci/run_gradient_ci.m) preserves
+  the previous reporting command name by forwarding to `run_mole_ci`. It now
+  covers all current suites, despite its older name.
 
 The reporting action configures its own reports; it does not call the
 standalone `run_mole_ci` function. Both reporting paths use the same adapter and
@@ -326,9 +337,9 @@ shared case catalog.
    Octave session.
 
 The current grid, 1D gradient, 1D divergence, and 1D Laplacian group runners
-count declarations of the form `function testName()`. Use this naming and declaration
-style for cases, and reserve it for registered cases. Give local helpers other
-names.
+count declarations of the form `function testName()`. Use this naming and
+declaration style for cases, and reserve it for registered cases. Give local
+helpers other names.
 
 Keep each case independent: create fresh mutable objects, avoid relying on
 execution order, and clean up any resources or state it changes. Use portable
@@ -342,8 +353,9 @@ exception cannot count as success. Use the shared
 third argument whenever the code under test receives one, so the recorded
 error count is checked too.
 
-Keep 1D stencil accuracy and convergence checks in the 1D suites. The 2D suite
-should focus on assembly, axis mapping, mixed periodicity, and its own interface.
+Keep 1D stencil accuracy and convergence checks in the 1D suites. The 2D and
+3D suites should focus on assembly, axis mapping, mixed periodicity, and their
+own interface.
 Add coverage for a distinct behavior rather than duplicating an existing test.
 
 ### Add a suite
@@ -359,18 +371,28 @@ execution interface without depending on a domain-specific runner. Save it as
 folder. Rename the file, main function, and cases to describe the feature.
 
 **The placeholder case deliberately fails. Replace its `error(...)` call with
-real test assertions before submitting the suite.** Expand the file header
-using the neighboring suites' documentation and license format.
+real test assertions before submitting the suite.** Rewrite the PURPOSE and
+DESCRIPTION text for the feature; keep the header layout and license block.
 
 ```octave
 function [passed, total, testFunctions] = test_feature(runTests)
 % PURPOSE
 % Test feature behavior.
+%
 % SYNTAX
 % test_feature()
 % [passed, total] = test_feature()
 % [~, total, testFunctions] = test_feature(false)
+%
+% DESCRIPTION
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
+% Passing false lists case handles without executing them.
+% Without output arguments, raises MOLETests:Failed if any case fails.
+% ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
+% © 2008-2024 San Diego State University Research Foundation (SDSURF).
+% See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
+% ----------------------------------------------------------------------------
     if nargin < 1
         runTests = true;
     elseif ~islogical(runTests) || ~isscalar(runTests)
@@ -465,9 +487,12 @@ handle interface above.
 - **Missing cases or `MOLETests:CountMismatch`:** inspect the suite's
   `testFunctions` list and confirm `total` matches its length. Check filename
   discovery rules and the new case's catalog key. Discovery errors stop the
-  run before normal case execution.
+  run before normal case execution. A group runner also compares a suite's
+  registered cases with its `function testName()` declarations, so a case
+  that is declared but not registered raises this error (the grid runner
+  reports that suite as blocked instead).
 - **XML files are missing:** Octave writes `octave-results.xml` only when
-  `run_mole_tests` receives a file path. For the MATLAB `results.xml` and
+  `run_mole_tests` receives a file path. For the CI `results.xml` and
   `coverage.xml`, check that the separate CI reporting integration is enabled
   and reached its reporting stage. Inspect its discovery/setup diagnostics and
   artifact-upload logs. A report left from an earlier run does not prove that

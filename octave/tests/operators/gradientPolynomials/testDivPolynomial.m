@@ -111,7 +111,7 @@ function testDivOfPolynomial2D()
         % points, the (m+2) x (n+2) array div2D returns.
         [sfield_y, sfield_x] = meshgrid([y1,centers_y',y2]', [x1,centers_x',x2]');
 
-        % compute approximate and analytical solutions
+        % Compute the approximate and analytical solutions.
         % div2D takes all x-face values followed by all y-face values.
         approx = D * [vfield_x; vfield_y].^k;
         analytic = k * sfield_x.^(k-1) + k * sfield_y.^(k-1);
@@ -177,7 +177,7 @@ function testDivOfPolynomial3D()
         [sfield_y, sfield_x, sfield_z] = meshgrid([y1,centers_y',y2]', ...
                    [x1,centers_x',x2]', [z1,centers_z',z2]');
 
-        % compute approximate and analytical solutions
+        % Compute the approximate and analytical solutions.
         % div3D takes the x-face, then y-face, then z-face values.
         approx = D * [vfield_x; vfield_y; vfield_z].^k;
         analytic = k * sfield_x.^(k-1) + k * sfield_y.^(k-1) + ...

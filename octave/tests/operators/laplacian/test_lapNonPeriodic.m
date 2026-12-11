@@ -1,17 +1,19 @@
 function [passed, total, testFunctions] = test_lapNonPeriodic(runTests)
 % PURPOSE
 % Test nonperiodic Laplacian structure, accuracy, and input errors.
+%
 % SYNTAX
 % test_lapNonPeriodic()
 % [passed, total] = test_lapNonPeriodic()
 % [~, total, testFunctions] = test_lapNonPeriodic(false)
+%
 % DESCRIPTION
 % Exercises orders 2, 4, 6, and 8. L maps the left boundary value, the m
 % cell centers, and the right boundary value to the same m+2 points; both
 % boundary rows must be zero. Checks polynomial second derivatives at every
 % center, including the one-sided rows near the boundary. Constant fields
 % are tested by testLaplacian.
-% Runs named cases in MATLAB or GNU Octave and reports every result.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------

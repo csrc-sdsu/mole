@@ -51,7 +51,7 @@ function testGradOfPolynomial1D()
     x2 = 1;
 
     for k = ks
-        % grad requires at least 2*k cells; 2*k + 1 meets that minimum.
+        % grad requires at least 2*k cells; 2*k + 1 satisfies that.
         m = 2 * k + 1;
         dx = (x2-x1) / m;
 
@@ -114,7 +114,7 @@ function testGradOfPolynomial2D()
         sfield_x = reshape(sfield_x, [], 1);
         sfield_y = reshape(sfield_y, [], 1);
 
-        % compute approximate and analytical solutions
+        % Compute the approximate and analytical solutions.
         % grad2D returns all x-face derivatives followed by all y-face ones.
         approx = G * (sfield_x.^k + sfield_y.^k);
         analytic_x = k * vfield_x.^(k-1);
@@ -179,7 +179,7 @@ function testGradOfPolynomial3D()
         sfield_y = reshape(sfield_y, [], 1);
         sfield_z = reshape(sfield_z, [], 1);
 
-        % compute approximate and analytical solutions
+        % Compute the approximate and analytical solutions.
         % grad3D returns the x-face, then y-face, then z-face derivatives.
         approx = G * (sfield_x.^k + sfield_y.^k + sfield_z.^k);
         analytic_x = k * vfield_x.^(k-1);

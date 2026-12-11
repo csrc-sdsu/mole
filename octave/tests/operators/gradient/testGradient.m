@@ -1,15 +1,17 @@
 function [passed, total, testFunctions] = testGradient(runTests)
 % PURPOSE
 % Test that the one-dimensional gradient annihilates a constant field.
+%
 % SYNTAX
 % testGradient()
 % [passed, total] = testGradient()
 % [~, total, testFunctions] = testGradient(false)
+%
 % DESCRIPTION
 % Builds nonperiodic operators with grad at orders 2, 4, 6, and 8 and
 % requires the derivative of a constant to vanish at every face, including
 % both boundary faces.
-% Runs named cases in MATLAB or GNU Octave and reports every result.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
@@ -38,13 +40,13 @@ function testNullityofGradient()
     ks = [2, 4, 6, 8];  % Different orders of accuracy
     tol = 1e-10;
     for k = ks
-        % grad requires at least 2*k cells; 2*k + 1 meets that minimum.
+        % grad requires at least 2*k cells; 2*k + 1 satisfies that.
         m = 2*k+1;
         dx = 1/m;
 
         % A nonperiodic grid makes grad return the (m+1) x (m+2) operator,
         % which acts on the m cell centers plus the two boundary values.
-        G = grad(k, gradient_test_grid(m, dx, false));
+        G = grad(k, grid_fixture1D(m, dx, false));
         field = ones(m+2, 1);
         sol = G*field;
 

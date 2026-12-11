@@ -24,14 +24,15 @@ classdef MoleCITest < matlab.unittest.TestCase
     end
 
     % Define the parameter values when MATLAB creates the test suite.
-    % Discovers cases does not execute their test bodies.
+    % Discovering cases does not execute their test bodies.
     methods (TestParameterDefinition, Static)
         function moleCase = defineCases()
             % Return a structure mapping unique case names to function handles.
             % MATLAB uses its fields as parameter names and its values as the
-            % inputs to runCase. Discovery excludes old_version
+            % inputs to runCase. The output name matches the TestParameter
+            % property it initializes. Discovery excludes old_version and
+            % utilities.
 
-            % The output name matches the TestParameter property it initializes.
             % This file is in tests/utilities/ci/current, so moving up twice
             % finds tests/utilities, where the shared discovery and setup helpers live.
             ciDir = fileparts(mfilename('fullpath'));
@@ -44,7 +45,7 @@ classdef MoleCITest < matlab.unittest.TestCase
     % The unused first argument (~) is the TestCase instance supplied by MATLAB.
     methods (TestClassSetup)
         function prepareSources(~)
-            % Add current library sources and test helpers to the search path
+            % Add current library sources and test helpers to the search path.
             mole_test_setup();
         end
     end

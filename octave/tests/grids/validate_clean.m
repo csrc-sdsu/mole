@@ -1,9 +1,11 @@
 function [grid, errors, output] = validate_clean(params)
 % PURPOSE
 % Validate a grid and require an empty error report.
+%
 % SYNTAX
 % grid = validate_clean(params)
 % [grid, errors, output] = validate_clean(params)
+%
 % DESCRIPTION
 % params is a scalar grid parameter structure passed to validateGrid.
 % Returns the validated grid, its fresh MOLE_errors logger, and captured

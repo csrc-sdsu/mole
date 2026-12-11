@@ -17,6 +17,9 @@ function report = run_mole_tests(junitFile)
 % are created. The report is written before raising the final test-failure
 % exception. Discovery/setup failures occur before a report can be produced.
 % Capturing the output requires the caller to check report.ok explicitly.
+% report.results holds one entry per case: name, passed, duration in
+% seconds, identifier, and message. report.total, passed, failed, and ok
+% summarize the run.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).

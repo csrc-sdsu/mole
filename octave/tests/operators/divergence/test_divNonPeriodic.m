@@ -1,17 +1,19 @@
 function [passed, total, testFunctions] = test_divNonPeriodic(runTests)
 % PURPOSE
 % Test nonperiodic divergence structure, accuracy, and input errors.
+%
 % SYNTAX
 % test_divNonPeriodic()
 % [passed, total] = test_divNonPeriodic()
 % [~, total, testFunctions] = test_divNonPeriodic(false)
+%
 % DESCRIPTION
 % Exercises orders 2, 4, 6, and 8. D maps the m+1 face values to the left
 % boundary point, the m cell centers, and the right boundary point; both
 % boundary rows must be zero. Checks polynomial divergence at every center,
 % including the one-sided rows near the boundary. Constant fields are
 % tested by testDivergence.
-% Runs named cases in MATLAB or GNU Octave and reports every result.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------

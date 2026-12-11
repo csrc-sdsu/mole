@@ -1,16 +1,18 @@
 function [passed, total, testFunctions] = test_divPeriodic(runTests)
 % PURPOSE
 % Test periodic divergence dimensions, accuracy, conservation, and errors.
+%
 % SYNTAX
 % test_divPeriodic()
 % [passed, total] = test_divPeriodic()
 % [~, total, testFunctions] = test_divPeriodic(false)
+%
 % DESCRIPTION
 % Exercises orders 2, 4, 6, and 8 on m faces and m cell centers; center j
 % lies between faces j and j+1, and face m+1 is face 1. Checks the
 % wraparound, convergence, the discrete divergence theorem, and the 2*k + 1
 % cell minimum, which divPeriodic checks because gradPeriodic accepts 2*k.
-% Runs named cases in MATLAB or GNU Octave and reports every result.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------

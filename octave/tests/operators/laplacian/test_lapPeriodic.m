@@ -1,16 +1,18 @@
 function [passed, total, testFunctions] = test_lapPeriodic(runTests)
 % PURPOSE
 % Test periodic Laplacian dimensions, accuracy, symmetry, and errors.
+%
 % SYNTAX
 % test_lapPeriodic()
 % [passed, total] = test_lapPeriodic()
 % [~, total, testFunctions] = test_lapPeriodic(false)
+%
 % DESCRIPTION
 % Exercises orders 2, 4, 6, and 8 on m cell centers, where center m is next
 % to center 1. Checks the wraparound, convergence, the symmetry that comes
 % from L = -G'*G, and the 2*k + 1 cell minimum, which lapPeriodic checks
 % itself so that a short grid gives a Laplacian error.
-% Runs named cases in MATLAB or GNU Octave and reports every result.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------

@@ -2,16 +2,18 @@ function [passed, total, testFunctions] = test_grad(runTests)
 % PURPOSE
 % Test that grad returns the periodic or nonperiodic gradient and reports
 % input errors.
+%
 % SYNTAX
 % test_grad()
 % [passed, total] = test_grad()
 % [~, total, testFunctions] = test_grad(false)
+%
 % DESCRIPTION
 % Checks that grad returns gradPeriodic or gradNonPeriodic based on
 % grid.bc.isPeriodic, with and without an error object, for grids built by
 % hand and by validateGrid. Also checks the errors for an invalid order of
 % accuracy, too few cells, and an invalid grid.
-% Runs named cases in MATLAB or GNU Octave and reports every result.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
@@ -46,7 +48,7 @@ end
 
 function testNonperiodicDispatch()
     % A nonperiodic grid makes grad return gradNonPeriodic at every order.
-    grid = gradient_test_grid(17, .125, false);
+    grid = grid_fixture1D(17, .125, false);
     for k = [2, 4, 6, 8]
         output = evalc('G = grad(k, grid);');
         expected = gradNonPeriodic(k, grid);
@@ -59,7 +61,7 @@ end
 function testExplicitLogger()
     % With an error object and a valid grid, grad records no errors and
     % prints nothing.
-    grid = gradient_test_grid(17, .125, false);
+    grid = grid_fixture1D(17, .125, false);
     errors = MOLE_errors();
     output = evalc('G = grad(4, grid, errors);');
     assert(isequal(size(G), [18, 19]), 'Unexpected value for size(G).');
@@ -70,7 +72,7 @@ end
 
 function testPeriodicDispatch()
     % A periodic grid makes grad return gradPeriodic at every order.
-    grid = gradient_test_grid(17, .125, true);
+    grid = grid_fixture1D(17, .125, true);
     for k = [2, 4, 6, 8]
         output = evalc('G = grad(k, grid);');
         expected = gradPeriodic(k, grid);
@@ -83,7 +85,7 @@ end
 function testExplicitPeriodicLogger()
     % With an error object and a periodic grid, grad returns gradPeriodic,
     % records no errors, and prints nothing.
-    grid = gradient_test_grid(17, .125, true);
+    grid = grid_fixture1D(17, .125, true);
     errors = MOLE_errors();
     output = evalc('G = grad(4, grid, errors);');
     expected = gradPeriodic(4, grid);
@@ -105,28 +107,28 @@ end
 
 function testOddOrder()
     % Reject an odd order of accuracy and record it in the error object.
-    grid = gradient_test_grid(17, .125, false);
+    grid = grid_fixture1D(17, .125, false);
     errors = MOLE_errors();
     expect_mole_error(@() grad(3, grid, errors), 'MOLE_ERR_OP_INVALID_ORDER', errors);
 end
 
 function testUnsupportedEvenOrder()
     % Reject k = 10, an even order of accuracy that is not implemented.
-    grid = gradient_test_grid(21, .125, false);
+    grid = grid_fixture1D(21, .125, false);
     errors = MOLE_errors();
     expect_mole_error(@() grad(10, grid, errors), 'MOLE_ERR_OP_INVALID_ORDER', errors);
 end
 
 function testInsufficientCells()
     % Reject m = 7 for k = 4: the gradient needs at least 2*k = 8 cells.
-    grid = gradient_test_grid(7, .125, false);
+    grid = grid_fixture1D(7, .125, false);
     errors = MOLE_errors();
     expect_mole_error(@() grad(4, grid, errors), 'MOLE_ERR_OP_INSUFFICIENT_CELLS', errors);
 end
 
 function testInvalidGrid()
     % Reject a grid with valid = false and record it in the error object.
-    grid = gradient_test_grid(17, .125, false);
+    grid = grid_fixture1D(17, .125, false);
     grid.valid = false;
     errors = MOLE_errors();
     expect_mole_error(@() grad(4, grid, errors), 'MOLE_ERR_OP_GRID_HAS_ERRORS', errors);

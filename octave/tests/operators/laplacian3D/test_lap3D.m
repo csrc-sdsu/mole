@@ -48,7 +48,7 @@ function testAxisAssembly()
     for k = [2, 4, 6, 8]
         for mask = 0:7
             flags = logical(bitget(mask, 1:3));
-            grid = grid_fixture(2*k+1, 2*k+2, 2*k+4, flags);
+            grid = grid_fixture3D(2*k+1, 2*k+2, 2*k+4, flags);
             context = sprintf('k=%d, periodic=%s', k, mat2str(flags));
             L = lap3D(k, grid);
 
@@ -89,7 +89,7 @@ end
 function testLoggerForms()
     % With or without an error object, lap3D returns the same L, prints
     % nothing, and records no errors.
-    grid = grid_fixture(9, 11, 13, [false, true, false]);
+    grid = grid_fixture3D(9, 11, 13, [false, true, false]);
     errors = MOLE_errors();
     % Capture printed output; successful construction should be quiet.
     defaultOutput = evalc('L = lap3D(4, grid);');
@@ -103,7 +103,7 @@ end
 
 function testPeriodicFlagOrientation()
     % Flags describe axes by position, regardless of vector orientation.
-    grid = grid_fixture(9, 11, 13, [false, true, false]);
+    grid = grid_fixture3D(9, 11, 13, [false, true, false]);
     reference = lap3D(4, grid);
     grid.bc.isPeriodic = grid.bc.isPeriodic(:);
     assert(isequal(lap3D(4, grid), reference), ...
@@ -112,7 +112,7 @@ end
 
 function testValidatedGrids()
     % validateGrid marks an axis periodic when its dc and nc are all zero;
-    % lap3D must match the grid_fixture operator for both topologies.
+    % lap3D must match the grid_fixture3D operator for both topologies.
     for flags = {false(3, 1), [true; false; true]}
         f = flags{1};
         % Dirichlet ends (dc = 1) on nonperiodic axes, none on periodic ones.
@@ -123,14 +123,14 @@ function testValidatedGrids()
         context = sprintf('periodic=%s', mat2str(f.'));
         assert(grid.valid && isequal(grid.bc.isPeriodic, f), ...
                [context ': validateGrid did not produce the expected flags.']);
-        assert(isequal(lap3D(4, grid), lap3D(4, grid_fixture(9, 11, 12, f))), ...
+        assert(isequal(lap3D(4, grid), lap3D(4, grid_fixture3D(9, 11, 12, f))), ...
                [context ': validated grid changed the operator.']);
     end
 end
 
 function testInvalidGrid()
     % Reject a grid whose validation flag is false.
-    grid = grid_fixture(9, 11, 13, false(1, 3));
+    grid = grid_fixture3D(9, 11, 13, false(1, 3));
     grid.valid = false;
     errors = MOLE_errors();
     expect_mole_error(@() lap3D(4, grid, errors), ...
@@ -141,7 +141,7 @@ function testInvalidOrder()
     % Cover each rejected range: below two, odd, and even above eight.
     % 9, 11, and 13 cells are too few for k = 10, so this also checks that
     % lap3D reports the order before the cell count.
-    grid = grid_fixture(9, 11, 13, false(1, 3));
+    grid = grid_fixture3D(9, 11, 13, false(1, 3));
     for k = [0, 3, 10]
         errors = MOLE_errors();
         expect_mole_error(@() lap3D(k, grid, errors), ...
@@ -155,7 +155,7 @@ function testAxisCellCounts()
     % report its own divergence error, so lap3D must report this itself.
     counts = [8, 11, 13; 9, 8, 13; 9, 11, 8];
     for index = 1:size(counts, 1)
-        grid = grid_fixture(counts(index, 1), counts(index, 2), ...
+        grid = grid_fixture3D(counts(index, 1), counts(index, 2), ...
                             counts(index, 3), false(1, 3));
         errors = MOLE_errors();
         expect_mole_error(@() lap3D(4, grid, errors), ...
@@ -166,7 +166,7 @@ end
 function testInvalidDimension()
     % Reject both the wrong dimension and a nonscalar dimension field.
     for dim = {1, 2, [3, 3]}
-        grid = grid_fixture(9, 11, 13, false(1, 3));
+        grid = grid_fixture3D(9, 11, 13, false(1, 3));
         grid.dim = dim{1};
         errors = MOLE_errors();
         expect_mole_error(@() lap3D(4, grid, errors), ...
@@ -177,7 +177,7 @@ end
 function testInvalidPeriodicCount()
     % Incorrect counts must raise a MOLE error before any axis is indexed.
     for flags = {false(0, 1), false, false(2, 1), false(4, 1)}
-        grid = grid_fixture(9, 11, 13, flags{1});
+        grid = grid_fixture3D(9, 11, 13, flags{1});
         errors = MOLE_errors();
         expect_mole_error(@() lap3D(4, grid, errors), ...
                           'MOLE_ERR_INVALID_ISPERIODIC_DIM', errors);
@@ -185,8 +185,8 @@ function testInvalidPeriodicCount()
 end
 
 function testInvalidPeriodicType()
-    grid = grid_fixture(9, 11, 13, false(1, 3));
     % Numeric zero/one values have the right count but are not logical flags.
+    grid = grid_fixture3D(9, 11, 13, false(1, 3));
     grid.bc.isPeriodic = [0, 1, 0];
     errors = MOLE_errors();
     expect_mole_error(@() lap3D(4, grid, errors), ...
@@ -223,26 +223,4 @@ function expected = apply_axes(U, Lx, Ly, Lz, grid)
     V = reshape(permute(U(ix, iy, :), [3, 1, 2]), cz, []);
     zValues = permute(reshape(Lz*V, cz, m, n), [2, 3, 1]);
     expected(ix, iy, :) = expected(ix, iy, :) + zValues;
-end
-
-function grid = grid_fixture(m, n, o, flags)
-    % Set only the grid fields lap3D reads; no coordinates are generated.
-    grid = struct('dim', 3, 'topology', 'uniform', 'valid', true, ...
-                  'm', m, 'n', n, 'o', o, 'dx', .125, 'dy', .23, 'dz', .375, ...
-                  'bc', struct('isPeriodic', flags));
-end
-
-function [x, y, z] = axis_fixtures(grid)
-    % Build each axis's 1D grid the same way div3D and grad3D do.
-    x = struct('dim', 1, 'topology', grid.topology, 'valid', grid.valid, ...
-               'm', grid.m, 'dx', grid.dx, ...
-               'bc', struct('isPeriodic', grid.bc.isPeriodic(1)));
-    y = x;
-    y.m = grid.n;
-    y.dx = grid.dy;
-    y.bc.isPeriodic = grid.bc.isPeriodic(2);
-    z = x;
-    z.m = grid.o;
-    z.dx = grid.dz;
-    z.bc.isPeriodic = grid.bc.isPeriodic(3);
 end

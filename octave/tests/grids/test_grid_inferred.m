@@ -8,8 +8,8 @@ function [passed, total, testFunctions] = test_grid_inferred(runTests)
 % [~, total, testFunctions] = test_grid_inferred(false)
 %
 % DESCRIPTION
-% Runs named test functions in Octave (MATLAB compatible) and reports each result.
-% Returns the number of successful cases and the total number of cases.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
+% Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later

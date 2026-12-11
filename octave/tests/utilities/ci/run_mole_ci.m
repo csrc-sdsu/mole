@@ -61,7 +61,8 @@ function results = run_mole_ci()
         mkdir(coverageDir);
     end
 
-    % Measure the library source files selected by setup Test helpers are not included.
+    % Measure only the library source files selected by setup; test files
+    % are not included.
     sourceFiles = paths.sourceFiles;
 
     % Level 4 means verbose output for test progress and diagnostics logged
@@ -74,8 +75,8 @@ function results = run_mole_ci()
     runner.addPlugin(matlab.unittest.plugins.XMLPlugin.producingJUnitFormat( ...
         fullfile(resultDir, 'results.xml'), 'OutputDetail', 4));
 
-    % Select the coverage report format and destination. This creates the
-    % format configuration. Does not execute tests or measure coverage.
+    % Select the coverage report format and destination. This only creates
+    % the format configuration; it does not run tests or measure coverage.
     format = matlab.unittest.plugins.codecoverage.CoberturaFormat( ...
         fullfile(coverageDir, 'coverage.xml'));
 

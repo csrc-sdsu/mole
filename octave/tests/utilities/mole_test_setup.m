@@ -11,8 +11,9 @@ function paths = mole_test_setup()
 % and suiteFiles for portable test discovery.
 % This file lives in tests/utilities, which holds the test infrastructure:
 % its folders are added to the path but are never searched for suites.
-% Its ci folder holds the MATLAB reporting adapters, which set up their own
+% Its ci folder holds the CI reporting adapters, which set up their own
 % paths, so it is left off the path.
+% Raises MOLETests:Setup if the src folder is missing.
 % Raises MOLETests:DuplicateName if two current .m files on the path share a
 % function name, because the copy that runs would depend on path order.
 % ----------------------------------------------------------------------------
@@ -33,7 +34,7 @@ function paths = mole_test_setup()
     entries = strsplit(path, pathsep);
     octaveRoot = [fileparts(paths.tests) filesep];
     for i = 1:numel(entries)
-        % Match complete directory names with either path separator
+        % Match complete directory names with either path separator.
         if strncmpi(entries{i}, octaveRoot, numel(octaveRoot)) && ...
                 ~isempty(regexpi(entries{i}, '(^|[\\/])old_version([\\/]|$)', 'once'))
             rmpath(entries{i});
@@ -49,7 +50,7 @@ function paths = mole_test_setup()
     localRequireUniqueNames([localOnPath(paths.sourceFiles, paths.src), ...
                              localOnPath(testFiles, paths.tests), ...
                              localOnPath(utilityFiles, paths.utilities)]);
-    % Add current source, test, and utility folders to the search path
+    % Add current source, test, and utility folders to the search path.
     localAddFolders(sourceDirs, paths.src);
     localAddFolders(testDirs, paths.tests);
     localAddFolders(utilityDirs, paths.utilities);

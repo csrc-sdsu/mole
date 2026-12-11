@@ -49,13 +49,13 @@ function report = run_gradient_tests(verbose)
         if ~isfile(filename)
             error('MOLETests:Setup', 'Missing test file: %s', filename);
         end
-        % Count source declarations formatted as "function testName()"
-        % This provides the expected number of cases for the count check below
+        % Count source declarations formatted as "function testName()".
+        % This provides the expected number of cases for the count check below.
         planned = numel(regexp(fileread(filename), '(?m)^function test[A-Za-z0-9_]+\(\)\s*$', 'match'));
         % feval calls the suite by name and returns its passed/total counts.
         % evalc stores printed case output in output instead of displaying it.
         output = evalc('[passed, total] = feval(names{i});');
-        % Stop if the suite reports zero cases or a different declaration count
+        % Stop if the suite reports zero cases or a different declaration count.
         if total ~= planned || total == 0
             error('MOLETests:CountMismatch', ...
                   'Expected %d cases in %s; the suite executed %d.', planned, names{i}, total);

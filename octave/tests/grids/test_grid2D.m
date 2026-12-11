@@ -8,8 +8,8 @@ function [passed, total, testFunctions] = test_grid2D(runTests)
 % [~, total, testFunctions] = test_grid2D(false)
 %
 % DESCRIPTION
-% Runs named test functions in Octave (MATLAB compatible) and reports each result.
-% Returns the number of successful cases and the total number of cases.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
+% Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
@@ -122,6 +122,7 @@ function testSpacingErrorLogger()
     err = expect_mole_error(@() validateGrid(p, false, errors), 'MOLE_ERR_INVALID_GRID_SPACING');
     assert(isequal(errors.haveErrors(), true), 'Unexpected value for errors.haveErrors().');
     assert(isequal(errors.getNumErrors(), 1), 'Unexpected value for errors.getNumErrors().');
+    % 102 is the code for MOLE_ERR_INVALID_GRID_SPACING in src/sys/errors.json.
     assert(~isempty(strfind(err.message, 'Code: 102')));
 end
 

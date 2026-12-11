@@ -102,7 +102,7 @@ function testLapOfPolynomial2D()
         % column-major ordering lap2D uses.
         [sfield_y, sfield_x] = meshgrid([y1,centers_y',y2]', [x1,centers_x',x2]');
 
-        % compute approximate and analytical solutions
+        % Compute the approximate and analytical solutions.
         approx = L * (sfield_x(:).^k + sfield_y(:).^k);
         analytic = k * (k-1) * sfield_x.^(k-2) + ...
                    k * (k-1) * sfield_y.^(k-2);
@@ -157,7 +157,7 @@ function testLapOfPolynomial3D()
         [sfield_y, sfield_x, sfield_z] = meshgrid([y1,centers_y',y2]', ...
                    [x1,centers_x',x2]', [z1,centers_z',z2]');
 
-        % compute approximate and analytical solutions
+        % Compute the approximate and analytical solutions.
         approx = L * (sfield_x(:).^k + sfield_y(:).^k + sfield_z(:).^k);
         analytic = k * (k-1) * sfield_x.^(k-2) + ...
                    k * (k-1) * sfield_y.^(k-2) + ...

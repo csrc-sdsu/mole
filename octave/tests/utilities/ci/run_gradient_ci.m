@@ -1,8 +1,10 @@
 function results = run_gradient_ci()
 % PURPOSE
 % Preserve the previous CLI entry point while running all current tests.
+%
 % SYNTAX
 % results = run_gradient_ci()
+%
 % DESCRIPTION
 % Delegates to run_mole_ci, which generates JUnit and coverage XML and
 % excludes old_version. The test scope is now the complete current suite.

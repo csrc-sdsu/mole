@@ -8,7 +8,8 @@ function [passed, total, testFunctions] = test_grad2D(runTests)
 % [~, total, testFunctions] = test_grad2D(false)
 %
 % DESCRIPTION
-% Runs independent cases in GNU Octave using the shared test utilities.
+% Runs independent cases in GNU Octave (MATLAB compatible) using the
+% shared test utilities.
 % Checks that G is sparse, has the right size, and matches the 1D
 % gradients applied along x and y, for every order and every combination
 % of periodic and nonperiodic axes. Also checks the input errors grad2D
@@ -45,10 +46,10 @@ function testAxisAssembly()
     for k = [2,4,6,8]
         for px = [false,true]
             for py = [false,true]
-                % Unequal axis sizes and spacings expose swapped axis errors
-                grid = grid_fixture(2*k,2*k+3,px,py);
+                % Unequal axis sizes and spacings expose swapped axis errors.
+                grid = grid_fixture2D(2*k,2*k+3,px,py);
                 G = grad2D(k,grid);
-                % Nonperiodic axes include two boundary values in the input
+                % Nonperiodic axes include two boundary values in the input.
                 cx = grid.m+2*(~px);
                 cy = grid.n+2*(~py);
                 % Rows: the (m+~px)*n x-faces, then the m*(n+~py) y-faces.
@@ -77,7 +78,7 @@ function testAxisAssembly()
                 end
                 % G returns all x-derivatives, then all y-derivatives.
                 expected = [xValues(:);yValues(:)];
-                % Allow roundoff scaled by the operator and field magnitudes.
+                % Allow round-off scaled by the operator and field magnitudes.
                 tolerance = 128 * eps * max(1,norm(G,inf)*norm(U(:),inf));
                 assert(norm(G*U(:)-expected,inf) <= tolerance);
             end
@@ -88,7 +89,7 @@ end
 function testLoggerForms()
     % With or without an error object, grad2D returns the same G, prints
     % nothing, and records no errors.
-    grid = grid_fixture(9,11,false,true);
+    grid = grid_fixture2D(9,11,false,true);
     errors = MOLE_errors();
     defaultOutput = evalc('G = grad2D(4,grid);');
     explicitOutput = evalc('reference = grad2D(4,grid,errors);');
@@ -99,7 +100,7 @@ end
 
 function testInvalidGrid()
     % Reject a grid whose validation flag is false.
-    grid = grid_fixture(9,11,false,false);
+    grid = grid_fixture2D(9,11,false,false);
     grid.valid = false;
     errors = MOLE_errors();
     expect_mole_error(@() grad2D(4,grid,errors),'MOLE_ERR_OP_GRID_HAS_ERRORS',errors);
@@ -109,7 +110,7 @@ function testAxisCellCounts()
     % For k = 4, each axis needs 8 cells; fail each axis in turn.
     counts = [7,11;11,7];
     for index = 1:size(counts,1)
-        grid = grid_fixture(counts(index,1),counts(index,2),false,false);
+        grid = grid_fixture2D(counts(index,1),counts(index,2),false,false);
         errors = MOLE_errors();
         expect_mole_error(@() grad2D(4,grid,errors), ...
                           'MOLE_ERR_OP_INSUFFICIENT_CELLS',errors);
@@ -118,35 +119,18 @@ end
 
 function testInvalidDimension()
     % Reject a grid whose dim is not 2.
-    grid = grid_fixture(9,11,false,false);
+    grid = grid_fixture2D(9,11,false,false);
     grid.dim = 1;
     errors = MOLE_errors();
     expect_mole_error(@() grad2D(4,grid,errors),'MOLE_ERR_INVALID_GRID_DIM',errors);
 end
 
-
 function testInvalidPeriodicCount()
     % Two axes require two flags; test both one flag and three flags.
     for flags = {false, false(3,1)}
-        grid = grid_fixture(9,11,false,false);
+        grid = grid_fixture2D(9,11,false,false);
         grid.bc.isPeriodic = flags{1};
         errors = MOLE_errors();
         expect_mole_error(@() grad2D(4,grid,errors),'MOLE_ERR_INVALID_ISPERIODIC_DIM',errors);
     end
-end
-
-function grid = grid_fixture(m,n,px,py)
-    % Set only the grid fields grad2D reads; no coordinate arrays are built.
-    grid = struct('dim',2,'topology','uniform','valid',true, ...
-                  'm',m,'n',n,'dx',.125,'dy',.23, ...
-                  'bc',struct('isPeriodic',[px;py]));
-end
-
-function [x,y] = axis_fixtures(grid)
-    % Build each axis's 1D grid the same way grad2D does.
-    x = struct('dim',1,'topology',grid.topology,'valid',grid.valid, ...
-               'm',grid.m,'dx',grid.dx,'bc',struct('isPeriodic',grid.bc.isPeriodic(1)));
-    y = x;
-    y.m = grid.n; y.dx = grid.dy;
-    y.bc.isPeriodic = grid.bc.isPeriodic(2);
 end

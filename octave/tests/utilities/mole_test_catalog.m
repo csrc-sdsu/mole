@@ -18,7 +18,7 @@ function cases = mole_test_catalog()
 % ----------------------------------------------------------------------------
     % Configure current paths and collect suites using the setup exclusions.
     paths = mole_test_setup();
-    % Missing tests must not be mistaken for a successful test run
+    % Missing tests must not be mistaken for a successful test run.
     if isempty(paths.suiteFiles)
         error('MOLETests:NoTests', 'No current test suites were found.');
     end
@@ -28,7 +28,7 @@ function cases = mole_test_catalog()
     for i = 1:numel(paths.suiteFiles)
         file = paths.suiteFiles{i};
         [folder, name] = fileparts(file);
-        % Ensure name based calls resolve to this exact file avoiding shadowing
+        % Ensure calls by name reach this exact file, not a shadowing copy.
         addpath(folder);
         if ~strcmp(which(name), file)
             error('MOLETests:Setup', 'Suite %s resolved to the wrong file.', name);
@@ -49,7 +49,7 @@ function cases = mole_test_catalog()
             if ~isa(functions{j}, 'function_handle')
                 error('MOLETests:InvalidCase', 'Invalid case handle in %s.', file);
             end
-            % Remove scope prefixes from local function names
+            % Remove scope prefixes from local function names.
             caseName = regexprep(func2str(functions{j}), '^.*[>/]', '');
             % Prefix each case with its suite name to distinguish shared names.
             key = [name '_' caseName];
@@ -57,7 +57,7 @@ function cases = mole_test_catalog()
             if ~isvarname(key) || isfield(cases, key)
                 error('MOLETests:InvalidCase', 'Invalid or duplicate case name: %s', key);
             end
-            % Store the handle execution belongs to the selected runner
+            % Store the handle only; the selected runner executes it later.
             cases.(key) = functions{j};
         end
     end

@@ -1,15 +1,17 @@
 function [passed, total, testFunctions] = test_gradNonPeriodic(runTests)
 % PURPOSE
 % Test nonperiodic gradient dimensions, accuracy, and input errors.
+%
 % SYNTAX
 % test_gradNonPeriodic()
 % [passed, total] = test_gradNonPeriodic()
 % [~, total, testFunctions] = test_gradNonPeriodic(false)
+%
 % DESCRIPTION
 % Exercises orders 2, 4, 6, and 8. G takes m+2 values (the m cell centers
 % with a boundary value at each end) and returns the derivative at the m+1
 % faces. Checks polynomial derivatives at the boundary and interior faces.
-% Runs named cases in MATLAB or GNU Octave and reports every result.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
@@ -146,7 +148,7 @@ end
 
 function testInvalidGrid()
     % Reject a grid flagged as invalid.
-    grid = gradient_test_grid(17, .125, false);
+    grid = grid_fixture1D(17, .125, false);
     grid.valid = false;
     errors = MOLE_errors();
     expect_mole_error(@() gradNonPeriodic(4, grid, errors), 'MOLE_ERR_OP_GRID_HAS_ERRORS', errors);

@@ -4,7 +4,7 @@ function report = run_grid_tests(verbose)
 %
 % SYNTAX
 % run_grid_tests()
-% report = run_grid_tests(false)
+% report = run_grid_tests()
 % report = run_grid_tests(true)   % also display individual case results
 %
 % DESCRIPTION
@@ -25,6 +25,7 @@ function report = run_grid_tests(verbose)
     % The grid suites live beside this runner.
     suiteDir = fileparts(mfilename('fullpath'));
     mole_test_setup();
+    % Check each dependency once and record the file that was resolved.
     report.preflight.MOLE_errors = check_logger();
     report.preflight.validateGrid = check_function('validateGrid');
     report.preflight.makeGrid = check_function('makeGrid');
@@ -32,6 +33,7 @@ function report = run_grid_tests(verbose)
     report.sources.makeGrid = report.preflight.makeGrid.path;
     report.sources.MOLE_errors = report.preflight.MOLE_errors.path;
 
+    % Report failed dependency checks before any suite output.
     labels = {'MOLE_errors', 'validateGrid', 'makeGrid'};
     for i = 1:numel(labels)
         status = report.preflight.(labels{i});
@@ -40,18 +42,23 @@ function report = run_grid_tests(verbose)
         end
     end
 
+    % This explicit list selects the grid suites in this folder.
     names = {'test_grid1D', 'test_grid2D', 'test_grid3D', ...
          'test_grid_inferred', 'test_makeGrid', 'testMakeGrid', 'testValidateGridInputs'};
     results = struct('name', {}, 'total', {}, 'passed', {}, 'failed', {}, ...
                      'blocked', {}, 'reason', {}, 'details', {});
     for i = 1:numel(names)
         file = fullfile(suiteDir, [names{i} '.m']);
+        % Count declarations of the form "function testName()". A blocked
+        % suite cannot report its own count, so this is the expected total.
         planned = numel(regexp(fileread(file), '(?m)^function test[A-Za-z0-9_]+\(\)\s*$', 'match'));
         if planned == 0
             error('MOLETests:NoTests', 'No test functions were found in %s.', names{i});
         end
         result = struct('name', names{i}, 'total', planned, 'passed', 0, ...
                         'failed', 0, 'blocked', 0, 'reason', '', 'details', '');
+        % Every suite needs MOLE_errors and validateGrid; only the makeGrid
+        % suites also need makeGrid.
         reasons = {};
         if ~report.preflight.MOLE_errors.ok
             reasons{end+1} = ['MOLE_errors: ' report.preflight.MOLE_errors.reason];
@@ -66,6 +73,8 @@ function report = run_grid_tests(verbose)
             result.blocked = planned;
             result.reason = strjoin(reasons, ' | ');
         else
+            % Ordinary case failures come back as counts. An exception here
+            % means the suite itself could not run, so its cases are blocked.
             try
                 result.details = evalc('[passed, total] = feval(names{i});');
                 if total ~= planned
@@ -88,6 +97,7 @@ function report = run_grid_tests(verbose)
             fprintf('%s\n', result.reason);
         end
     end
+    % Sum cases across suites; these totals do not count individual assertions.
     report.results = results;
     report.total = sum([results.total]);
     report.passed = sum([results.passed]);
@@ -96,12 +106,15 @@ function report = run_grid_tests(verbose)
     report.ok = report.failed == 0 && report.blocked == 0;
     fprintf('TOTAL: %d tests; %d passed, %d failed, %d blocked.\n', ...
             report.total, report.passed, report.failed, report.blocked);
+    % A call with no output must fail the CLI after all suite summaries print.
     if nargout == 0 && ~report.ok
-        error('MOLETests:Incomplete', '%d assertions failed and %d tests were blocked. See the report above.', report.failed, report.blocked);
+        error('MOLETests:Incomplete', '%d tests failed and %d tests were blocked. See the report above.', report.failed, report.blocked);
     end
 end
 
 function status = check_function(name)
+    % A function loads if it is on the path and its file parses; nargin
+    % parses the file without calling it.
     status = struct('ok', false, 'reason', '', 'path', '');
     try
         status.path = which(name);
@@ -113,6 +126,8 @@ function status = check_function(name)
 end
 
 function status = check_logger()
+    % The grid suites rely on the logger's counts, so check that logging one
+    % error prints a report and updates both counts, not just that it loads.
     status = struct('ok', false, 'reason', '', 'path', '');
     try
         status.path = which('MOLE_errors');

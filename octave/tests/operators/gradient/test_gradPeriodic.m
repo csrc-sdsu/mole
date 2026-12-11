@@ -1,14 +1,16 @@
 function [passed, total, testFunctions] = test_gradPeriodic(runTests)
 % PURPOSE
 % Test periodic gradient dimensions, differentiation, and input errors.
+%
 % SYNTAX
 % test_gradPeriodic()
 % [passed, total] = test_gradPeriodic()
 % [~, total, testFunctions] = test_gradPeriodic(false)
+%
 % DESCRIPTION
 % Exercises orders 2, 4, 6, and 8 on m cell centers and m faces (face m+1
 % is face 1). Compares the result with the exact derivative of sin(2*pi*x).
-% Runs named cases in MATLAB or GNU Octave and reports every result.
+% Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
 % ----------------------------------------------------------------------------
@@ -138,7 +140,7 @@ end
 
 function testInvalidGrid()
     % Reject a grid flagged as invalid.
-    grid = gradient_test_grid(17, .125, true);
+    grid = grid_fixture1D(17, .125, true);
     grid.valid = false;
     errors = MOLE_errors();
     expect_mole_error(@() gradPeriodic(4, grid, errors), 'MOLE_ERR_OP_GRID_HAS_ERRORS', errors);
