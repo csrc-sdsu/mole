@@ -58,7 +58,7 @@ bool gridBase::hasGridErrors() const {
 //
 // gridBase::isValidatedGrid checks if a grid has been validated.
 //
-bool gridBase::isValidatedGrid(){ 
+bool gridBase::isValidatedGrid() const {
     // Only checks whether validGrid() has been previously called
     return  (!MOLEerr_contains(errs, MOLE_ERR_GRID_UNCHECKED) && 
              !MOLEerr_contains(errs, MOLE_ERR_GRID_FLAGGED_W_ERRS));

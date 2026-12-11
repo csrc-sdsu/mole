@@ -153,7 +153,7 @@ class gridBase{
         void logGridErr(size_t errCode, string errLoc, 
                         string errParm);
         bool hasGridErrors() const;
-        bool isValidatedGrid();
+        bool isValidatedGrid() const;
         void setGridValidated();
         void setCheckedWithErrors(const string location);
         void print_ErrorLog();
