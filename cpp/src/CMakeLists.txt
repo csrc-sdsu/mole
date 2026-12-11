@@ -1,12 +1,14 @@
 cmake_minimum_required(VERSION 3.14)
 
 # ---------------------------------------------------------------
-# The MOLE library itself: grids, arrays, error handling, utils.
+# The MOLE library itself: grids, arrays, boundaries, operators,
+# error handling, utils.
 # --------------------------------------------------------------
 add_library(mole
     grids/MOLE_arrays.cpp
     grids/MOLE_grids.cpp
     grids/grid_builder.cpp
+    boundaries/MOLE_bcs.cpp
     operators/MOLE_operators.cpp
     operators/gradient.cpp
     operators/divergence.cpp

@@ -31,6 +31,10 @@ is the MOLE collection of functionalities available to MOLE users.
 + **MOLE_arrays.h**: MOLE arrays that interface with data structures
 from other numerical libraries. The current implementation works with
 Armadillo's matrices, vectors and cubes.
++ **MOLE_bcs.h**: MOLE boundary condition classes (BC for the
+coefficients alpha and beta, BCValues for the boundary values v),
+including error handling and reporting. Built from a MOLE grid and
+applied to a linear system by addScalarBC.
 + **MOLE_errors.h**: a MOLE error handling, tracking and reporting
 mechanism for the library. Users have full control on how to handle
 exceptions, the MOLE library only reports them and does not cause an

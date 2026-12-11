@@ -114,6 +114,15 @@ using namespace std;
 #define MOLE_ERR_UTILS_TOO_FEW_POINTS 507 // trapz needs >= 2 points
 
 //
+// Boundary condition Errors. Error codes 600 - 699
+//
+#define MOLE_ERR_BC_GRID_HAS_ERRORS 600 // grid not validated or has errors
+#define MOLE_ERR_BC_UNSUPPORTED_TOPOLOGY 601 // addScalarBC: grid not uniform
+#define MOLE_ERR_BC_WRONG_SIDE_COUNT 602 // alpha, beta or v != 2*dim sides
+#define MOLE_ERR_BC_INCOMPLETE_SIDE 603 // alpha/beta not finite or both 0
+#define MOLE_ERR_BC_NOT_APPLIED 604 // addScalarBC: BC objects have errors
+
+//
 // Dictionary of error codes and their corresponding messages 
 // for printing error messages in the MOLE library.
 //
@@ -264,6 +273,26 @@ static unordered_map<int, string> MOLE_errors_messages = {
     // 507
     {MOLE_ERR_UTILS_TOO_FEW_POINTS,
     "Input vectors x and y must have at least two elements."},
+    // 600
+    {MOLE_ERR_BC_GRID_HAS_ERRORS,
+    "The grid has not been validated or has errors; boundary "
+    "conditions cannot be built on it. The grid's errors are listed "
+    "below."},
+    // 601
+    {MOLE_ERR_BC_UNSUPPORTED_TOPOLOGY,
+    "The function addScalarBC works only with uniform grids."},
+    // 602
+    {MOLE_ERR_BC_WRONG_SIDE_COUNT,
+    "Wrong number of sides: alpha, beta and v need one entry per "
+    "side (2 in 1D, 4 in 2D, 6 in 3D)."},
+    // 603
+    {MOLE_ERR_BC_INCOMPLETE_SIDE,
+    "Incomplete boundary condition on a non-periodic side: alpha and "
+    "beta must be finite and not both zero."},
+    // 604
+    {MOLE_ERR_BC_NOT_APPLIED,
+    "addScalarBC: the boundary condition objects have errors; A and b "
+    "were not modified."},
 };
 
 // MOLE_Error basic structure a stack of this structure is used to
