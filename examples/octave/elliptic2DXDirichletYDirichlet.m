@@ -40,11 +40,11 @@ ua = reshape(ua,m+2,n+2);
 
 figure(bvp)
 surf(X,Y,ua);
-title('Approximate Solution: 2D Poisson with Periodic BC');
+title('Approximate Solution: 2D Laplace with Dirichlet BC');
 shading interp;
 figure(bvp+10)
 surf(X,Y,ue);
-title('Exact Solution: 2D Poisson with Periodic BC');
+title('Exact Solution: 2D Laplace with Dirichlet BC');
 shading interp;
 
 fprintf('Maximum error: %.4f\n', max(max(abs(ue-ua))))
