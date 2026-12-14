@@ -53,37 +53,37 @@ ua = reshape(ua,m+2,n+2,o+2);
 % plot slices as surfaces
 figure(bvp)
 surf(squeeze(Y((m+3)/2,:,:)),squeeze(Z((m+3)/2,:,:)),squeeze(ua((m+3)/2,:,:)));
-title('Approximate Solution: 3D Poisson with Periodic BC (Middle YZ slice)');
+title('Approximate Solution: 3D Poisson with Dirichlet BC (Middle YZ slice)');
 xlabel('Y');
 ylabel('Z');
 shading interp;
 figure(bvp+10)
 surf(squeeze(Y((m+3)/2,:,:)),squeeze(Z((m+3)/2,:,:)),squeeze(ue((m+3)/2,:,:)));
-title('Exact Solution: 3D Poisson with Periodic BC (Middle YZ slice)');
+title('Exact Solution: 3D Poisson with Dirichlet BC (Middle YZ slice)');
 xlabel('Y');
 ylabel('Z');
 shading interp;
 figure(bvp+20)
 surf(squeeze(X(:,(n+3)/2,:)),squeeze(Z(:,(n+3)/2,:)),squeeze(ua(:,(n+3)/2,:)));
-title('Approximate Solution: 3D Poisson with Periodic BC (Middle XZ slice)');
+title('Approximate Solution: 3D Poisson with Dirichlet BC (Middle XZ slice)');
 xlabel('X');
 ylabel('Z');
 shading interp;
 figure(bvp+30)
 surf(squeeze(X(:,(n+3)/2,:)),squeeze(Z(:,(n+3)/2,:)),squeeze(ue(:,(n+3)/2,:)));
-title('Exact Solution: 3D Poisson with Periodic BC (Middle XZ slice)');
+title('Exact Solution: 3D Poisson with Dirichlet BC (Middle XZ slice)');
 xlabel('X');
 ylabel('Z');
 shading interp;
 figure(bvp+40)
 surf(squeeze(X(:,:,(o+3)/2)),squeeze(Y(:,:,(o+3)/2)),squeeze(ua(:,:,(o+3)/2)));
-title('Approximate Solution: 3D Poisson with Periodic BC (Middle XY slice)');
+title('Approximate Solution: 3D Poisson with Dirichlet BC (Middle XY slice)');
 xlabel('X');
 ylabel('Y');
 shading interp;
 figure(bvp+50)
 surf(squeeze(X(:,:,(o+3)/2)),squeeze(Y(:,:,(o+3)/2)),squeeze(ue(:,:,(o+3)/2)));
-title('Exact Solution: 3D Poisson with Periodic BC (Middle XY slice)');
+title('Exact Solution: 3D Poisson with Dirichlet BC (Middle XY slice)');
 xlabel('X');
 ylabel('Y');
 shading interp;
