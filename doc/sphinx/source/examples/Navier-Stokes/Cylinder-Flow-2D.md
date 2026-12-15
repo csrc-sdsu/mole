@@ -198,6 +198,10 @@ Octave and C++ versions of this example are provided with the same problem setup
 
 This makes it easier to compare the two implementations and to see how the same MOLE operators are used in each language.
 
+## Julia Version
+
+For the 2D channel flow example in MOLE.jl, see the [Julia guide](https://github.com/csrc-sdsu/mole/blob/main/julia/MOLE.jl/docs/src/examples/Navier-Stokes/2D/Channel-Flow-2D.md) and the [Julia example script](https://github.com/csrc-sdsu/mole/blob/main/julia/MOLE.jl/examples/Navier-Stokes/cylinder_flow_2D.jl).
+
 ## Results
 
 ### C++ result
