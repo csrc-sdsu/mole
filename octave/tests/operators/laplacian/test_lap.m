@@ -46,13 +46,13 @@ function [passed, total, testFunctions] = test_lap(runTests)
 end
 
 function testNonperiodicDispatch()
-    % A nonperiodic flag selects lapNonPeriodic at every supported order.
-    % m = 17 is the minimum count for k = 8 (2*k + 1), so all orders apply.
+    % A nonperiodic flag selects lapNonPeriodic at every supported order
+    % m = 17 is the minimum count for k = 8 (2*k + 1), so all orders apply
     grid = grid_fixture1D(17, .125, false);
     for k = [2, 4, 6, 8]
         output = evalc('L = lap(k, grid);');
         expected = lapNonPeriodic(k, grid);
-        % Rows and columns: m centers plus the two boundary values.
+        % Rows and columns: m centers plus the two boundary values
         assert(isequal(size(L), [19, 19]), sprintf('Unexpected size(L) for k = %d.', k));
         assert(isequal(L, expected), sprintf('lap did not return lapNonPeriodic for k = %d.', k));
         assert(isempty(output), ['Unexpected Laplacian output: ' output]);
@@ -89,7 +89,7 @@ function testLoggerForms()
 end
 
 function testValidatedNonperiodicGrid()
-    % validateGrid's default boundary conditions are nonperiodic.
+    % ValidateGrid's default boundary conditions are nonperiodic.
     grid = validateGrid(struct('topology', 'uniform', 'm', 17, 'dx', .125));
     output = evalc('L = lap(4, grid);');
     expected = lapNonPeriodic(4, grid);
@@ -100,7 +100,7 @@ end
 
 function testValidatedPeriodicGrid()
     % Zero Dirichlet and Neumann coefficients make validateGrid mark the
-    % grid periodic, so lap must return lapPeriodic.
+    % grid periodic so lap must return lapPeriodic
     bc = struct('dc', zeros(2, 1), 'nc', zeros(2, 1));
     params = struct('topology', 'uniform', 'm', 17, 'dx', .125, 'bc', bc);
     grid = validateGrid(params);
@@ -112,7 +112,7 @@ function testValidatedPeriodicGrid()
 end
 
 function testInsufficientCells()
-    % The Laplacian needs 2*k + 1 cells. m = 2*k is enough for the gradient,
+    % The Laplacian needs 2*k + 1 cells. m = 2*k is enough for the gradient
     % and the divergence would reject it with its own error, so lap must
     % report the Laplacian error itself.
     for isPeriodic = [false, true]
@@ -123,8 +123,8 @@ function testInsufficientCells()
 end
 
 function testInvalidOrder()
-    % Cover each rejected range: below two, odd, and even above eight.
-    % m = 21 satisfies the cell count for k = 10, isolating the order check.
+    % Cover each rejected range: below two, odd, and even above eight
+    % m = 21 satisfies the cell count for k = 10 isolating the order check
     grid = grid_fixture1D(21, .125, false);
     for k = [0, 3, 10]
         errors = MOLE_errors();
