@@ -1,11 +1,11 @@
-function [passed, total, testFunctions] = testGradPolynomial(runTests)
+function [passed, total, testFunctions] = test_gradPolynomial(runTests)
 % PURPOSE
 % Test that the 1D, 2D, and 3D gradients differentiate polynomials exactly.
 %
 % SYNTAX
-% testGradPolynomial()
-% [passed, total] = testGradPolynomial()
-% [~, total, testFunctions] = testGradPolynomial(false)
+% test_gradPolynomial()
+% [passed, total] = test_gradPolynomial()
+% [~, total, testFunctions] = test_gradPolynomial(false)
 %
 % DESCRIPTION
 % Applies grad, grad2D, and grad3D at orders 2, 4, 6, and 8 to x^k, summed
@@ -27,7 +27,7 @@ function [passed, total, testFunctions] = testGradPolynomial(runTests)
     elseif ~islogical(runTests) || ~isscalar(runTests)
         error('MOLETests:InvalidInput', 'runTests must be a logical scalar.');
     end
-    % Register case handles for direct execution and CI discovery.
+    % Register cases for discovery and normal suite execution.
     testFunctions = { ...
         @testGradOfPolynomial1D, ...
         @testGradOfPolynomial2D, ...
@@ -45,7 +45,7 @@ end
 
 function testGradOfPolynomial1D()
     % Differentiate x^k on [x1, x2] with the 1D grad.
-    ks = [2, 4, 6, 8];  % Different orders of accuracy
+    ks = [2, 4, 6, 8];  % Orders of accuracy to test.
     tol = 1e-11;
     x1 = 0;
     x2 = 1;
@@ -76,7 +76,7 @@ end
 
 function testGradOfPolynomial2D()
     % Differentiate x^k + y^k on the unit square through grad2D.
-    ks = [2, 4, 6, 8];  % Different orders of accuracy
+    ks = [2, 4, 6, 8];  % Orders of accuracy to test.
     tol = 1e-11;
     x1 = 0;
     x2 = 1;
@@ -131,7 +131,7 @@ end
 
 function testGradOfPolynomial3D()
     % Differentiate x^k + y^k + z^k on the unit cube through grad3D.
-    ks = [2, 4, 6, 8];  % Different orders of accuracy
+    ks = [2, 4, 6, 8];  % Orders of accuracy to test.
     tol = 1e-11;
     x1 = 0;
     x2 = 1;

@@ -1,11 +1,11 @@
-function [passed, total, testFunctions] = testDivPolynomial(runTests)
+function [passed, total, testFunctions] = test_divPolynomial(runTests)
 % PURPOSE
 % Test that the 1D, 2D, and 3D divergences differentiate polynomials exactly.
 %
 % SYNTAX
-% testDivPolynomial()
-% [passed, total] = testDivPolynomial()
-% [~, total, testFunctions] = testDivPolynomial(false)
+% test_divPolynomial()
+% [passed, total] = test_divPolynomial()
+% [~, total, testFunctions] = test_divPolynomial(false)
 %
 % DESCRIPTION
 % Applies div, div2D, and div3D at orders 2, 4, 6, and 8 to a face field
@@ -26,7 +26,7 @@ function [passed, total, testFunctions] = testDivPolynomial(runTests)
     elseif ~islogical(runTests) || ~isscalar(runTests)
         error('MOLETests:InvalidInput', 'runTests must be a logical scalar.');
     end
-    % Register case handles for direct execution and CI discovery.
+    % Register cases for discovery and normal suite execution.
     testFunctions = { ...
         @testDivOfPolynomial1D, ...
         @testDivOfPolynomial2D, ...
@@ -44,7 +44,7 @@ end
 
 function testDivOfPolynomial1D()
     % Differentiate x^k on [x1, x2] with the 1D div.
-    ks = [2, 4, 6, 8];  % Different orders of accuracy
+    ks = [2, 4, 6, 8];  % Orders of accuracy to test.
     tol = 1e-11;
     x1 = 0;
     x2 = 1;
@@ -65,7 +65,7 @@ function testDivOfPolynomial1D()
         approx = D * vfield.^k;
         analytic = k * sfield.^(k-1);
 
-        % D is zero at the boundary points, so compare the cell centers only.
+        % D's boundary rows are zero, so compare the cell centers only.
         err = approx(2:end-1) - analytic(2:end-1);
 
         assert(norm(err) < tol, ...
@@ -76,7 +76,7 @@ end
 
 function testDivOfPolynomial2D()
     % Apply div2D to the face field (x^k, y^k) on the unit square.
-    ks = [2, 4, 6, 8];  % Different orders of accuracy
+    ks = [2, 4, 6, 8];  % Orders of accuracy to test.
     tol = 1e-11;
     x1 = 0;
     x2 = 1;
@@ -133,7 +133,7 @@ end
 
 function testDivOfPolynomial3D()
     % Apply div3D to the face field (x^k, y^k, z^k) on the unit cube.
-    ks = [2, 4, 6, 8];  % Different orders of accuracy
+    ks = [2, 4, 6, 8];  % Orders of accuracy to test.
     tol = 1e-11;
     x1 = 0;
     x2 = 1;

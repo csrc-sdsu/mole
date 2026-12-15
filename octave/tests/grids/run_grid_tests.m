@@ -44,7 +44,7 @@ function report = run_grid_tests(verbose)
 
     % This explicit list selects the grid suites in this folder.
     names = {'test_grid1D', 'test_grid2D', 'test_grid3D', ...
-         'test_grid_inferred', 'test_makeGrid', 'testMakeGrid', 'testValidateGridInputs'};
+         'test_grid_inferred', 'test_makeGrid', 'test_validateGridInputs'};
     results = struct('name', {}, 'total', {}, 'passed', {}, 'failed', {}, ...
                      'blocked', {}, 'reason', {}, 'details', {});
     for i = 1:numel(names)
@@ -57,8 +57,8 @@ function report = run_grid_tests(verbose)
         end
         result = struct('name', names{i}, 'total', planned, 'passed', 0, ...
                         'failed', 0, 'blocked', 0, 'reason', '', 'details', '');
-        % Every suite needs MOLE_errors and validateGrid; only the makeGrid
-        % suites also need makeGrid.
+        % Every suite needs MOLE_errors and validateGrid; only test_makeGrid
+        % also needs makeGrid.
         reasons = {};
         if ~report.preflight.MOLE_errors.ok
             reasons{end+1} = ['MOLE_errors: ' report.preflight.MOLE_errors.reason];
@@ -66,7 +66,7 @@ function report = run_grid_tests(verbose)
         if ~report.preflight.validateGrid.ok
             reasons{end+1} = ['validateGrid: ' report.preflight.validateGrid.reason];
         end
-        if any(strcmp(names{i}, {'test_makeGrid', 'testMakeGrid'})) && ~report.preflight.makeGrid.ok
+        if strcmp(names{i}, 'test_makeGrid') && ~report.preflight.makeGrid.ok
             reasons{end+1} = ['makeGrid: ' report.preflight.makeGrid.reason];
         end
         if ~isempty(reasons)

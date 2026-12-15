@@ -21,26 +21,24 @@ discover new suites through the shared catalog, so no list here needs updating.
 
 ## Files
 
-- [`ci/current/MoleCITest.m`](ci/current/MoleCITest.m) is a parameterized
+- [`ci/adapter/MoleCITest.m`](ci/adapter/MoleCITest.m) is a parameterized
   `matlab.unittest` class. It turns each shared case into its own MATLAB test,
   so reports list individual names, durations, and failures. It contains no
   copies of the numerical assertions and does not write reports itself. It is
   kept in its own folder, which the workflow selects, so the selection holds
-  only the test class and not the entry points below.
+  only the test class and not the entry point below.
 - [`ci/run_mole_ci.m`](ci/run_mole_ci.m) is a standalone entry point. It checks
   that MATLAB registered every discovered case, attaches the JUnit and
   Cobertura plugins, runs the suite, and calls `assertSuccess` after the
   reports are written. Reports go to `test-results/results.xml` and
   `code-coverage/coverage.xml` under the repository root.
-- [`ci/run_gradient_ci.m`](ci/run_gradient_ci.m) keeps an older command name by
-  forwarding to `run_mole_ci`. It runs all current suites, despite its name.
 
 ## How the workflow uses this folder
 
 [`matlab-tests.yml`](../workflows/matlab-tests.yml) runs the MATLAB job with
 `matlab-actions/run-tests`:
 
-- `select-by-folder: .github/octave/ci/current` registers the cases through
+- `select-by-folder: .github/octave/ci/adapter` registers the cases through
   `MoleCITest`.
 - `source-folder` sets the coverage scope (`octave/src/operators`,
   `octave/src/grids`, and `octave/src/sys`). Update it when adding a new
@@ -67,7 +65,7 @@ in `octave/tests/utilities` directly, the same command users run.
 ## Moving these files
 
 The adapters find `octave/tests/utilities` by counting folder levels up from
-their own location: four from `ci/current/MoleCITest.m` and three from
+their own location: four from `ci/adapter/MoleCITest.m` and three from
 `ci/run_mole_ci.m`. If you move either file, update its count and the
 workflow's `select-by-folder` together. A wrong count fails with
 `MOLETests:Setup` and the path the adapter expected.

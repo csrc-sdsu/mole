@@ -34,7 +34,7 @@ jobs:
           test-results-junit: test-results/results.xml
           code-coverage-cobertura: code-coverage/coverage.xml
           source-folder: octave/src/operators;octave/src/grids;octave/src/sys
-          select-by-folder: .github/octave/ci/current
+          select-by-folder: .github/octave/ci/adapter
           strict: false
           use-parallel: false
           generate-summary: true
@@ -46,7 +46,7 @@ jobs:
       - name: Check MATLAB tests were found
         run: |
           if ! grep -q '<testcase' test-results/results.xml; then
-            echo "::error::No MATLAB test cases were registered from .github/octave/ci/current."
+            echo "::error::No MATLAB test cases were registered from .github/octave/ci/adapter."
             exit 1
           fi
 

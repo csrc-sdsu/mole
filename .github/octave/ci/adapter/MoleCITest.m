@@ -37,8 +37,8 @@ classdef MoleCITest < matlab.unittest.TestCase
             % property it initializes. Discovery excludes old_version and
             % octave/tests/utilities.
 
-            % This file is in .github/octave/ci/current, outside the test
-            % tree, so four levels up (current, ci, octave, .github) is the
+            % This file is in .github/octave/ci/adapter, outside the test
+            % tree, so four levels up (adapter, ci, octave, .github) is the
             % repository root. The shared discovery and setup helpers are in
             % octave/tests/utilities. Update the count if this file moves.
             ciDir = fileparts(mfilename('fullpath'));

@@ -26,7 +26,7 @@ function [passed, total, testFunctions] = test_grad2D(runTests)
     elseif ~islogical(runTests) || ~isscalar(runTests)
         error('MOLETests:InvalidInput', 'runTests must be a logical scalar.');
     end
-    % Register case handles for direct execution and CI discovery.
+    % Register cases for discovery and normal suite execution.
     testFunctions = {@testAxisAssembly, @testLoggerForms, ...
         @testInvalidGrid, @testAxisCellCounts, ...
         @testInvalidDimension, @testInvalidPeriodicCount};

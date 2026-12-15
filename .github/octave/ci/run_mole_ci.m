@@ -54,7 +54,7 @@ function results = run_mole_ci()
 
     % The adapter exposes each shared case as a separate MATLAB test, so
     % JUnit records individual cases rather than one combined suite result.
-    suite = matlab.unittest.TestSuite.fromFile(fullfile(ciDir, 'current', 'MoleCITest.m'));
+    suite = matlab.unittest.TestSuite.fromFile(fullfile(ciDir, 'adapter', 'MoleCITest.m'));
 
     % Require MATLAB to register the same number of cases as discovery found.
     % An empty or mismatched suite is a setup error, not a successful run.

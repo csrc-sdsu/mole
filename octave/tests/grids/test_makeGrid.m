@@ -1,6 +1,7 @@
 function [passed, total, testFunctions] = test_makeGrid(runTests)
 % PURPOSE
-% Test grid construction from structs and name/value pairs.
+% Test grid construction from structs, name/value pairs, and supplied
+% curvilinear nodes.
 %
 % SYNTAX
 % test_makeGrid()
@@ -29,6 +30,7 @@ function [passed, total, testFunctions] = test_makeGrid(runTests)
         @testStructGrid1D, ...
         @testStructGrid2D, ...
         @testStructGrid3D, ...
+        @testSuppliedCurvilinearNodes, ...
         @testQuietConstruction, ...
         @testUnknownTopology};
     total = numel(testFunctions);
@@ -95,6 +97,32 @@ function testStructGrid3D()
     assert(isstruct(g) && isscalar(g));
     assert(isequal(g.dim, 3), 'Unexpected value for g.dim.');
     assert(isempty(output), ['Unexpected constructor output: ' output]);
+end
+
+function testSuppliedCurvilinearNodes()
+    % Construct and revalidate a curvilinear grid from supplied nodes.
+    m = 3; n = 4;
+    [Xi, Eta] = ndgrid(0:m, 0:n);
+    p = struct('m', m, 'n', n, 'topology', 'curvilinear');
+    p.nodes = struct('X', Xi + Eta/4, 'Y', Eta);
+    g = makeGrid(p);
+    g = validate_clean(g);
+    assert(isequal(g.dim, 2), 'Unexpected value for g.dim.');
+    assert(isequal(g.topology, 'curvilinear'), 'Unexpected value for g.topology.');
+    assert(isequal(g.nodes.X, p.nodes.X), 'Unexpected value for g.nodes.X.');
+    assert(isequal(g.nodes.Y, p.nodes.Y), 'Unexpected value for g.nodes.Y.');
+    % The map X = Xi + Eta/4 is affine, so centers and faces are the mapped
+    % logical midpoints. Every value is a multiple of 1/8, which is exact in
+    % floating point, so isequal needs no tolerance.
+    [XiC, EtaC] = ndgrid(0.5:m-0.5, 0.5:n-0.5);
+    assert(isequal(g.centers.X, XiC + EtaC/4), 'Unexpected value for g.centers.X.');
+    assert(isequal(g.centers.Y, EtaC), 'Unexpected value for g.centers.Y.');
+    [XiU, EtaU] = ndgrid(0:m, 0.5:n-0.5);
+    assert(isequal(g.faces.u.X, XiU + EtaU/4), 'Unexpected value for g.faces.u.X.');
+    assert(isequal(g.faces.u.Y, EtaU), 'Unexpected value for g.faces.u.Y.');
+    [XiV, EtaV] = ndgrid(0.5:m-0.5, 0:n);
+    assert(isequal(g.faces.v.X, XiV + EtaV/4), 'Unexpected value for g.faces.v.X.');
+    assert(isequal(g.faces.v.Y, EtaV), 'Unexpected value for g.faces.v.Y.');
 end
 
 function testQuietConstruction()

@@ -25,16 +25,16 @@ contains `octave/`. No C++ build is required by the current shared test suites.
   probe trees so the real tree is never changed.
 - `errors/`: error catalog, logging, and exception behavior.
 - `grids/`: grid construction, validation, and inferred attributes.
-- `operators/gradient/`: one-dimensional gradient operators.
+- `operators/gradient1D/`: one-dimensional gradient operators.
 - `operators/gradient2D/`: two-dimensional gradient assembly and interface.
 - `operators/gradient3D/`: three-dimensional gradient assembly and interface.
-- `operators/divergence/`: one-dimensional divergence operators.
+- `operators/divergence1D/`: one-dimensional divergence operators.
 - `operators/divergence2D/`: two-dimensional divergence assembly and interface.
 - `operators/divergence3D/`: three-dimensional divergence assembly and interface.
-- `operators/laplacian/`: one-dimensional Laplacian operators.
+- `operators/laplacian1D/`: one-dimensional Laplacian operators.
 - `operators/laplacian2D/`: two-dimensional Laplacian assembly and interface.
 - `operators/laplacian3D/`: three-dimensional Laplacian assembly and interface.
-- `operators/gradientPolynomials/`: exact results on polynomials for the 1D,
+- `operators/polynomials/`: exact results on polynomials for the 1D,
   2D, and 3D gradient, divergence, and Laplacian.
 - `reporting/`: tests for the JUnit XML writer used by the Octave runner.
 - `utilities/`: the test infrastructure. It holds no tests.
@@ -136,24 +136,24 @@ mole_test_setup();
 Choose one of the following commands for the scope you want to run:
 
 ```octave
-test_errors();              % Error-logging tests.
-run_grid_tests(true);       % Grid suites, with individual diagnostics.
-run_gradient_tests(true);   % The one-dimensional gradient suites.
-test_grad2D();              % Two-dimensional gradient assembly and interface.
-test_grad3D();              % Three-dimensional gradient assembly and interface.
-run_divergence_tests(true); % The one-dimensional divergence suites.
-test_div2D();               % Two-dimensional divergence assembly and interface.
-test_div3D();               % Three-dimensional divergence assembly and interface.
-run_laplacian_tests(true);  % The one-dimensional Laplacian suites.
-test_lap2D();               % Two-dimensional Laplacian assembly and interface.
-test_lap3D();               % Three-dimensional Laplacian assembly and interface.
+test_errors();                % Error-logging tests.
+run_grid_tests(true);         % Grid suites, with individual diagnostics.
+run_gradient1D_tests(true);   % The one-dimensional gradient suites.
+test_grad2D();                % Two-dimensional gradient assembly and interface.
+test_grad3D();                % Three-dimensional gradient assembly and interface.
+run_divergence1D_tests(true); % The one-dimensional divergence suites.
+test_div2D();                 % Two-dimensional divergence assembly and interface.
+test_div3D();                 % Three-dimensional divergence assembly and interface.
+run_laplacian1D_tests(true);  % The one-dimensional Laplacian suites.
+test_lap2D();                 % Two-dimensional Laplacian assembly and interface.
+test_lap3D();                 % Three-dimensional Laplacian assembly and interface.
 ```
 
-`run_gradient_tests`, `run_divergence_tests`, and `run_laplacian_tests` cover
-their 1D suites only; `run_mole_tests` includes the 1D, 2D, and 3D suites
-automatically. Group runners are convenient subsets and are not executed
-again by the all-tests runner. Their suite lists are explicit; update the
-relevant group runner if a new suite should belong to that subset.
+`run_gradient1D_tests`, `run_divergence1D_tests`, and `run_laplacian1D_tests`
+run the 1D suites of their operator; `run_mole_tests` includes the 1D, 2D,
+and 3D suites automatically. Group runners are convenient subsets and are not
+executed again by the all-tests runner. Their suite lists are explicit; update
+the relevant group runner if a new suite should belong to that subset.
 Individual suites return `[passed, total]` when requested; group runners return
 report structures. When capturing suite counts, check them explicitly:
 
@@ -182,7 +182,7 @@ obtains the case handles from every discovered portable suite.
 The discovery rules are:
 
 - A suite is an `.m` file whose basename starts or ends with `test`, ignoring
-  case. Examples include `test_grid1D.m` and `testMakeGrid.m`.
+  case. Examples include `test_grid1D.m` and `test_makeGrid.m`.
 - The main function must have the same name as its file and provide the
   discovery interface described below.
 - Every `.m` filename, whether suite, helper, or source file, must be unique
@@ -214,10 +214,10 @@ Helpers live in exactly one place, chosen by who uses them:
   the test infrastructure. Its folders are on the path after
   `mole_test_setup`, so suites call these helpers by name without any
   `addpath` of their own.
-- **A domain folder** (for example `grids/` or `operators/gradient/`) holds
+- **A domain folder** (for example `grids/` or `operators/gradient1D/`) holds
   helpers used only by the suites in that area, such as
   [`validate_clean`](grids/validate_clean.m) and
-  [`assert_gradient_close`](operators/gradient/assert_gradient_close.m). Move
+  [`assert_gradient_close`](operators/gradient1D/assert_gradient_close.m). Move
   a helper to `utilities/` when a second area needs it, rather than copying
   it.
 - **A local function** inside the suite file holds a helper used by one
@@ -299,7 +299,7 @@ report files are overwritten by subsequent report-producing runs. Each XML
 report describes the reporting integration's own test run; it does not include
 the outcome of a separate Octave step.
 
-Selecting `.github/octave/ci/current` for the reporting integration
+Selecting `.github/octave/ci/adapter` for the reporting integration
 registers all shared cases through its adapter. The adapter uses the shared
 catalog, so its case selection follows the same discovery and exclusion rules
 as the Octave runner. The workflow then checks that the JUnit report contains

@@ -1,11 +1,11 @@
-function report = run_gradient_tests(verbose)
+function report = run_divergence1D_tests(verbose)
 % PURPOSE
-% Run the one-dimensional gradient suites in GNU Octave.
+% Run the one-dimensional divergence suites in GNU Octave.
 %
 % SYNTAX
-% run_gradient_tests()
-% report = run_gradient_tests()
-% report = run_gradient_tests(true)
+% run_divergence1D_tests()
+% report = run_divergence1D_tests()
+% report = run_divergence1D_tests(true)
 %
 % DESCRIPTION
 % report.results contains one entry per suite: name, counts, and captured text.
@@ -29,7 +29,8 @@ function report = run_gradient_tests(verbose)
     % The 1D suites live beside this runner.
     suiteDir = fileparts(mfilename('fullpath'));
     mole_test_setup();
-    dependencies = {'grad', 'gradPeriodic', 'gradNonPeriodic', ...
+    % divPeriodic is built from gradPeriodic, so the gradient file is recorded too.
+    dependencies = {'div', 'divPeriodic', 'divNonPeriodic', 'gradPeriodic', ...
                     'MOLE_errors', 'validateGrid'};
     % Record resolved files to identify unexpected versions on the search path.
     for i = 1:numel(dependencies)
@@ -40,8 +41,8 @@ function report = run_gradient_tests(verbose)
         end
     end
     % This explicit list selects the 1D suites, not the 2D or 3D suites.
-    names = {'test_grad', 'test_gradPeriodic', 'test_gradNonPeriodic', ...
-             'testGradient'};
+    names = {'test_div', 'test_divPeriodic', 'test_divNonPeriodic', ...
+             'test_divNullity'};
     results = struct('name', {}, 'passed', {}, 'total', {}, 'failed', {}, 'output', {});
     for i = 1:numel(names)
         % Require the selected suite file to exist before attempting execution.
@@ -80,8 +81,8 @@ function report = run_gradient_tests(verbose)
     fprintf('TOTAL: %d tests; %d passed, %d failed.\n', ...
             report.total, report.passed, report.failed);
     % A call with no output must fail the CLI after all suite summaries print.
-    % report = run_gradient_tests(...) returns status for the caller to check.
+    % report = run_divergence1D_tests(...) returns status for the caller to check.
     if nargout == 0 && ~report.ok
-        error('MOLETests:Failed', '%d gradient test cases failed.', report.failed);
+        error('MOLETests:Failed', '%d 1D divergence test cases failed.', report.failed);
     end
 end

@@ -1,16 +1,17 @@
-function [passed, total, testFunctions] = testLaplacian(runTests)
+function [passed, total, testFunctions] = test_lapNullity(runTests)
 % PURPOSE
-% Test that the one-dimensional Laplacian annihilates a constant field.
+% Test the nullity property: the one-dimensional Laplacian maps a constant
+% field to zero.
 %
 % SYNTAX
-% testLaplacian()
-% [passed, total] = testLaplacian()
-% [~, total, testFunctions] = testLaplacian(false)
+% test_lapNullity()
+% [passed, total] = test_lapNullity()
+% [~, total, testFunctions] = test_lapNullity(false)
 %
 % DESCRIPTION
 % Builds nonperiodic operators with lap at orders 2, 4, 6, and 8 and
-% requires the second derivative of a constant to vanish at every center,
-% including the two zero boundary rows.
+% requires the second derivative of a constant to vanish at the m cell
+% centers and in the two boundary rows.
 % Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
@@ -38,7 +39,7 @@ end
 function testNullityOfLaplacian()
     % A constant field has zero second derivative, so L*field must vanish
     % everywhere.
-    ks = [2, 4, 6, 8];  % Different orders of accuracy
+    ks = [2, 4, 6, 8];  % Orders of accuracy to test.
     tol = 1e-10;
 
     for k = ks

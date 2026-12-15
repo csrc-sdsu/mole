@@ -1,11 +1,11 @@
-function [passed, total, testFunctions] = testValidateGridInputs(runTests)
+function [passed, total, testFunctions] = test_validateGridInputs(runTests)
 % PURPOSE
 % Test the input forms validateGrid accepts and rejects.
 %
 % SYNTAX
-% testValidateGridInputs()
-% [passed, total] = testValidateGridInputs()
-% [~, total, testFunctions] = testValidateGridInputs(false)
+% test_validateGridInputs()
+% [passed, total] = test_validateGridInputs()
+% [~, total, testFunctions] = test_validateGridInputs(false)
 %
 % DESCRIPTION
 % Runs named cases in GNU Octave (MATLAB compatible) and reports every result.

@@ -1,16 +1,17 @@
-function [passed, total, testFunctions] = testGradient(runTests)
+function [passed, total, testFunctions] = test_divNullity(runTests)
 % PURPOSE
-% Test that the one-dimensional gradient annihilates a constant field.
+% Test the nullity property: the one-dimensional divergence maps a constant
+% field to zero.
 %
 % SYNTAX
-% testGradient()
-% [passed, total] = testGradient()
-% [~, total, testFunctions] = testGradient(false)
+% test_divNullity()
+% [passed, total] = test_divNullity()
+% [~, total, testFunctions] = test_divNullity(false)
 %
 % DESCRIPTION
-% Builds nonperiodic operators with grad at orders 2, 4, 6, and 8 and
-% requires the derivative of a constant to vanish at every face, including
-% both boundary faces.
+% Builds nonperiodic operators with div at orders 2, 4, 6, and 8 and
+% requires the divergence of a constant face field to vanish at the m cell
+% centers and in the two boundary rows.
 % Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
 % Passing false lists case handles without executing them.
 % Without output arguments, raises MOLETests:Failed if any case fails.
@@ -25,7 +26,7 @@ function [passed, total, testFunctions] = testGradient(runTests)
         error('MOLETests:InvalidInput', 'runTests must be a logical scalar.');
     end
     testFunctions = { ...
-        @testNullityofGradient};
+        @testNullityOfDivergence};
     total = numel(testFunctions);
     if ~runTests
         passed = 0;
@@ -35,20 +36,23 @@ function [passed, total, testFunctions] = testGradient(runTests)
     [passed, total] = run_test_cases(testFunctions, nargout == 0);
 end
 
-function testNullityofGradient()
-    % A constant field has zero derivative, so G*field must vanish everywhere.
-    ks = [2, 4, 6, 8];  % Different orders of accuracy
+function testNullityOfDivergence()
+    % A constant field has zero divergence, so D*field must vanish everywhere.
+    ks = [2, 4, 6, 8];  % Orders of accuracy to test.
     tol = 1e-10;
-    for k = ks
-        % grad requires at least 2*k cells; 2*k + 1 satisfies that.
-        m = 2*k+1;
-        dx = 1/m;
 
-        % A nonperiodic grid makes grad return the (m+1) x (m+2) operator,
-        % which acts on the m cell centers plus the two boundary values.
-        G = grad(k, grid_fixture1D(m, dx, false));
-        field = ones(m+2, 1);
-        sol = G*field;
+    for k = ks
+        % div requires at least 2*k + 1 cells; this is that minimum.
+        m = 2 * k + 1;
+        dx = 1 / m;
+
+        % A nonperiodic grid makes div return the (m+2) x (m+1) operator
+        % acting on the m+1 face values.
+        D = div(k, grid_fixture1D(m, dx, false));
+
+        field = ones(m + 1, 1);
+
+        sol = D * field;
 
         assert(norm(sol) < tol, ...
                sprintf('Nullity test failed for k = %d: norm(sol) = %.3g, tol = %.3g.', ...

@@ -1,11 +1,11 @@
-function report = run_laplacian_tests(verbose)
+function report = run_laplacian1D_tests(verbose)
 % PURPOSE
 % Run the one-dimensional Laplacian suites in GNU Octave.
 %
 % SYNTAX
-% run_laplacian_tests()
-% report = run_laplacian_tests()
-% report = run_laplacian_tests(true)
+% run_laplacian1D_tests()
+% report = run_laplacian1D_tests()
+% report = run_laplacian1D_tests(true)
 %
 % DESCRIPTION
 % report.results contains one entry per suite: name, counts, and captured text.
@@ -44,7 +44,7 @@ function report = run_laplacian_tests(verbose)
     end
     % This explicit list selects the 1D suites, not the 2D or 3D suites.
     names = {'test_lap', 'test_lapPeriodic', 'test_lapNonPeriodic', ...
-             'testLaplacian'};
+             'test_lapNullity'};
     results = struct('name', {}, 'passed', {}, 'total', {}, 'failed', {}, 'output', {});
     for i = 1:numel(names)
         % Require the selected suite file to exist before attempting execution.
@@ -83,8 +83,8 @@ function report = run_laplacian_tests(verbose)
     fprintf('TOTAL: %d tests; %d passed, %d failed.\n', ...
             report.total, report.passed, report.failed);
     % A call with no output must fail the CLI after all suite summaries print.
-    % report = run_laplacian_tests(...) returns status for the caller to check.
+    % report = run_laplacian1D_tests(...) returns status for the caller to check.
     if nargout == 0 && ~report.ok
-        error('MOLETests:Failed', '%d Laplacian test cases failed.', report.failed);
+        error('MOLETests:Failed', '%d 1D Laplacian test cases failed.', report.failed);
     end
 end

@@ -1,11 +1,11 @@
-function [passed, total, testFunctions] = testLapPolynomial(runTests)
+function [passed, total, testFunctions] = test_lapPolynomial(runTests)
 % PURPOSE
 % Test that the 1D, 2D, and 3D Laplacians differentiate polynomials exactly.
 %
 % SYNTAX
-% testLapPolynomial()
-% [passed, total] = testLapPolynomial()
-% [~, total, testFunctions] = testLapPolynomial(false)
+% test_lapPolynomial()
+% [passed, total] = test_lapPolynomial()
+% [~, total, testFunctions] = test_lapPolynomial(false)
 %
 % DESCRIPTION
 % Applies lap, lap2D, and lap3D at orders 2, 4, 6, and 8 to the scalar
@@ -26,7 +26,7 @@ function [passed, total, testFunctions] = testLapPolynomial(runTests)
     elseif ~islogical(runTests) || ~isscalar(runTests)
         error('MOLETests:InvalidInput', 'runTests must be a logical scalar.');
     end
-    % Register case handles for direct execution and CI discovery.
+    % Register cases for discovery and normal suite execution.
     testFunctions = { ...
         @testLapOfPolynomial1D, ...
         @testLapOfPolynomial2D, ...
@@ -44,7 +44,7 @@ end
 
 function testLapOfPolynomial1D()
     % Take the second derivative of x^k on [x1, x2] with the 1D lap.
-    ks = [2, 4, 6, 8];  % Different orders of accuracy
+    ks = [2, 4, 6, 8];  % Orders of accuracy to test.
     tol = 1e-10;
     x1 = 0;
     x2 = 1;
@@ -64,7 +64,7 @@ function testLapOfPolynomial1D()
         approx = L * sfield.^k;
         analytic = k * (k-1) * sfield.^(k-2);
 
-        % L is zero at the boundary points, so compare the cell centers only.
+        % L's boundary rows are zero, so compare the cell centers only.
         err = approx(2:end-1) - analytic(2:end-1);
 
         assert(norm(err) < tol, ...
@@ -75,7 +75,7 @@ end
 
 function testLapOfPolynomial2D()
     % Apply lap2D to the scalar field x^k + y^k on the unit square.
-    ks = [2, 4, 6, 8];  % Different orders of accuracy
+    ks = [2, 4, 6, 8];  % Orders of accuracy to test.
     tol = 1e-10;
     x1 = 0;
     x2 = 1;
@@ -124,7 +124,7 @@ end
 
 function testLapOfPolynomial3D()
     % Apply lap3D to the scalar field x^k + y^k + z^k on the unit cube.
-    ks = [2, 4, 6, 8];  % Different orders of accuracy
+    ks = [2, 4, 6, 8];  % Orders of accuracy to test.
     tol = 1e-10;
     x1 = 0;
     x2 = 1;
