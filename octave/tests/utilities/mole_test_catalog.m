@@ -10,6 +10,8 @@ function cases = mole_test_catalog()
 % Each suite exposes [passed,total,functions] = suite(false) for discovery.
 % Returns named zero-input case handles without executing test bodies.
 % Raises an error for unsupported or empty suites instead of skipping them.
+% Each case name, suite_case, must be a unique valid identifier of at most
+% namelengthmax (63) characters; otherwise raises MOLETests:InvalidCase.
 % old_version folders and the utilities folder are excluded by setup.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
@@ -53,6 +55,15 @@ function cases = mole_test_catalog()
             caseName = regexprep(func2str(functions{j}), '^.*[>/]', '');
             % Prefix each case with its suite name to distinguish shared names.
             key = [name '_' caseName];
+            % Keys become structure field names, so they must fit within
+            % namelengthmax (63 characters) to stay valid in MATLAB compatible
+            % environments. GNU Octave's isvarname does not check the length,
+            % so check it here to catch a long name before CI does.
+            if numel(key) > namelengthmax
+                error('MOLETests:InvalidCase', ...
+                      'Case name %s has %d characters; the limit is %d. Shorten the suite or case name.', ...
+                      key, numel(key), namelengthmax);
+            end
             % Catalog keys must be valid identifiers and unique across suites.
             if ~isvarname(key) || isfield(cases, key)
                 error('MOLETests:InvalidCase', 'Invalid or duplicate case name: %s', key);

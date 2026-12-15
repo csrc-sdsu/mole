@@ -21,6 +21,8 @@ contains `octave/`. No C++ build is required by the current shared test suites.
 
 ## Test layout
 
+- `discovery/`: case-name rules of the test catalog, checked on temporary
+  probe trees so the real tree is never changed.
 - `errors/`: error catalog, logging, and exception behavior.
 - `grids/`: grid construction, validation, and inferred attributes.
 - `operators/gradient/`: one-dimensional gradient operators.
@@ -42,10 +44,12 @@ contains `octave/`. No C++ build is required by the current shared test suites.
     one test area; see [Shared helpers](#shared-helpers).
   - `fixtures/`: minimal grid structs shared by the operator suites.
   - `reporting/write_mole_junit.m`: JUnit XML output for the Octave runner.
-  - `ci/`: CI reporting adapters and XML-reporting entry points.
 
 Test folders hold suites and the helpers that only their own suites use.
 Code that sets up, finds, runs, or reports tests belongs in `utilities/`.
+The CI-only reporting adapters live separately in
+[`.github/octave/`](../../.github/octave/README.md) and call into this tree;
+nothing here depends on them.
 
 ## Quick start
 
@@ -192,8 +196,7 @@ The discovery rules are:
 - Directories named `old_version` are skipped at any depth, ignoring case.
 - Hidden entries are skipped.
 - `utilities/` is never searched for suites, whatever its file names are. Its
-  folders are added to the path, except `utilities/ci/`: it holds the CI
-  reporting adapters, which set up their own paths.
+  folders are added to the path.
 - Empty suites, invalid handles, duplicate case names, and unsupported suite
   interfaces cause an error instead of being silently skipped.
 
@@ -208,7 +211,7 @@ with `test`, so they are not mistaken for suites.**
 Helpers live in exactly one place, chosen by who uses them:
 
 - **`utilities/`** holds helpers used by more than one test area, next to
-  the test infrastructure. Its folders (except `ci/`) are on the path after
+  the test infrastructure. Its folders are on the path after
   `mole_test_setup`, so suites call these helpers by name without any
   `addpath` of their own.
 - **A domain folder** (for example `grids/` or `operators/gradient/`) holds
@@ -258,7 +261,7 @@ runner and invoke the same all-tests command used locally. A test step is:
 The test step follows this sequence:
 
 1. `mole_test_setup` adds current source and helper directories to the path,
-   excluding `old_version` and the CI reporting adapters in `utilities/ci/`.
+   excluding `old_version`.
 2. `mole_test_catalog` discovers the portable suites and obtains their named
    case handles without executing the case bodies.
 3. `run_mole_tests` executes each case and records its status, duration, and
@@ -277,9 +280,10 @@ result.
 The Octave runner writes JUnit results itself when given a file path, as the
 Octave step above does with `test-results/octave-results.xml`. Coverage, and
 a second JUnit report, come from a separate CI reporting integration
-configured through the CI reporting adapters in `utilities/ci/`. These
-adapters require the reporting environment configured by the workflow and
-cannot be run directly in Octave.
+configured through the CI-only reporting adapters in
+[`.github/octave/`](../../.github/octave/README.md). These adapters require
+the reporting environment configured by the workflow and cannot be run
+directly in Octave.
 
 When the CI reporting integration is enabled, it produces these files
 under the repository root:
@@ -295,10 +299,11 @@ report files are overwritten by subsequent report-producing runs. Each XML
 report describes the reporting integration's own test run; it does not include
 the outcome of a separate Octave step.
 
-Selecting `octave/tests/utilities/ci/current` for the reporting integration
+Selecting `.github/octave/ci/current` for the reporting integration
 registers all shared cases through its adapter. The adapter uses the shared
 catalog, so its case selection follows the same discovery and exclusion rules
-as the Octave runner.
+as the Octave runner. The workflow then checks that the JUnit report contains
+test cases, so a run that registers none fails instead of passing.
 
 The reporting action's `source-folder` setting controls its coverage scope.
 It lists `octave/src/operators`, `octave/src/grids`, and `octave/src/sys` in the
@@ -309,21 +314,10 @@ its coverage file list recursively from `mole_test_setup`, excluding
 
 ### Reporting files
 
-- [`utilities/ci/current/MoleCITest.m`](utilities/ci/current/MoleCITest.m)
-  registers and executes the shared case functions through the reporting
-  framework. It contains no copies of the numerical assertions and does not
-  write reports itself.
-- [`utilities/ci/run_mole_ci.m`](utilities/ci/run_mole_ci.m) is the reporting
-  entry point. In its supported reporting environment, it checks registration
-  counts, attaches the JUnit and coverage plugins, runs the suite, and calls
-  `assertSuccess` after reporting. Use `run_mole_tests` for Octave execution.
-- [`utilities/ci/run_gradient_ci.m`](utilities/ci/run_gradient_ci.m) preserves
-  the previous reporting command name by forwarding to `run_mole_ci`. It now
-  covers all current suites, despite its older name.
-
-The reporting action configures its own reports; it does not call the
-standalone `run_mole_ci` function. Both reporting paths use the same adapter and
-shared case catalog.
+The adapter files, their entry points, and how the workflow uses them are
+described in the [CI adapters README](../../.github/octave/README.md), next
+to the code. They contain no test cases: add and change tests in this tree
+only, and the adapters pick them up through the shared catalog.
 
 ## Add or maintain tests
 
@@ -428,10 +422,12 @@ The suite contract is:
   both behaviors; do not copy its loop into the suite.
 
 Suite filenames must follow the discovery rules above. Each combined
-`suiteName_caseName` must be a valid identifier. Setup needed by a case belongs
-in the case or its helpers: the all-tests runner and CI adapter invoke case
-handles directly, bypassing the suite's normal execution branch. Shared source
-and helper paths are configured by `mole_test_setup` before those calls.
+`suiteName_caseName` must be a valid identifier of at most 63 characters
+(`namelengthmax`), so it stays portable to the CI reporting integration.
+Setup needed by a case belongs in the case or its helpers: the all-tests
+runner and CI adapter invoke case handles directly, bypassing the suite's
+normal execution branch. Shared source and helper paths are configured by
+`mole_test_setup` before those calls.
 
 New suites are discovered recursively by the all-tests runner; no suite list
 needs to be added to the catalog or CI adapter. To include a new suite in a
@@ -479,8 +475,9 @@ handle interface above.
 - **`MOLETests:DuplicateName`:** two `.m` files share a name; the diagnostic
   lists both paths. Keep one copy, moving it to `utilities/` if several test
   areas use it, or rename one of them.
-- **`MOLETests:InvalidCase`:** use unique case identifiers; inspect the
-  identifier in the diagnostic.
+- **`MOLETests:InvalidCase`:** use unique case identifiers of at most 63
+  characters; inspect the identifier in the diagnostic. For a name that is
+  too long, shorten the suite filename or the case function name.
 - **`Undefined function` for `mole_test_setup`, `run_test_cases`, or
   `expect_mole_error`:** run `addpath('octave/tests/utilities'); mole_test_setup();`
   from the repository root before calling a suite or group runner directly.

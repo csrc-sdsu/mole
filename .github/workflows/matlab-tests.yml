@@ -34,12 +34,21 @@ jobs:
           test-results-junit: test-results/results.xml
           code-coverage-cobertura: code-coverage/coverage.xml
           source-folder: octave/src/operators;octave/src/grids;octave/src/sys
-          select-by-folder: octave/tests/utilities/ci/current
+          select-by-folder: .github/octave/ci/current
           strict: false
           use-parallel: false
           generate-summary: true
           output-detail: verbose
           logging-level: verbose
+
+      # Tests are selected from the hidden .github folder; fail if none were
+      # registered so a run that selects no tests cannot pass silently.
+      - name: Check MATLAB tests were found
+        run: |
+          if ! grep -q '<testcase' test-results/results.xml; then
+            echo "::error::No MATLAB test cases were registered from .github/octave/ci/current."
+            exit 1
+          fi
 
       - name: Upload test results
         uses: actions/upload-artifact@v4

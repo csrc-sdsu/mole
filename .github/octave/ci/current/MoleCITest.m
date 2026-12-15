@@ -11,6 +11,10 @@ classdef MoleCITest < matlab.unittest.TestCase
 % run_mole_ci or the GitHub Actions MATLAB test action, not by this class.
 % The class is MATLAB-specific; the shared case functions are also executed
 % by the portable GNU Octave runner without loading this class.
+%
+% This class is one of the CI-only adapters in .github/octave. The test cases,
+% their discovery, and their path setup live in octave/tests, which users run
+% directly; this class only calls into that tree.
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
 % © 2008-2024 San Diego State University Research Foundation (SDSURF).
@@ -31,12 +35,20 @@ classdef MoleCITest < matlab.unittest.TestCase
             % MATLAB uses its fields as parameter names and its values as the
             % inputs to runCase. The output name matches the TestParameter
             % property it initializes. Discovery excludes old_version and
-            % utilities.
+            % octave/tests/utilities.
 
-            % This file is in tests/utilities/ci/current, so moving up twice
-            % finds tests/utilities, where the shared discovery and setup helpers live.
+            % This file is in .github/octave/ci/current, outside the test
+            % tree, so four levels up (current, ci, octave, .github) is the
+            % repository root. The shared discovery and setup helpers are in
+            % octave/tests/utilities. Update the count if this file moves.
             ciDir = fileparts(mfilename('fullpath'));
-            addpath(fileparts(fileparts(ciDir)));
+            repoRoot = fileparts(fileparts(fileparts(fileparts(ciDir))));
+            utilitiesDir = fullfile(repoRoot, 'octave', 'tests', 'utilities');
+            % Fail with the expected location instead of an undefined function.
+            if ~isfolder(utilitiesDir)
+                error('MOLETests:Setup', 'Missing test utilities: %s', utilitiesDir);
+            end
+            addpath(utilitiesDir);
             moleCase = mole_test_catalog();
         end
     end

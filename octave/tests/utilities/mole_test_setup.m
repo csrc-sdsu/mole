@@ -11,8 +11,6 @@ function paths = mole_test_setup()
 % and suiteFiles for portable test discovery.
 % This file lives in tests/utilities, which holds the test infrastructure:
 % its folders are added to the path but are never searched for suites.
-% Its ci folder holds the CI reporting adapters, which set up their own
-% paths, so it is left off the path.
 % Raises MOLETests:Setup if the src folder is missing.
 % Raises MOLETests:DuplicateName if two current .m files on the path share a
 % function name, because the copy that runs would depend on path order.
@@ -42,10 +40,10 @@ function paths = mole_test_setup()
     end
     % Collect .m files in three groups: library sources (for coverage), test
     % folders (where suites live), and utilities (infrastructure, never
-    % searched for suites). utilities/ci is skipped, as described above.
+    % searched for suites).
     [sourceDirs, paths.sourceFiles] = localWalk(paths.src, '');
     [testDirs, testFiles] = localWalk(paths.tests, paths.utilities);
-    [utilityDirs, utilityFiles] = localWalk(paths.utilities, fullfile(paths.utilities, 'ci'));
+    [utilityDirs, utilityFiles] = localWalk(paths.utilities, '');
     % Check before changing the path so a conflict leaves it untouched.
     localRequireUniqueNames([localOnPath(paths.sourceFiles, paths.src), ...
                              localOnPath(testFiles, paths.tests), ...
