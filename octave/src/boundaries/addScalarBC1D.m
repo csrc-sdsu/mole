@@ -1,4 +1,4 @@
-function [A, b] = addScalarBC1D(A, b, k, m, dx, dc, nc, v)
+function [A, b] = addScalarBC1D(A, b, k, grid, v, errorObj)
 % PURPOSE
 % This function assumes that the unknown u, which represents the discrete
 % solution of the continuous second-order 1D PDE
@@ -28,14 +28,17 @@ function [A, b] = addScalarBC1D(A, b, k, m, dx, dc, nc, v)
 %
 % For periodic bc, it is assumed that not only u but also du/dn are the
 % same at both ends of the domain since a second-order PDE is assumed.
+% validateGrid sets grid.bc.isPeriodic to true when the boundary
+% coefficients grid.bc.dc and grid.bc.nc are all zero.
 %
-% dc, nc, and v are each 2x1 vectors ordered [left; right], giving a0, b0,
-% and g respectively at the left and right boundary of the 1D domain.
+% grid.bc.dc, grid.bc.nc, and v are each 2x1 vectors ordered [left; right],
+% giving a0, b0, and g respectively at the left and right boundary of the
+% 1D domain.
 %
 % The code assumes the following assertions:
 % assert(k >= 2, 'k >= 2');
 % assert(mod(k, 2) == 0, 'k % 2 = 0');
-% assert(m >= 2*k+1, ['m >= ' num2str(2*k+1) ' for k = ' num2str(k)]);
+% assert(grid.m >= 2*k+1, ['grid.m >= ' num2str(2*k+1) ' for k = ' num2str(k)]);
 %
 % Parameters:
 % output
@@ -46,14 +49,16 @@ function [A, b] = addScalarBC1D(A, b, k, m, dx, dc, nc, v)
 %         A : Linear operator without boundary conditions added
 %         b : Right hand side without boundary conditions added
 %         k : Order of accuracy
-%         m : Number of cells
-%        dx : Step size
-%        dc : a0 (2x1 vector for left and right vertices, resp.)
-%        nc : b0 (2x1 vector for left and right vertices, resp.)
+%      grid : MOLE grid object with m, dx, bc.dc, bc.nc, and
+%             bc.isPeriodic. grid.bc.dc holds a0 and grid.bc.nc holds b0
+%             (2x1 vectors for left and right vertices, resp.)
 %         v : g (2x1 vector for left and right vertices, resp.)
+%  errorObj : (optional) MOLE_errors object that records errors.
+%             A new MOLE_errors object is used when omitted.
 %
 % SYNTAX
-% [A, b] = addScalarBC1D(A, b, k, m, dx, dc, nc, v)
+% [A, b] = addScalarBC1D(A, b, k, grid, v)
+% [A, b] = addScalarBC1D(A, b, k, grid, v, errorObj)
 %
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
@@ -61,19 +66,36 @@ function [A, b] = addScalarBC1D(A, b, k, m, dx, dc, nc, v)
 % See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
 % ----------------------------------------------------------------------------
 % 
+    % Create error object if missing
+    if nargin < 6
+        errorObj = MOLE_errors();
+    end
 
-    % verify bc sizes and square linear system
-    assert(all(size(dc) == [2 1]), 'dc is a 2x1 vector');
-    assert(all(size(nc) == [2 1]), 'nc is a 2x1 vector');
-    assert(size(A,1) == size(A,2), 'A is a square matrix');
-    assert(size(A,2) == numel(b), 'b size = A columns');
+    % verify grid.bc sizes and square linear system
+    if any(size(grid.bc.dc) ~= [2,1])
+        params = 'grid.bc.dc needs to be a 2x1 vector';
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC1D', true, params);
+    end
+    if any(size(grid.bc.nc) ~= [2,1])
+        params = 'grid.bc.nc needs to be a 2x1 vector';
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC1D', true, params);
+    end
+    if size(A,1) ~= size(A,2)
+        params = 'A needs to be a square matrix';
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC1D', true, params);
+    end
+    if size(A,2) ~= numel(b)
+        params = 'b size is not equal to A columns';
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC1D', true, params);
+    end
 
-    q = find(dc.*dc + nc.*nc,1);
 
-    if ~isempty(q)
+    if ~grid.bc.isPeriodic
         % verify non-periodic boundata data size
-        assert(all(size(v) == [2 1]), 'v is a 2x1 vector');
-    
+        if any(size(v) ~= [2 1])
+            params = 'v needs to be a 2x1 vector';
+            errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC1D', true, params);
+        end
         % remove first and last rows of A
         vec = sparse(2,1);
         vec(1) = 1;
@@ -85,7 +107,7 @@ function [A, b] = addScalarBC1D(A, b, k, m, dx, dc, nc, v)
         % remove first and last coefficients of right-hand-side vector b
         b(vec) = 0;
         
-        [Abcl,Abcr] = addScalarBC1Dlhs(k, m, dx, dc, nc);
+        [Abcl,Abcr] = addScalarBC1Dlhs(k, grid);
         A = A + Abcl + Abcr;
         b = addScalarBC1Drhs(b, v, vec);
     end
