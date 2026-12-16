@@ -30,18 +30,18 @@
 // which is why there is one constructor per grid type.
 //
 bcBase::bcBase(const grid1D &g) : dim_(1) {
-    periodic_[0] = g.grid.bc_isPeriodic;
+  periodic_[0] = g.grid.bc_isPeriodic;
 }
 
 bcBase::bcBase(const grid2D &g) : dim_(2) {
-    periodic_[0] = g.grid.bc_isPeriodic[0];
-    periodic_[1] = g.grid.bc_isPeriodic[1];
+  periodic_[0] = g.grid.bc_isPeriodic[0];
+  periodic_[1] = g.grid.bc_isPeriodic[1];
 }
 
 bcBase::bcBase(const grid3D &g) : dim_(3) {
-    periodic_[0] = g.grid.bc_isPeriodic[0];
-    periodic_[1] = g.grid.bc_isPeriodic[1];
-    periodic_[2] = g.grid.bc_isPeriodic[2];
+  periodic_[0] = g.grid.bc_isPeriodic[0];
+  periodic_[1] = g.grid.bc_isPeriodic[1];
+  periodic_[2] = g.grid.bc_isPeriodic[2];
 }
 
 // ============================================================================
@@ -57,13 +57,13 @@ size_t bcBase::numSides() const { return 2 * dim_; }
 // count first.
 //
 bool bcBase::isPeriodicSide(size_t side) const {
-    return side < numSides() && periodic_[side / 2];
+  return side < numSides() && periodic_[side / 2];
 }
 
 string bcBase::sideName(size_t side) {
-    static const char *names[] = {"left", "right", "bottom",
-                                  "top",  "front", "back"};
-    return side < 6 ? names[side] : "side " + to_string(side);
+  static const char *names[] = {"left", "right", "bottom",
+                                "top",  "front", "back"};
+  return side < 6 ? names[side] : "side " + to_string(side);
 }
 
 // ============================================================================
@@ -78,23 +78,23 @@ string bcBase::sideName(size_t side) {
 // sees the cause on the BC error stack, followed by the BC error.
 //
 bool bcBase::checkGrid(const gridBase &g, const string &loc) {
-    if (!g.isValidatedGrid()) {
-        copyGridErrs(g);
-        logBCErr(MOLE_ERR_BC_GRID_HAS_ERRORS, loc, "");
-        return false;
-    }
-    return true;
+  if (!g.isValidatedGrid()) {
+    copyGridErrs(g);
+    logBCErr(MOLE_ERR_BC_GRID_HAS_ERRORS, loc, "");
+    return false;
+  }
+  return true;
 }
 
 bool bcBase::checkSideCount(size_t count, const string &name,
                             const string &loc) {
-    if (count != numSides()) {
-        logBCErr(MOLE_ERR_BC_WRONG_SIDE_COUNT, loc,
-                 name + " has " + to_string(count) + " sides, expected " +
-                     to_string(numSides()));
-        return false;
-    }
-    return true;
+  if (count != numSides()) {
+    logBCErr(MOLE_ERR_BC_WRONG_SIDE_COUNT, loc,
+             name + " has " + to_string(count) + " sides, expected " +
+                 to_string(numSides()));
+    return false;
+  }
+  return true;
 }
 
 // ============================================================================
@@ -102,8 +102,8 @@ bool bcBase::checkSideCount(size_t count, const string &name,
 // ============================================================================
 
 void bcBase::logBCErr(size_t errCode, string errLoc, string errParm) {
-    // MOLE error codes are stored as int (MOLE_Errors::errCode)
-    MOLEerr_log(b_errs, static_cast<int>(errCode), errLoc, errParm);
+  // MOLE error codes are stored as int (MOLE_Errors::errCode)
+  MOLEerr_log(b_errs, static_cast<int>(errCode), errLoc, errParm);
 }
 
 bool bcBase::hasBCErrors() const { return MOLEerr_haserrors(b_errs); }
@@ -117,8 +117,8 @@ void bcBase::print_ErrorLog() const { MOLEerr_print(b_errs); }
 // MOLEBCErrors and includes a timestamp.
 //
 void bcBase::write_ErrorLog() {
-    string fn = "MOLEBCErrors";
-    MOLEerr_dumpErrLog(b_errs, fn);
+  string fn = "MOLEBCErrors";
+  MOLEerr_dumpErrLog(b_errs, fn);
 }
 
 //
@@ -126,55 +126,52 @@ void bcBase::write_ErrorLog() {
 // to the BC error stack.
 //
 void bcBase::copyGridErrs(const gridBase &grid) {
-    grid.addGridErrs2Stack(b_errs);
+  grid.addGridErrs2Stack(b_errs);
 }
 
 void bcBase::applyDebugMode(size_t debug_mode) const {
-    MOLEerr_applyDebugMode(b_errs, debug_mode);
+  MOLEerr_applyDebugMode(b_errs, debug_mode);
 }
 
 // ============================================================================
 // BC: boundary coefficients
 // ============================================================================
 
-BC::BC(const vector<Real> &alpha, const vector<Real> &beta,
-       const grid1D &g)
+BC::BC(const vector<Real> &alpha, const vector<Real> &beta, const grid1D &g)
     : bcBase(g) {
-    build(alpha, beta, g);
+  build(alpha, beta, g);
 }
 
-BC::BC(const vector<Real> &alpha, const vector<Real> &beta,
-       const grid2D &g)
+BC::BC(const vector<Real> &alpha, const vector<Real> &beta, const grid2D &g)
     : bcBase(g) {
-    build(alpha, beta, g);
+  build(alpha, beta, g);
 }
 
-BC::BC(const vector<Real> &alpha, const vector<Real> &beta,
-       const grid3D &g)
+BC::BC(const vector<Real> &alpha, const vector<Real> &beta, const grid3D &g)
     : bcBase(g) {
-    build(alpha, beta, g);
+  build(alpha, beta, g);
 }
 
 //
 // The debug-mode constructors delegate, then apply the mode, so the
 // checks are written once.
 //
-BC::BC(const vector<Real> &alpha, const vector<Real> &beta,
-       const grid1D &g, size_t debug_mode)
+BC::BC(const vector<Real> &alpha, const vector<Real> &beta, const grid1D &g,
+       size_t debug_mode)
     : BC(alpha, beta, g) {
-    applyDebugMode(debug_mode);
+  applyDebugMode(debug_mode);
 }
 
-BC::BC(const vector<Real> &alpha, const vector<Real> &beta,
-       const grid2D &g, size_t debug_mode)
+BC::BC(const vector<Real> &alpha, const vector<Real> &beta, const grid2D &g,
+       size_t debug_mode)
     : BC(alpha, beta, g) {
-    applyDebugMode(debug_mode);
+  applyDebugMode(debug_mode);
 }
 
-BC::BC(const vector<Real> &alpha, const vector<Real> &beta,
-       const grid3D &g, size_t debug_mode)
+BC::BC(const vector<Real> &alpha, const vector<Real> &beta, const grid3D &g,
+       size_t debug_mode)
     : BC(alpha, beta, g) {
-    applyDebugMode(debug_mode);
+  applyDebugMode(debug_mode);
 }
 
 //
@@ -194,33 +191,32 @@ BC::BC(const vector<Real> &alpha, const vector<Real> &beta,
 //
 void BC::build(const vector<Real> &alpha, const vector<Real> &beta,
                const gridBase &g) {
-    const string loc = "BC(alpha, beta, grid)";
+  const string loc = "BC(alpha, beta, grid)";
 
-    if (!checkGrid(g, loc))
-        return;
+  if (!checkGrid(g, loc))
+    return;
 
-    const bool alphaOk = checkSideCount(alpha.size(), "alpha", loc);
-    const bool betaOk = checkSideCount(beta.size(), "beta", loc);
-    if (!alphaOk || !betaOk)
-        return;
+  const bool alphaOk = checkSideCount(alpha.size(), "alpha", loc);
+  const bool betaOk = checkSideCount(beta.size(), "beta", loc);
+  if (!alphaOk || !betaOk)
+    return;
 
-    for (size_t s = 0; s < numSides(); ++s) {
-        if (isPeriodicSide(s))
-            continue;
-        const Real a = alpha[s];
-        const Real b = beta[s];
-        if (!std::isfinite(a) || !std::isfinite(b) ||
-            (a == 0.0 && b == 0.0)) {
-            logBCErr(MOLE_ERR_BC_INCOMPLETE_SIDE, loc,
-                     sideName(s) + ": alpha = " + to_string(a) +
-                         ", beta = " + to_string(b));
-        }
+  for (size_t s = 0; s < numSides(); ++s) {
+    if (isPeriodicSide(s))
+      continue;
+    const Real a = alpha[s];
+    const Real b = beta[s];
+    if (!std::isfinite(a) || !std::isfinite(b) || (a == 0.0 && b == 0.0)) {
+      logBCErr(MOLE_ERR_BC_INCOMPLETE_SIDE, loc,
+               sideName(s) + ": alpha = " + to_string(a) +
+                   ", beta = " + to_string(b));
     }
-    if (hasBCErrors())
-        return;
+  }
+  if (hasBCErrors())
+    return;
 
-    alpha_ = alpha;
-    beta_ = beta;
+  alpha_ = alpha;
+  beta_ = beta;
 }
 
 const vector<Real> &BC::getAlpha() const { return alpha_; }
@@ -231,37 +227,31 @@ const vector<Real> &BC::getBeta() const { return beta_; }
 // BCValues: boundary values
 // ============================================================================
 
-BCValues::BCValues(const vector<array1D> &v, const grid1D &g)
-    : bcBase(g) {
-    build(v, g);
+BCValues::BCValues(const vector<array1D> &v, const grid1D &g) : bcBase(g) {
+  build(v, g);
 }
 
-BCValues::BCValues(const vector<array1D> &v, const grid2D &g)
-    : bcBase(g) {
-    build(v, g);
+BCValues::BCValues(const vector<array1D> &v, const grid2D &g) : bcBase(g) {
+  build(v, g);
 }
 
-BCValues::BCValues(const vector<array1D> &v, const grid3D &g)
-    : bcBase(g) {
-    build(v, g);
+BCValues::BCValues(const vector<array1D> &v, const grid3D &g) : bcBase(g) {
+  build(v, g);
 }
 
-BCValues::BCValues(const vector<array1D> &v, const grid1D &g,
-                   size_t debug_mode)
+BCValues::BCValues(const vector<array1D> &v, const grid1D &g, size_t debug_mode)
     : BCValues(v, g) {
-    applyDebugMode(debug_mode);
+  applyDebugMode(debug_mode);
 }
 
-BCValues::BCValues(const vector<array1D> &v, const grid2D &g,
-                   size_t debug_mode)
+BCValues::BCValues(const vector<array1D> &v, const grid2D &g, size_t debug_mode)
     : BCValues(v, g) {
-    applyDebugMode(debug_mode);
+  applyDebugMode(debug_mode);
 }
 
-BCValues::BCValues(const vector<array1D> &v, const grid3D &g,
-                   size_t debug_mode)
+BCValues::BCValues(const vector<array1D> &v, const grid3D &g, size_t debug_mode)
     : BCValues(v, g) {
-    applyDebugMode(debug_mode);
+  applyDebugMode(debug_mode);
 }
 
 //
@@ -280,21 +270,21 @@ BCValues::BCValues(const vector<array1D> &v, const grid3D &g,
 // so the caller's arrays are left unchanged.
 //
 void BCValues::build(const vector<array1D> &v, const gridBase &g) {
-    const string loc = "BCValues(v, grid)";
+  const string loc = "BCValues(v, grid)";
 
-    if (!checkGrid(g, loc))
-        return;
-    if (!checkSideCount(v.size(), "v", loc))
-        return;
+  if (!checkGrid(g, loc))
+    return;
+  if (!checkSideCount(v.size(), "v", loc))
+    return;
 
-    v_ = v;
-    for (size_t s = 0; s < numSides(); ++s) {
-        if (isPeriodicSide(s))
-            continue;
-        drainArrayErrors(v_[s]);
-    }
-    if (hasBCErrors())
-        v_.clear();
+  v_ = v;
+  for (size_t s = 0; s < numSides(); ++s) {
+    if (isPeriodicSide(s))
+      continue;
+    drainArrayErrors(v_[s]);
+  }
+  if (hasBCErrors())
+    v_.clear();
 }
 
 const vector<array1D> &BCValues::getValues() const { return v_; }

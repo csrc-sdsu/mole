@@ -14,10 +14,13 @@
  *
  */
 
-#ifndef MOLE_BCS_H
-#define MOLE_BCS_H
+#ifndef CPP_SRC_INCLUDE_MOLE_BCS_H_
+#define CPP_SRC_INCLUDE_MOLE_BCS_H_
 
+#include <stack>
+#include <string>
 #include <vector>
+
 #include "MOLE_grids.h"
 
 // ----------------------------------------------------------------//
@@ -88,62 +91,67 @@ constexpr size_t BC_BACK = 5;
 //
 // ----------------------------------------------------------------//
 class bcBase {
+  // NOLINTNEXTLINE(whitespace/indent)
 protected:
-    stack<MOLE_Errors> b_errs; // boundary error stack
-    size_t dim_ = 0;           // grid dimension: 1, 2 or 3
-    bool periodic_[3] = {false, false, false}; // per axis: x, y, z
+  // boundary error stack
+  stack<MOLE_Errors> b_errs;
+  // grid dimension: 1, 2 or 3
+  size_t dim_ = 0;
+  // per axis: x, y, z
+  bool periodic_[3] = {false, false, false};
 
-    // copy the dimension and periodic flags from the grid
-    explicit bcBase(const grid1D &g);
-    explicit bcBase(const grid2D &g);
-    explicit bcBase(const grid3D &g);
+  // copy the dimension and periodic flags from the grid
+  explicit bcBase(const grid1D &g);
+  explicit bcBase(const grid2D &g);
+  explicit bcBase(const grid3D &g);
 
-    // Returns true when the grid has been validated without errors.
-    // Otherwise copies the grid's errors onto the BC error stack,
-    // logs MOLE_ERR_BC_GRID_HAS_ERRORS and returns false.
-    bool checkGrid(const gridBase &g, const string &loc);
+  // Returns true when the grid has been validated without errors.
+  // Otherwise copies the grid's errors onto the BC error stack,
+  // logs MOLE_ERR_BC_GRID_HAS_ERRORS and returns false.
+  bool checkGrid(const gridBase &g, const string &loc);
 
-    // Returns true when count == numSides(). Otherwise logs
-    // MOLE_ERR_BC_WRONG_SIDE_COUNT and returns false.
-    bool checkSideCount(size_t count, const string &name,
-                        const string &loc);
+  // Returns true when count == numSides(). Otherwise logs
+  // MOLE_ERR_BC_WRONG_SIDE_COUNT and returns false.
+  bool checkSideCount(size_t count, const string &name, const string &loc);
 
-    // applies a MOLE debug mode to the BC error stack
-    void applyDebugMode(size_t debug_mode) const;
+  // applies a MOLE debug mode to the BC error stack
+  void applyDebugMode(size_t debug_mode) const;
 
-    // moves the errors logged on a MOLE array onto the BC error stack
-    template <typename ArrayT>
-    void drainArrayErrors(ArrayT &a) {
-        while (a.hasArrayErrors()) {
-            int errCode;
-            string location, msgparam;
-            a.read_ErrorLog(errCode, location, msgparam);
-            logBCErr(errCode, location, msgparam);
-        }
+  // moves the errors logged on a MOLE array onto the BC error stack
+  template <typename ArrayT>
+  // NOLINTNEXTLINE(runtime/references)
+  void drainArrayErrors(ArrayT &a) {
+    while (a.hasArrayErrors()) {
+      int errCode;
+      string location, msgparam;
+      a.read_ErrorLog(errCode, location, msgparam);
+      logBCErr(errCode, location, msgparam);
     }
+  }
 
+  // NOLINTNEXTLINE(whitespace/indent)
 public:
-    virtual ~bcBase() = default;
+  virtual ~bcBase() = default;
 
-    // number of sides: 2 in 1D, 4 in 2D, 6 in 3D
-    size_t numSides() const;
+  // number of sides: 2 in 1D, 4 in 2D, 6 in 3D
+  size_t numSides() const;
 
-    // true when the side lies on a periodic axis, i.e. it is not a
-    // boundary and its entries are not read
-    bool isPeriodicSide(size_t side) const;
+  // true when the side lies on a periodic axis, i.e. it is not a
+  // boundary and its entries are not read
+  bool isPeriodicSide(size_t side) const;
 
-    // side name used in error messages: "left", "right", ...
-    static string sideName(size_t side);
+  // side name used in error messages: "left", "right", ...
+  static string sideName(size_t side);
 
-    // Error handling. Constructors do not stop the program on bad
-    // input: they log errors here. Check hasBCErrors() after
-    // building a BC or BCValues and before using it.
-    void logBCErr(size_t errCode, string errLoc, string errParm);
-    bool hasBCErrors() const;
-    void printBCErrors() const;
-    void print_ErrorLog() const;
-    void write_ErrorLog();
-    void copyGridErrs(const gridBase &grid);
+  // Error handling. Constructors do not stop the program on bad
+  // input: they log errors here. Check hasBCErrors() after
+  // building a BC or BCValues and before using it.
+  void logBCErr(size_t errCode, string errLoc, string errParm);
+  bool hasBCErrors() const;
+  void printBCErrors() const;
+  void print_ErrorLog() const;
+  void write_ErrorLog();
+  void copyGridErrs(const gridBase &grid);
 };
 
 /**
@@ -182,39 +190,38 @@ public:
  * @endcode
  */
 class BC : public bcBase {
+  // NOLINTNEXTLINE(whitespace/indent)
 public:
-    /**
-     * @param alpha One coefficient per side, 2*dim entries.
-     * @param beta  One coefficient per side, 2*dim entries.
-     * @param g     Grid the conditions belong to.
-     */
-    BC(const vector<Real> &alpha, const vector<Real> &beta,
-       const grid1D &g);
-    BC(const vector<Real> &alpha, const vector<Real> &beta,
-       const grid2D &g);
-    BC(const vector<Real> &alpha, const vector<Real> &beta,
-       const grid3D &g);
+  /**
+   * @param alpha One coefficient per side, 2*dim entries.
+   * @param beta  One coefficient per side, 2*dim entries.
+   * @param g     Grid the conditions belong to.
+   */
+  BC(const vector<Real> &alpha, const vector<Real> &beta, const grid1D &g);
+  BC(const vector<Real> &alpha, const vector<Real> &beta, const grid2D &g);
+  BC(const vector<Real> &alpha, const vector<Real> &beta, const grid3D &g);
 
-    /// @brief Like BC(alpha, beta, g), then applies a MOLE debug mode.
-    BC(const vector<Real> &alpha, const vector<Real> &beta,
-       const grid1D &g, size_t debug_mode);
-    BC(const vector<Real> &alpha, const vector<Real> &beta,
-       const grid2D &g, size_t debug_mode);
-    BC(const vector<Real> &alpha, const vector<Real> &beta,
-       const grid3D &g, size_t debug_mode);
+  /// @brief Like BC(alpha, beta, g), then applies a MOLE debug mode.
+  BC(const vector<Real> &alpha, const vector<Real> &beta, const grid1D &g,
+     size_t debug_mode);
+  BC(const vector<Real> &alpha, const vector<Real> &beta, const grid2D &g,
+     size_t debug_mode);
+  BC(const vector<Real> &alpha, const vector<Real> &beta, const grid3D &g,
+     size_t debug_mode);
 
-    // Coefficients per side, in side order. Entries for periodic
-    // sides are kept as passed and must not be read
-    // (see isPeriodicSide).
-    const vector<Real> &getAlpha() const;
-    const vector<Real> &getBeta() const;
+  // Coefficients per side, in side order. Entries for periodic
+  // sides are kept as passed and must not be read
+  // (see isPeriodicSide).
+  const vector<Real> &getAlpha() const;
+  const vector<Real> &getBeta() const;
 
+  // NOLINTNEXTLINE(whitespace/indent)
 private:
-    vector<Real> alpha_;
-    vector<Real> beta_;
+  vector<Real> alpha_;
+  vector<Real> beta_;
 
-    void build(const vector<Real> &alpha, const vector<Real> &beta,
-               const gridBase &g);
+  void build(const vector<Real> &alpha, const vector<Real> &beta,
+             const gridBase &g);
 };
 
 /**
@@ -244,31 +251,31 @@ private:
  * @endcode
  */
 class BCValues : public bcBase {
+  // NOLINTNEXTLINE(whitespace/indent)
 public:
-    /**
-     * @param v One array per side, 2*dim entries.
-     * @param g Grid the values belong to.
-     */
-    BCValues(const vector<array1D> &v, const grid1D &g);
-    BCValues(const vector<array1D> &v, const grid2D &g);
-    BCValues(const vector<array1D> &v, const grid3D &g);
+  /**
+   * @param v One array per side, 2*dim entries.
+   * @param g Grid the values belong to.
+   */
+  BCValues(const vector<array1D> &v, const grid1D &g);
+  BCValues(const vector<array1D> &v, const grid2D &g);
+  BCValues(const vector<array1D> &v, const grid3D &g);
 
-    /// @brief Like BCValues(v, g), then applies a MOLE debug mode.
-    BCValues(const vector<array1D> &v, const grid1D &g,
-             size_t debug_mode);
-    BCValues(const vector<array1D> &v, const grid2D &g,
-             size_t debug_mode);
-    BCValues(const vector<array1D> &v, const grid3D &g,
-             size_t debug_mode);
+  /// @brief Like BCValues(v, g), then applies a MOLE debug mode.
+  BCValues(const vector<array1D> &v, const grid1D &g, size_t debug_mode);
+  BCValues(const vector<array1D> &v, const grid2D &g, size_t debug_mode);
+  BCValues(const vector<array1D> &v, const grid3D &g, size_t debug_mode);
 
-    // Values per side, in side order. Entries for periodic sides are
-    // kept as passed and must not be read (see isPeriodicSide).
-    const vector<array1D> &getValues() const;
+  // Values per side, in side order. Entries for periodic sides are
+  // kept as passed and must not be read (see isPeriodicSide).
+  const vector<array1D> &getValues() const;
 
+  // NOLINTNEXTLINE(whitespace/indent)
 private:
-    vector<array1D> v_;
+  vector<array1D> v_;
 
-    void build(const vector<array1D> &v, const gridBase &g);
+  void build(const vector<array1D> &v, const gridBase &g);
 };
 
-#endif // MOLE_BCS_H
+// NOLINTNEXTLINE(whitespace/comments)
+#endif // CPP_SRC_INCLUDE_MOLE_BCS_H_
