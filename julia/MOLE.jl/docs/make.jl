@@ -19,6 +19,10 @@ makedocs(
                     "X Dirichlet Y Dirichlet" => "examples/Elliptic/2D/Elliptic2D-X-Dirichlet-Y-Dirichlet.md",
                     "X Periodic Y Dirichlet" => "examples/Elliptic/2D/Elliptic2D-X-Periodic-Y-Dirichlet.md",
                 ],
+                "3D Elliptic Problems" => [
+                    "Overview" => "examples/Elliptic/3D/index.md",
+                    "X Dirichlet Y Dirichlet Z Dirichlet" => "examples/Elliptic/3D/Elliptic3D-X-Dirichlet-Y-Dirichlet-Z-Dirichlet.md",
+                ],
             ],
             "Hyperbolic Problems" => [
                 "Overview" => "examples/Hyperbolic/index.md",

@@ -13,6 +13,8 @@ The name for Octave, C++, and Julia will be the same (i.e., the files `elliptic1
 - [2D Elliptic Problems](Elliptic/2D/index.md)
   - [Elliptic2D X Dirichlet Y Dirichlet](Elliptic/2D/Elliptic2D-X-Dirichlet-Y-Dirichlet.md)
   - [Elliptic2D X Periodic Y Dirichlet](Elliptic/2D/Elliptic2D-X-Periodic-Y-Dirichlet.md)
+- [3D Elliptic Problems](Elliptic/3D/index.md)
+  - [Elliptic3D X Dirichlet Y Dirichlet Z Dirichlet](Elliptic/3D/Elliptic3D-X-Dirichlet-Y-Dirichlet-Z-Dirichlet.md)
 
 ## Hyperbolic Problems
 

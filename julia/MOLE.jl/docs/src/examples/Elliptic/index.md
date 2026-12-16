@@ -11,3 +11,6 @@ Elliptic partial differential equations are used to model steady-state phenomena
 - [2D Elliptic Problems](2D/index.md)
   - [Elliptic2D X Dirichlet Y Dirichlet](2D/Elliptic2D-X-Dirichlet-Y-Dirichlet.md)
   - [Elliptic2D X Periodic Y Dirichlet](2D/Elliptic2D-X-Periodic-Y-Dirichlet.md)
+
+- [3D Elliptic Problems](3D/index.md)
+  - [Elliptic3D X Dirichlet Y Dirichlet Z Dirichlet](3D/Elliptic3D-X-Dirichlet-Y-Dirichlet-Z-Dirichlet.md)
