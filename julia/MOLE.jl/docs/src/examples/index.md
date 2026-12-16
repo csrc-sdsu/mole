@@ -30,4 +30,9 @@ The name for Octave, C++, and Julia will be the same (i.e., the files `elliptic1
 - [2D Navier-Stokes Problems](Navier-Stokes/2D/index.md)
   - [2D Channel Flow with a Cylinder](Navier-Stokes/2D/Channel-Flow-2D.md)
 
+## Operator Examples
+
+- [2D Operator Examples](Operators/2D/index.md)
+  - [Curl2D](Operators/2D/Curl2D.md)
+
   More examples will be added in the future.

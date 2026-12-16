@@ -42,6 +42,13 @@ makedocs(
                     "2D Navier-Stokes" => "examples/Navier-Stokes/2D/Channel-Flow-2D.md",
                 ],
             ],
+            "Operator Examples" => [
+                "Overview" => "examples/Operators/index.md",
+                "2D Operator Examples" => [
+                    "Overview" => "examples/Operators/2D/index.md",
+                    "Curl 2D" => "examples/Operators/2D/Curl2D.md",
+                ],
+            ],
         ],
     ],
 )
