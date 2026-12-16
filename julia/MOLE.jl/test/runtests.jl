@@ -18,6 +18,10 @@ import MOLE: Operators, BCs, Grids
     @testset "Testing interpol" begin
         include("Operators/interpol.jl")
     end
+
+    @testset "Testing curl" begin
+        include("Operators/curl.jl")
+    end
 end
 
 @testset "Testing Boundary Conditions" begin
