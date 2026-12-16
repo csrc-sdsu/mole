@@ -68,3 +68,43 @@ function lap(
     L = D*G
 
 end
+
+
+# -----------------------
+# 3-D Laplacian Operators
+# -----------------------
+
+"""
+    lap(k, m, dx, n, dy, o, dz; dc, nc)
+
+Returns a three-dimensional mimetic laplacian operator. Default is non periodic.
+
+# Arguments
+- `k::Int`: Order of accuracy
+- `m::Int`: Number of cells in x-direction
+- `dx::T`: Step size in x-direction
+- `n::Int`: Number of cells in y-direction
+- `dy::T`: Step size in y-direction
+- `o::Int`: Number of cells in z-direction
+- `dz::T`: Step size in z-direction
+- `dc::NTuple{6,T}`: Dirichlet coefficients of the left, right, bottom, top, front, and back boundaries (optional)
+- `nc::NTuple{6,T}`: Neumann coefficients of the left, right, bottom, top, front, and back boundaries (optional)
+"""
+function lap(
+    k::Int,
+    m::Int,
+    dx,
+    n::Int,
+    dy,
+    o::Int,
+    dz;
+    dc::NTuple{6} = (1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+    nc::NTuple{6} = (1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+)
+
+    D = div(k, m, dx, n, dy, o, dz, dc = dc, nc = nc)
+    G = grad(k, m, dx, n, dy, o, dz, dc = dc, nc = nc)
+
+    L = D*G
+
+end

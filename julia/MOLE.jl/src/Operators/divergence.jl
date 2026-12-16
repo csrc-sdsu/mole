@@ -265,3 +265,135 @@ function div2DNonUniform(k::Int, xticks::AbstractVector, yticks::AbstractVector)
     D = [Sx Sy]
 
 end
+
+# ------------------------
+# 3-D Divergence Operators
+# ------------------------
+
+"""
+    _divAxis(k, m, dx, hasbc)
+
+Returns the one-dimensional divergence along one axis, together with the matrix that
+places the cells of that axis when building the other terms of a multidimensional
+divergence. Non periodic if `hasbc` is true, periodic otherwise.
+"""
+function _divAxis(k::Int, m::Int, dx, hasbc::Bool)
+    if hasbc
+        D = divNonPeriodic(k, m, dx)
+        Im = sparse(I, m + 2, m + 2)[:, 2:(end - 1)]
+    else
+        D = divPeriodic(k, m, dx)
+        Im = sparse(I, m, m)
+    end
+    return D, Im
+end
+
+
+"""
+    _divKron(Dx, Im, Dy, In, Dz, Io)
+
+Assembles the three-dimensional divergence `[Sx Sy Sz]` from the one-dimensional
+divergences and the cell-placement matrices of each axis (x varies fastest, then y,
+then z).
+"""
+function _divKron(Dx, Im, Dy, In, Dz, Io)
+    Sx = kron(kron(Io, In), Dx)
+    Sy = kron(kron(Io, Dy), Im)
+    Sz = kron(kron(Dz, In), Im)
+
+    D = [Sx Sy Sz]
+end
+
+
+"""
+    div(k, m, dx, n, dy, o, dz; dc, nc)
+
+Returns a three-dimensional mimetic divergence operator. Default is non periodic.
+
+An axis uses the periodic operator when both its Dirichlet and Neumann coefficients
+are zero, so periodic and non periodic axes can be mixed.
+
+# Arguments
+- `k::Int`: Order of accuracy
+- `m::Int`: Number of cells in x-direction
+- `dx::T`: Step size in x-direction
+- `n::Int`: Number of cells in y-direction
+- `dy::T`: Step size in y-direction
+- `o::Int`: Number of cells in z-direction
+- `dz::T`: Step size in z-direction
+- `dc::NTuple{6,T}`: Dirichlet coefficients of left, right, bottom, top, front, and back boundaries (optional)
+- `nc::NTuple{6,T}`: Neumann coefficients of left, right, bottom, top, front, and back boundaries (optional)
+"""
+function div(
+    k::Int,
+    m::Int,
+    dx,
+    n::Int,
+    dy,
+    o::Int,
+    dz;
+    dc::NTuple{6, T} = (1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+    nc::NTuple{6, T} = (1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+) where {T}
+
+    hasbclr =
+        (dc[1] != zero(T)) || (dc[2] != zero(T)) || (nc[1] != zero(T)) || (nc[2] != zero(T))
+    hasbcbt =
+        (dc[3] != zero(T)) || (dc[4] != zero(T)) || (nc[3] != zero(T)) || (nc[4] != zero(T))
+    hasbcfb =
+        (dc[5] != zero(T)) || (dc[6] != zero(T)) || (nc[5] != zero(T)) || (nc[6] != zero(T))
+
+    Dx, Im = _divAxis(k, m, dx, hasbclr)
+    Dy, In = _divAxis(k, n, dy, hasbcbt)
+    Dz, Io = _divAxis(k, o, dz, hasbcfb)
+
+    D = _divKron(Dx, Im, Dy, In, Dz, Io)
+
+end
+
+
+"""
+    div(k, xticks, yticks, zticks)
+
+Returns a three-dimensional non-uniform mimetic divergence operator.
+
+# Arguments
+- `k::Int`: Order of accuracy
+- `xticks::AbstractVector`: Edges' ticks (x-axis)
+- `yticks::AbstractVector`: Edges' ticks (y-axis)
+- `zticks::AbstractVector`: Edges' ticks (z-axis)
+"""
+function div(k::Int, xticks::AbstractVector, yticks::AbstractVector, zticks::AbstractVector)
+    return div3DNonUniform(k, xticks, yticks, zticks)
+end
+
+
+"""
+    div3DNonUniform(k, xticks, yticks, zticks)
+
+Returns a three-dimensional non-uniform mimetic divergence operator.
+
+# Arguments
+- `k::Int`: Order of accuracy
+- `xticks::AbstractVector`: Edges' ticks (x-axis)
+- `yticks::AbstractVector`: Edges' ticks (y-axis)
+- `zticks::AbstractVector`: Edges' ticks (z-axis)
+"""
+function div3DNonUniform(
+    k::Int,
+    xticks::AbstractVector,
+    yticks::AbstractVector,
+    zticks::AbstractVector,
+)
+
+    Dx = divNonUniform(k, xticks)
+    Dy = divNonUniform(k, yticks)
+    Dz = divNonUniform(k, zticks)
+
+    Im = sparse(I, size(Dx, 1), size(Dx, 1))[:, 2:(end - 1)]
+    In = sparse(I, size(Dy, 1), size(Dy, 1))[:, 2:(end - 1)]
+    Io = sparse(I, size(Dz, 1), size(Dz, 1))[:, 2:(end - 1)]
+
+    D = _divKron(Dx, Im, Dy, In, Dz, Io)
+
+end
