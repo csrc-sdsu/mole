@@ -27,6 +27,9 @@ both are built from an existing MOLE grid.
 
 ## List of Files in This Subdirectory (in alphabetical order)
 
++ **addscalarbc.cpp**: C++ implementation of addScalarBC, which applies
+a BC and its BCValues to a linear system A*u = b built on a uniform
+MOLE grid. Declarations are in mole/cpp/src/include/addscalarbc.h.
 + **MOLE_bcs.cpp**: C++ implementation of the MOLE boundary condition
 classes BC (coefficients alpha and beta, one per side) and BCValues
 (boundary values v, one array per side), with their construction

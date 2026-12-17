@@ -9,6 +9,7 @@ add_library(mole
     grids/MOLE_grids.cpp
     grids/grid_builder.cpp
     boundaries/MOLE_bcs.cpp
+    boundaries/addscalarbc.cpp
     operators/MOLE_operators.cpp
     operators/gradient.cpp
     operators/divergence.cpp
