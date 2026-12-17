@@ -70,6 +70,10 @@ function [A, b] = addScalarBC1D(A, b, k, grid, v, errorObj)
     if nargin < 6
         errorObj = MOLE_errors();
     end
+    % Check whether the grid is valid before reading its fields
+    if ~grid.valid
+        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'BC1D', true);
+    end
 
     % verify grid.bc sizes and square linear system
     if any(size(grid.bc.dc) ~= [2,1])
@@ -107,7 +111,7 @@ function [A, b] = addScalarBC1D(A, b, k, grid, v, errorObj)
         % remove first and last coefficients of right-hand-side vector b
         b(vec) = 0;
         
-        [Abcl,Abcr] = addScalarBC1Dlhs(k, grid);
+        [Abcl,Abcr] = addScalarBC1Dlhs(k, grid, errorObj);
         A = A + Abcl + Abcr;
         b = addScalarBC1Drhs(b, v, vec);
     end
