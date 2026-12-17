@@ -1,27 +1,49 @@
-function [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, m, dx, n, dy, dc, nc)
+function [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, grid, errorObj)
 % PURPOSE
-% This functions uses geometry and boundary type conditions to create
+% This function uses geometry and boundary type conditions to create
 % modifications of matrix A associated to each of the boundary edges.
 %
 % DESCRIPTION
+% The boundary conditions have the form
+%                              a0 u + b0 du/dn = g,
+% where grid.bc.dc holds a0 and grid.bc.nc holds b0. Each nonperiodic axis
+% is handled by addScalarBC1Dlhs on a 1D grid made from that axis. The 1D
+% result is then repeated along the other axis with kron.
+%
+% The matrices act on u(:), where u has size [m + 2*~px, n + 2*~py] with x
+% along the first array dimension, and px and py are grid.bc.isPeriodic(1)
+% and grid.bc.isPeriodic(2). This is the array lap2D acts on. A periodic
+% axis has only its cell centers; a nonperiodic axis also has its two
+% boundary values.
+%
+% Abcl and Abcr are nonzero only in the rows of the left and right boundary
+% points at the n y cell centers. On a nonperiodic y-axis this leaves out
+% the corners, so that no row is set twice. Abcb and Abct are nonzero
+% only in the rows of the bottom and top boundary points, corners included.
+%
 % Parameters:
 % output
 %      Abcl : Matrix coefficients associated to boundary conditions for left edge
 %      Abcr : Matrix coefficients associated to boundary conditions for right edge
 %      Abcb : Matrix coefficients associated to boundary conditions for bottom edge
 %      Abct : Matrix coefficients associated to boundary conditions for top edge
+%             Each is a sparse N by N matrix, N = (m + 2*~px)*(n + 2*~py),
+%             or the scalar 0 when its axis is periodic.
 %
 % input
-%         k : Order of accuracy
-%         m : Number of the horizontal cells
-%        dx : Step size
-%         n : Number of the vertical cells
-%        dy : Horizontal cell size
-%        dc : a0 (4x1 vector for left, right, bottom, top boundaries, resp.)
-%        nc : b0 (4x1 vector for left, right, bottom, top boundaries resp.)
+%         k : Order of accuracy: 2, 4, 6, or 8
+%      grid : MOLE grid object with m, n, dx, dy, valid, bc.dc, bc.nc, and
+%             bc.isPeriodic. grid.bc.dc holds the Dirichlet coefficients and
+%             grid.bc.nc the Neumann coefficients (4x1 vectors for left,
+%             right, bottom, top boundaries, resp.). grid.bc.isPeriodic
+%             holds the periodic flags for the x and y axes. Each
+%             nonperiodic axis needs at least 2*k cells.
+%  errorObj : (optional) MOLE_errors object that records errors.
+%             A new MOLE_errors object is used when omitted.
 %
 % SYNTAX
-% [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, m, dx, n, dy, dc, nc)
+% [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, grid)
+% [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, grid, errorObj)
 %
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
@@ -30,30 +52,69 @@ function [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, m, dx, n, dy, dc, nc)
 % ----------------------------------------------------------------------------
 %
 
+    if nargin < 3
+        errorObj = MOLE_errors();
+    end
+
+    % Check whether the grid is valid before reading its fields
+    if ~grid.valid
+        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'BC2Dlhs', true);
+    end
+
+    % A 1D or 3D grid has 2 or 6 coefficients, which this 2D function
+    % would misread, so require exactly one value per edge.
+    if any(size(grid.bc.dc) ~= [4 1])
+        params = 'grid.bc.dc needs to be a 4x1 vector';
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2Dlhs', true, params);
+    end
+    if any(size(grid.bc.nc) ~= [4 1])
+        params = 'grid.bc.nc needs to be a 4x1 vector';
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2Dlhs', true, params);
+    end
+
+    m = grid.m;
+    n = grid.n;
+    dc = grid.bc.dc;
+    nc = grid.bc.nc;
+
     Abcl = 0; Abcr = 0; Abcb = 0; Abct = 0; % periodic case
 
-    % A and b changes depend on whether bc is periodic or not in each axis
-    qrl = find(dc(1:2).*dc(1:2) + nc(1:2).*nc(1:2),1);
-    qbt = find(dc(3:4).*dc(3:4) + nc(3:4).*nc(3:4),1);
+    % A changes only along the nonperiodic axes. For column-major u(:),
+    % kron(B, A) applies A along x and B along y.
 
     % 2D boundary operator
-    if ~isempty(qrl)    
-        [Abcl0,Abcr0] = addScalarBC1Dlhs(k, m, dx, dc(1:2,1), nc(1:2,1));
-        if isempty(qbt)
+    if ~grid.bc.isPeriodic(1)
+        % addScalarBC1Dlhs reads the cell count from m and the step size
+        % from dx, so the x-axis gets a 1D grid with the left and right
+        % coefficients. It also checks k and the number of x cells.
+        xGrid = struct('valid', grid.valid, 'm', m, 'dx', grid.dx, ...
+                       'bc', struct('dc', dc(1:2,1), 'nc', nc(1:2,1)));
+        [Abcl0,Abcr0] = addScalarBC1Dlhs(k, xGrid, errorObj);
+        % In picks the y points that take the left and right conditions:
+        % all n of a periodic y-axis. A nonperiodic y-axis has n+2 points,
+        % and its first and last (the corners) are left to the bottom and
+        % top edges.
+        if grid.bc.isPeriodic(2)
             In = speye(n);
         else
             In = speye(n+2);
             In(1, 1) = 0;
-            In(end, end) = 0; 
+            In(end, end) = 0;
         end
         % left and right edges
         Abcl = kron(In, Abcl0);
         Abcr = kron(In, Abcr0);
     end
 
-    if ~isempty(qbt)    
-        [Abcb0,Abct0] = addScalarBC1Dlhs(k, n, dy, dc(3:4,1), nc(3:4,1));
-        if isempty(qrl) 
+    if ~grid.bc.isPeriodic(2)
+        % The y-axis values go in the m and dx fields, together with the
+        % bottom and top coefficients.
+        yGrid = struct('valid', grid.valid, 'm', n, 'dx', grid.dy, ...
+                       'bc', struct('dc', dc(3:4,1), 'nc', nc(3:4,1)));
+        [Abcb0,Abct0] = addScalarBC1Dlhs(k, yGrid, errorObj);
+        % Im keeps every x point, corners included: the m points of a
+        % periodic x-axis or the m+2 points of a nonperiodic one.
+        if grid.bc.isPeriodic(1)
             Im = speye(m);
         else
             Im = speye(m+2);
@@ -61,5 +122,5 @@ function [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, m, dx, n, dy, dc, nc)
         % bottom and top edges
         Abcb = kron(Abcb0, Im);
         Abct = kron(Abct0, Im);
-    end    
+    end
 end

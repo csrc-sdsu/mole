@@ -1,51 +1,65 @@
-function [A, b] = addScalarBC2D(A, b, k, m, dx, n, dy, dc, nc, v)
+function [A, b] = addScalarBC2D(A, b, k, grid, v, errorObj)
 % PURPOSE
 % This function assumes that the unknown u, which represents the discrete
-% solution the continuous second-order 2D PDE operator 
-%                                   L U = f, 
-% with continuous boundary condition 
-%                              a0 U + b0 dU/dn = g,
-% are given at the 2D cell centers and boundary face centers. Furthermore,
-% all discrete calculations are performed at the 2D cell centers and boundary 
+% solution of the continuous second-order 2D PDE
+%                                   L u = f,
+% with continuous boundary condition
+%                              a0 u + b0 du/dn = g,
+% is given at the 2D cell centers and boundary face centers. Furthermore,
+% all discrete calculations are performed at the 2D cell centers and boundary
 % face centers.
 %
 % DESCRIPTION
-% The function receives as input quantities associated to the discrete
-% analog of the continuous problem given by the squared linear system 
-%                                 A u = b 
-% where A is the discrete analog of L and b is the discrete analog of g,
+% The function receives as input quantities associated with the discrete
+% analog of the continuous problem given by the square linear system
+%                                 A u = b
+% where A is the discrete analog of L and b is the discrete analog of f,
 % both constructed by the user without boundary conditions.
-% The function output is the modified square linear system 
+% The function output is the modified square linear system
 %                                 A u = b
 % where both A and b include boundary condition information.
 %
 % The boundary condition is always one of the following forms:
 %
-% For Dirichlet set: a0 not equal zero and b0 = 0.
-% For Neumann set  : a0 = 0 and b0 not equal zero.
-% For Robin set    : both a0 and b0 not equal zero.
+% For Dirichlet set: a0 not equal to zero and b0 = 0.
+% For Neumann set  : a0 = 0 and b0 not equal to zero.
+% For Robin set    : both a0 and b0 not equal to zero.
 % For Periodic set : both a0 = 0 and b0 = 0.
 %
-% For periodic bc, it is assumed that not only u but also du/dn are the same 
-% in both extremes of the domain since a second-order PDE is assumed.
+% For periodic bc, it is assumed that not only u but also du/dn are the
+% same at both ends of the domain since a second-order PDE is assumed.
+% validateGrid sets grid.bc.isPeriodic(1) (x-axis) to true when the left
+% and right coefficients are all zero, and grid.bc.isPeriodic(2) (y-axis)
+% to true when the bottom and top coefficients are all zero.
 %
 % Periodic boundary conditions can be applied along some axes and
 % non-periodic to some others.
-% 
-% For consistence with the way boundary operators are calculated to avoid 
-% overwriting of the values v, the left and right boundary conditions are
-% assumed to be column vectors of (m+2)*n components, and the bottom and 
-% top faces are assumed to be vectors of (m+2)*(n+2) components. 
 %
-% The order of these components is as follows:
-% For left and right edges, the ordering is the one given by columns vectors
-% where x increases. For bottom and top faces, the ordering is the one given 
-% by columns vectors where y increases.
+% grid.bc.dc and grid.bc.nc are 4x1 vectors ordered [left; right; bottom;
+% top], giving a0 and b0 on each edge. v is a 4x1 cell array in the same
+% order, giving g on each edge.
+%
+% u is stored as U(:), where U has size [m + 2*~px, n + 2*~py] with x
+% along the first array dimension, and px and py are grid.bc.isPeriodic(1)
+% and grid.bc.isPeriodic(2). This is the array lap2D acts on. A periodic
+% axis has only its cell centers; a nonperiodic axis also has its two
+% boundary values.
+%
+% To avoid setting a corner twice, the left and right edges leave out the
+% corners and the bottom and top edges include them. So, on a nonperiodic
+% axis, the components of v are:
+% v{1}, v{2} (left, right): n x 1, one value per y cell center, ordered
+%                           with y increasing.
+% v{3}, v{4} (bottom, top): (m+2) x 1 when the x-axis is nonperiodic,
+%                           corners included, or m x 1 when it is
+%                           periodic, ordered with x increasing.
+% The components of a periodic axis are not used.
 %
 % The code assumes the following assertions:
 % assert(k >= 2, 'k >= 2');
 % assert(mod(k, 2) == 0, 'k % 2 = 0');
-% assert(m >= 2*k+1, ['m >= ' num2str(2*k+1) ' for k = ' num2str(k)]);
+% assert(grid.m >= 2*k+1, ['grid.m >= ' num2str(2*k+1) ' for k = ' num2str(k)]);
+% assert(grid.n >= 2*k+1, ['grid.n >= ' num2str(2*k+1) ' for k = ' num2str(k)]);
 %
 % Parameters:
 % output
@@ -53,19 +67,23 @@ function [A, b] = addScalarBC2D(A, b, k, m, dx, n, dy, dc, nc, v)
 %         b : Right hand side with boundary conditions added
 %
 % input
-%         A : Linear operator without boundary conditions added
+%         A : Linear operator without boundary conditions added. Unless
+%             both axes are periodic it must be N by N, where
+%             N = (grid.m + 2*~px)*(grid.n + 2*~py).
 %         b : Right hand side without boundary conditions added
 %         k : Order of accuracy
-%         m : Number of horizontal cells
-%        dx : Step size horizontal cells
-%         n : Number of vertical cells
-%        dy : Step size of vertical cells
-%        dc : a0 (4x1 vector for left, right, bottom, top boundaries, resp.)
-%        nc : b0 (4x1 vector for left, right, bottom, top boundaries, resp.)
-%         v : g (4x1 vector of arrays for left, right, bottom, top boundaries, resp.)
+%      grid : MOLE grid object with m, n, dx, dy, valid, bc.dc, bc.nc,
+%             and bc.isPeriodic. grid.bc.dc holds a0 and grid.bc.nc holds
+%             b0 (4x1 vectors for left, right, bottom, top boundaries,
+%             resp.)
+%         v : g (4x1 cell array of column vectors for left, right, bottom,
+%             top boundaries, resp.)
+%  errorObj : (optional) MOLE_errors object that records errors.
+%             A new MOLE_errors object is used when omitted.
 %
 % SYNTAX
-% [A, b] = addScalarBC2D(A, b, k, m, dx, n, dy, dc, nc, v)
+% [A, b] = addScalarBC2D(A, b, k, grid, v)
+% [A, b] = addScalarBC2D(A, b, k, grid, v, errorObj)
 %
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
@@ -74,41 +92,89 @@ function [A, b] = addScalarBC2D(A, b, k, m, dx, n, dy, dc, nc, v)
 % ----------------------------------------------------------------------------
 %
 
-    % verify bc sizes and square linear system
-    cellsz = cellfun(@size,v,'uni',false);
-    assert(all(size(dc) == [4 1]), 'dc is a 4x1 vector');
-    assert(all(size(nc) == [4 1]), 'nc is a 4x1 vector');
-    assert(all(size(v) == [4 1]), 'v is a 4x1 vector');
-    assert(all(size(A,1) == size(A,2)), 'A is a square matrix');
-    assert(all(size(A,2) == numel(b)), 'b size = A columns');
-
-    % A and b changes depend on whether bc is periodic or not in each axis
-    qrl = find(dc(1:2).*dc(1:2) + nc(1:2).*nc(1:2),1);
-    qbt = find(dc(3:4).*dc(3:4) + nc(3:4).*nc(3:4),1);
-
-    % verify bc data sizes for non-periodic boundary condition
-    if ~isempty(qrl)    
-        assert(all(cellsz{1} == [n 1]), 'v{1} is a nx1 vector'); % left
-        assert(all(cellsz{2} == [n 1]), 'v{2} is a nx1 vector'); % right
+    % Create error object if missing
+    if nargin < 6
+        errorObj = MOLE_errors();
+    end
+    % Check whether the grid is valid before reading its fields
+    if ~grid.valid
+        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'BC2D', true);
     end
 
-    if ~isempty(qbt)
-        if ~isempty(qrl)    
-            assert(all(cellsz{3} == [m+2 1]), 'v{3} is a (m+2)x1 vector'); % bottom
-            assert(all(cellsz{4} == [m+2 1]), 'v{4} is a (m+2)x1 vector'); % top
+    % verify grid.bc sizes, bc data and square linear system
+    if any(size(grid.bc.dc) ~= [4,1])
+        params = 'grid.bc.dc needs to be a 4x1 vector';
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2D', true, params);
+    end
+    if any(size(grid.bc.nc) ~= [4,1])
+        params = 'grid.bc.nc needs to be a 4x1 vector';
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2D', true, params);
+    end
+    % v holds one vector of values per edge, so it must be a cell array.
+    if ~iscell(v) || any(size(v) ~= [4 1])
+        params = 'v needs to be a 4x1 cell array';
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2D', true, params);
+    end
+    if size(A,1) ~= size(A,2)
+        params = 'A needs to be a square matrix';
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2D', true, params);
+    end
+    if size(A,2) ~= numel(b)
+        params = 'b size is not equal to A columns';
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2D', true, params);
+    end
+
+    m = grid.m;
+    n = grid.n;
+
+    % verify bc data sizes for non-periodic boundary condition
+    cellsz = cellfun(@size,v,'uni',false);
+    if ~grid.bc.isPeriodic(1)
+        % left and right: one value per y cell center
+        for i = 1:2
+            if any(cellsz{i} ~= [n 1])
+                params = sprintf('v{%d} needs to be a %dx1 vector', i, n);
+                errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2D', true, params);
+            end
+        end
+    end
+
+    if ~grid.bc.isPeriodic(2)
+        % bottom and top: one value per x point, which includes the two
+        % corners when the x-axis is nonperiodic
+        if ~grid.bc.isPeriodic(1)
+            nx = m+2;
         else
-            assert(all(cellsz{3} == [m 1]), 'v{3} is a mx1 vector'); % bottom
-            assert(all(cellsz{4} == [m 1]), 'v{4} is a mx1 vector'); % top
+            nx = m;
+        end
+        for i = 3:4
+            if any(cellsz{i} ~= [nx 1])
+                params = sprintf('v{%d} needs to be a %dx1 vector', i, nx);
+                errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2D', true, params);
+            end
+        end
+    end
+
+    % A must have one row per point of U, the size of the boundary matrices
+    % that addScalarBC2Dlhs returns. When both axes are periodic A is
+    % returned unchanged, so this check is made only when an axis is
+    % nonperiodic.
+    if ~all(grid.bc.isPeriodic)
+        N = (m + 2*~grid.bc.isPeriodic(1))*(n + 2*~grid.bc.isPeriodic(2));
+        if size(A,1) ~= N
+            params = sprintf('A is %dx%d; a grid with m = %d and n = %d needs %dx%d', ...
+                             size(A,1), size(A,2), m, n, N, N);
+            errorObj.log_error('MOLE_ERR_OP_INPUT_SIZE_MISMATCH', 'BC2D', true, params);
         end
     end
 
     rl = 0; rr = 0; rb = 0; rt = 0; % periodic case
 
     % get modifications of A for left, right, bottom, top edges, resp.
-    [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, m, dx, n, dy, dc, nc);
+    [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, grid, errorObj);
 
     % get rhs entries affected by bcs for left, right, bottom, top edges, resp.
-    if ~isempty(qrl)    
+    if ~grid.bc.isPeriodic(1)
         [rl,~,~] = find(Abcl);
         [rr,~,~] = find(Abcr);
         rl = unique(rl);
@@ -118,12 +184,12 @@ function [A, b] = addScalarBC2D(A, b, k, m, dx, n, dy, dc, nc, v)
         [rows1,~,~] = find(Abc1);
         A(rows1,:) = sparse(numel(rows1),size(A,2));
         % update matrix A with boundary information
-        A = A + Abc1;    
+        A = A + Abc1;
         % remove b entries associated to bcs
-        b(rows1) = 0;    
+        b(rows1) = 0;
     end
 
-    if ~isempty(qbt)
+    if ~grid.bc.isPeriodic(2)
         [rb,~,~] = find(Abcb);
         [rt,~,~] = find(Abct);
         rb = unique(rb);
@@ -135,11 +201,11 @@ function [A, b] = addScalarBC2D(A, b, k, m, dx, n, dy, dc, nc, v)
         % update matrix A with boundary information
         A = A + Abc2;
         % remove b entries associated to bcs
-        b(rows2) = 0;    
+        b(rows2) = 0;
     end
 
     % update b with boundary information
-    if ~(isempty(qrl) && isempty(qbt))  
-        b = addScalarBC2Drhs(b, dc, nc, v, rl, rr, rb, rt);
+    if ~all(grid.bc.isPeriodic)
+        b = addScalarBC2Drhs(b, grid, v, rl, rr, rb, rt, errorObj);
     end
 end
