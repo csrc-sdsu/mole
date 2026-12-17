@@ -23,22 +23,35 @@
 // ============================================================================
 
 //
-// The base constructors copy the two things the BC needs from the
-// grid: its dimension and its periodic flags. The grid itself is not
-// stored. Each concrete grid type keeps its flags in its own
-// parameter struct (a single bool in 1D, an array in 2D and 3D),
-// which is why there is one constructor per grid type.
+// The base constructors copy the grid values that addScalarBC needs:
+// the dimension, the topology, and the cell count, spacing and
+// periodic flag of each axis. The grid itself and its coordinates are
+// not stored. Each concrete grid type keeps these values in its own
+// parameter struct, which is why there is one constructor per grid
+// type.
 //
-bcBase::bcBase(const grid1D &g) : dim_(1) {
+bcBase::bcBase(const grid1D &g) : dim_(1), topology_(g.grid.topology) {
+  cells_[0] = g.grid.m;
+  spacing_[0] = g.grid.dx;
   periodic_[0] = g.grid.bc_isPeriodic;
 }
 
-bcBase::bcBase(const grid2D &g) : dim_(2) {
+bcBase::bcBase(const grid2D &g) : dim_(2), topology_(g.grid.topology) {
+  cells_[0] = g.grid.m;
+  cells_[1] = g.grid.n;
+  spacing_[0] = g.grid.dx;
+  spacing_[1] = g.grid.dy;
   periodic_[0] = g.grid.bc_isPeriodic[0];
   periodic_[1] = g.grid.bc_isPeriodic[1];
 }
 
-bcBase::bcBase(const grid3D &g) : dim_(3) {
+bcBase::bcBase(const grid3D &g) : dim_(3), topology_(g.grid.topology) {
+  cells_[0] = g.grid.m;
+  cells_[1] = g.grid.n;
+  cells_[2] = g.grid.o;
+  spacing_[0] = g.grid.dx;
+  spacing_[1] = g.grid.dy;
+  spacing_[2] = g.grid.dz;
   periodic_[0] = g.grid.bc_isPeriodic[0];
   periodic_[1] = g.grid.bc_isPeriodic[1];
   periodic_[2] = g.grid.bc_isPeriodic[2];
@@ -59,6 +72,12 @@ size_t bcBase::numSides() const { return 2 * dim_; }
 bool bcBase::isPeriodicSide(size_t side) const {
   return side < numSides() && periodic_[side / 2];
 }
+
+char bcBase::getTopology() const { return topology_; }
+
+size_t bcBase::getCells(size_t axis) const { return cells_[axis]; }
+
+Real bcBase::getSpacing(size_t axis) const { return spacing_[axis]; }
 
 string bcBase::sideName(size_t side) {
   static const char *names[] = {"left", "right", "bottom",

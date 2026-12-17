@@ -46,10 +46,11 @@
 // special: each side has its own alpha and beta.
 //
 // Both objects are built from a grid that already exists. The grid
-// is read during construction only; the objects keep the grid's
-// dimension and periodic flags and nothing else, so the grid does
-// not need to outlive them. addScalarBC receives the grid again
-// when the conditions are applied.
+// is read during construction only. The objects keep the few grid
+// values that addScalarBC needs (dimension, topology, and the cell
+// count, spacing and periodic flag of each axis), not the grid
+// itself. The grid does not need to outlive them, and addScalarBC
+// does not take it as an argument.
 //
 // ----------------------------------------------------------------//
 
@@ -86,8 +87,8 @@ constexpr size_t BC_BACK = 5;
 //               MOLE BOUNDARY BASE CLASS
 //
 // bcBase holds what BC and BCValues share: the boundary error stack,
-// the grid's dimension and its periodic flags, and the checks both
-// constructors run. It is not built directly by users.
+// the values copied from the grid, and the checks both constructors
+// run. It is not built directly by users.
 //
 // ----------------------------------------------------------------//
 class bcBase {
@@ -97,10 +98,14 @@ protected:
   stack<MOLE_Errors> b_errs;
   // grid dimension: 1, 2 or 3
   size_t dim_ = 0;
+  // 'u'=uniform, 'c'=curvilinear, 'n'=non-uniform
+  char topology_ = 'u';
   // per axis: x, y, z
+  size_t cells_[3] = {0, 0, 0};
+  Real spacing_[3] = {0.0, 0.0, 0.0};
   bool periodic_[3] = {false, false, false};
 
-  // copy the dimension and periodic flags from the grid
+  // copy the values above from the grid
   explicit bcBase(const grid1D &g);
   explicit bcBase(const grid2D &g);
   explicit bcBase(const grid3D &g);
@@ -139,6 +144,13 @@ public:
   // true when the side lies on a periodic axis, i.e. it is not a
   // boundary and its entries are not read
   bool isPeriodicSide(size_t side) const;
+
+  // Grid values copied at construction. axis is 0 for x, 1 for y
+  // and 2 for z, and must be less than the grid's dimension. The
+  // spacing is meaningful on uniform grids only.
+  char getTopology() const;
+  size_t getCells(size_t axis) const;
+  Real getSpacing(size_t axis) const;
 
   // side name used in error messages: "left", "right", ...
   static string sideName(size_t side);
