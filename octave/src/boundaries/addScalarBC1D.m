@@ -46,10 +46,11 @@ function [A, b] = addScalarBC1D(A, b, k, grid, v, errorObj)
 %         b : Right hand side with boundary conditions added
 %
 % input
-%         A : Linear operator without boundary conditions added
+%         A : Linear operator without boundary conditions added. On a
+%             nonperiodic grid it must be grid.m+2 by grid.m+2.
 %         b : Right hand side without boundary conditions added
 %         k : Order of accuracy
-%      grid : MOLE grid object with m, dx, bc.dc, bc.nc, and
+%      grid : MOLE grid object with m, dx, valid, bc.dc, bc.nc, and
 %             bc.isPeriodic. grid.bc.dc holds a0 and grid.bc.nc holds b0
 %             (2x1 vectors for left and right vertices, resp.)
 %         v : g (2x1 vector for left and right vertices, resp.)
@@ -99,6 +100,15 @@ function [A, b] = addScalarBC1D(A, b, k, grid, v, errorObj)
         if any(size(v) ~= [2 1])
             params = 'v needs to be a 2x1 vector';
             errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC1D', true, params);
+        end
+        % A must hold the m cell centers and the two boundary values, the
+        % size of the boundary matrices that addScalarBC1Dlhs returns.
+        % A periodic system has only the m cell centers, so this check is
+        % made only on a nonperiodic grid.
+        if size(A, 1) ~= grid.m + 2
+            params = sprintf('A is %dx%d; a grid with m = %d needs %dx%d', ...
+                             size(A, 1), size(A, 2), grid.m, grid.m + 2, grid.m + 2);
+            errorObj.log_error('MOLE_ERR_OP_INPUT_SIZE_MISMATCH', 'BC1D', true, params);
         end
         % remove first and last rows of A
         vec = sparse(2,1);

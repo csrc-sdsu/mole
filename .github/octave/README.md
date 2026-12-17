@@ -41,8 +41,8 @@ discover new suites through the shared catalog, so no list here needs updating.
 - `select-by-folder: .github/octave/ci/adapter` registers the cases through
   `MoleCITest`.
 - `source-folder` sets the coverage scope (`octave/src/operators`,
-  `octave/src/grids`, and `octave/src/sys`). Update it when adding a new
-  top-level source area that needs coverage.
+  `octave/src/grids`, `octave/src/boundaries`, and `octave/src/sys`). Update
+  it when adding a new top-level source area that needs coverage.
 - The "Check MATLAB tests were found" step fails the job if `results.xml`
   contains no test cases. The tests are selected from inside the hidden
   `.github` folder, and this check makes sure an empty selection cannot pass

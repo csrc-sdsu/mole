@@ -33,7 +33,7 @@ jobs:
         with:
           test-results-junit: test-results/results.xml
           code-coverage-cobertura: code-coverage/coverage.xml
-          source-folder: octave/src/operators;octave/src/grids;octave/src/sys
+          source-folder: octave/src/operators;octave/src/grids;octave/src/boundaries;octave/src/sys
           select-by-folder: .github/octave/ci/adapter
           strict: false
           use-parallel: false

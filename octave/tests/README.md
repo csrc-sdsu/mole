@@ -1,9 +1,9 @@
 # GNU Octave tests (fully MATLAB compatible)
 
 This directory contains the GNU Octave tests for MOLE error logging, grid
-construction and validation, and operators. The portable runner executes the
-same registered case functions used by CI. Directories named `old_version`
-are excluded from the current test run.
+construction and validation, operators, and boundary conditions. The portable
+runner executes the same registered case functions used by CI. Directories
+named `old_version` are excluded from the current test run.
 
 [Run tests](#quick-start) · [Add tests](#add-or-maintain-tests) · [CI and reports](#how-ci-works)
 
@@ -21,6 +21,9 @@ contains `octave/`. No C++ build is required by the current shared test suites.
 
 ## Test layout
 
+- `boundaries/`: one-dimensional boundary conditions (`addScalarBC1D`,
+  `addScalarBC1Dlhs`, and `addScalarBC1Drhs`). The 2D and 3D tests in
+  `boundaries/old_version/` still use the old interface and are not run.
 - `discovery/`: case-name rules of the test catalog, checked on temporary
   probe trees so the real tree is never changed.
 - `errors/`: error catalog, logging, and exception behavior.
@@ -147,11 +150,13 @@ test_div3D();                 % Three-dimensional divergence assembly and interf
 run_laplacian1D_tests(true);  % The one-dimensional Laplacian suites.
 test_lap2D();                 % Two-dimensional Laplacian assembly and interface.
 test_lap3D();                 % Three-dimensional Laplacian assembly and interface.
+run_boundary_tests(true);     % The boundary condition suites.
 ```
 
 `run_gradient1D_tests`, `run_divergence1D_tests`, and `run_laplacian1D_tests`
-run the 1D suites of their operator; `run_mole_tests` includes the 1D, 2D,
-and 3D suites automatically. Group runners are convenient subsets and are not
+run the 1D suites of their operator, and `run_boundary_tests` runs the
+boundary condition suites; `run_mole_tests` includes the 1D, 2D, and 3D
+suites automatically. Group runners are convenient subsets and are not
 executed again by the all-tests runner. Their suite lists are explicit; update
 the relevant group runner if a new suite should belong to that subset.
 Individual suites return `[passed, total]` when requested; group runners return
@@ -306,8 +311,8 @@ as the Octave runner. The workflow then checks that the JUnit report contains
 test cases, so a run that registers none fails instead of passing.
 
 The reporting action's `source-folder` setting controls its coverage scope.
-It lists `octave/src/operators`, `octave/src/grids`, and `octave/src/sys` in the
-supplied configuration. Update that setting when adding a new top-level source
+It lists `octave/src/operators`, `octave/src/grids`, `octave/src/boundaries`,
+and `octave/src/sys` in the supplied configuration. Update that setting when adding a new top-level source
 area that also needs coverage. The standalone reporting entry point obtains
 its coverage file list recursively from `mole_test_setup`, excluding
 `old_version` directories.
@@ -323,15 +328,16 @@ only, and the adapters pick them up through the shared catalog.
 
 ### Add a case to an existing suite
 
-1. Open the appropriate suite in `errors/`, `grids/`, or `operators/`.
+1. Open the appropriate suite in `errors/`, `grids/`, `operators/`, or
+   `boundaries/`.
 2. Add a local, zero-input function using the form `function testNewBehavior()`.
 3. Add `@testNewBehavior` to the suite's `testFunctions` list. A local function
    alone is not registered for execution.
 4. Run the affected suite, then run `run_mole_tests()` from the configured
    Octave session.
 
-The current grid, 1D gradient, 1D divergence, and 1D Laplacian group runners
-count declarations of the form `function testName()`. Use this naming and
+The current grid, 1D gradient, 1D divergence, 1D Laplacian, and boundary
+condition group runners count declarations of the form `function testName()`. Use this naming and
 declaration style for cases, and reserve it for registered cases. Give local
 helpers other names.
 
