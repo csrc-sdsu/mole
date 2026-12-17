@@ -40,3 +40,6 @@ Additional Octave variants of this example with different boundary conditions:
 - [Left Robin, Right Robin](https://github.com/csrc-sdsu/mole/blob/main/examples/octave/elliptic1DLeftRobinRightRobin.m)
 - [Periodic Boundary Conditions](https://github.com/csrc-sdsu/mole/blob/main/examples/octave/elliptic1DPeriodicBC.m)
 - [Non-Periodic Boundary Conditions](https://github.com/csrc-sdsu/mole/blob/main/examples/octave/elliptic1DNonPeriodicBC.m)
+- [Python elliptic1D example](https://github.com/csrc-sdsu/mole/blob/main/python/examples/elliptic1D.py)
+- [Julia elliptic1D example](https://www.mole-ose.org/MOLE.jl-docs/dev/examples/Elliptic/1D/Elliptic1D/)  
+  A Julia version of this example also exists.
