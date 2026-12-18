@@ -85,15 +85,10 @@ Boundary Conditions
 General Boundary Conditions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. mat:autofunction:: addScalarBC1D
-.. mat:autofunction:: addScalarBC1Dlhs
-.. mat:autofunction:: addScalarBC1Drhs
-.. mat:autofunction:: addScalarBC2D
-.. mat:autofunction:: addScalarBC2Dlhs
-.. mat:autofunction:: addScalarBC2Drhs
-.. mat:autofunction:: addScalarBC3D
-.. mat:autofunction:: addScalarBC3Dlhs
-.. mat:autofunction:: addScalarBC3Drhs
+.. mat:autofunction:: makeBC
+.. mat:autofunction:: addScalarBC
+.. mat:autofunction:: addScalarBClhs
+.. mat:autofunction:: addScalarBCrhs
 
 Neumann Boundary Conditions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

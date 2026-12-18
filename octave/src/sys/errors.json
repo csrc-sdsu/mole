@@ -175,6 +175,10 @@
     "Code": 310,
     "Message": "Laplacian requires at least 2*k + 1 cells along each axis."
   },
+  "MOLE_ERR_BC_INCOMPLETE_SIDE": {
+    "Code": 400,
+    "Message": "A nonperiodic side needs a nonzero Dirichlet or Neumann coefficient."
+  },
   "MOLE_ERR_UTILS_INVALID_MESH_SIZE": {
     "Code": 500,
     "Message": "Each meshgrid input vector must contain at least one element."
