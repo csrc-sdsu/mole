@@ -38,7 +38,10 @@ function [A, b] = addScalarBC1D(A, b, k, grid, v, errorObj)
 % The code assumes the following assertions:
 % assert(k >= 2, 'k >= 2');
 % assert(mod(k, 2) == 0, 'k % 2 = 0');
-% assert(grid.m >= 2*k+1, ['grid.m >= ' num2str(2*k+1) ' for k = ' num2str(k)]);
+% assert(k <= 8, 'k <= 8');
+% assert(grid.m >= 2*k, ['grid.m >= ' num2str(2*k) ' for k = ' num2str(k)]);
+% They apply to a nonperiodic grid, where gradNonPeriodic, reached through
+% addScalarBC1Dlhs, checks them and reports a MOLE error when one fails.
 %
 % Parameters:
 % output
@@ -49,7 +52,7 @@ function [A, b] = addScalarBC1D(A, b, k, grid, v, errorObj)
 %         A : Linear operator without boundary conditions added. On a
 %             nonperiodic grid it must be grid.m+2 by grid.m+2.
 %         b : Right hand side without boundary conditions added
-%         k : Order of accuracy
+%         k : Order of accuracy: 2, 4, 6, or 8
 %      grid : MOLE grid object with m, dx, valid, bc.dc, bc.nc, and
 %             bc.isPeriodic. grid.bc.dc holds a0 and grid.bc.nc holds b0
 %             (2x1 vectors for left and right vertices, resp.)

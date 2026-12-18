@@ -10,7 +10,7 @@ function [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, grid, errorObj)
 % is handled by addScalarBC1Dlhs on a 1D grid made from that axis. The 1D
 % result is then repeated along the other axis with kron.
 %
-% The matrices act on u(:), where u has size [m + 2*~px, n + 2*~py] with x
+% The matrices act on U(:), where U has size [m + 2*~px, n + 2*~py] with x
 % along the first array dimension, and px and py are grid.bc.isPeriodic(1)
 % and grid.bc.isPeriodic(2). This is the array lap2D acts on. A periodic
 % axis has only its cell centers; a nonperiodic axis also has its two
@@ -79,8 +79,8 @@ function [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, grid, errorObj)
 
     Abcl = 0; Abcr = 0; Abcb = 0; Abct = 0; % periodic case
 
-    % A changes only along the nonperiodic axes. For column-major u(:),
-    % kron(B, A) applies A along x and B along y.
+    % Only a nonperiodic axis has boundary rows. For column-major U(:),
+    % kron(Q, P) applies P along x and Q along y.
 
     % 2D boundary operator
     if ~grid.bc.isPeriodic(1)

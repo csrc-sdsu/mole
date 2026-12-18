@@ -45,9 +45,10 @@ function [A, b] = addScalarBC2D(A, b, k, grid, v, errorObj)
 % axis has only its cell centers; a nonperiodic axis also has its two
 % boundary values.
 %
-% To avoid setting a corner twice, the left and right edges leave out the
-% corners and the bottom and top edges include them. So, on a nonperiodic
-% axis, the components of v are:
+% The four corners exist only when both axes are nonperiodic. They belong
+% to the bottom and top edges, so that no row is set twice, and the left
+% and right edges have one point per y cell center. The components of v
+% for a nonperiodic axis are:
 % v{1}, v{2} (left, right): n x 1, one value per y cell center, ordered
 %                           with y increasing.
 % v{3}, v{4} (bottom, top): (m+2) x 1 when the x-axis is nonperiodic,
@@ -58,8 +59,13 @@ function [A, b] = addScalarBC2D(A, b, k, grid, v, errorObj)
 % The code assumes the following assertions:
 % assert(k >= 2, 'k >= 2');
 % assert(mod(k, 2) == 0, 'k % 2 = 0');
-% assert(grid.m >= 2*k+1, ['grid.m >= ' num2str(2*k+1) ' for k = ' num2str(k)]);
-% assert(grid.n >= 2*k+1, ['grid.n >= ' num2str(2*k+1) ' for k = ' num2str(k)]);
+% assert(k <= 8, 'k <= 8');
+% assert(grid.m >= 2*k, ['grid.m >= ' num2str(2*k) ' for k = ' num2str(k)]);
+% assert(grid.n >= 2*k, ['grid.n >= ' num2str(2*k) ' for k = ' num2str(k)]);
+% The bound on grid.m applies when the x-axis is nonperiodic and the bound
+% on grid.n when the y-axis is. For each nonperiodic axis, gradNonPeriodic,
+% reached through addScalarBC2Dlhs, checks k and the bound and reports a
+% MOLE error when one fails.
 %
 % Parameters:
 % output
@@ -70,8 +76,9 @@ function [A, b] = addScalarBC2D(A, b, k, grid, v, errorObj)
 %         A : Linear operator without boundary conditions added. Unless
 %             both axes are periodic it must be N by N, where
 %             N = (grid.m + 2*~px)*(grid.n + 2*~py).
-%         b : Right hand side without boundary conditions added
-%         k : Order of accuracy
+%         b : Right hand side without boundary conditions added, a column
+%             or row vector. Its shape is kept.
+%         k : Order of accuracy: 2, 4, 6, or 8
 %      grid : MOLE grid object with m, n, dx, dy, valid, bc.dc, bc.nc,
 %             and bc.isPeriodic. grid.bc.dc holds a0 and grid.bc.nc holds
 %             b0 (4x1 vectors for left, right, bottom, top boundaries,
@@ -168,7 +175,9 @@ function [A, b] = addScalarBC2D(A, b, k, grid, v, errorObj)
         end
     end
 
-    rl = 0; rr = 0; rb = 0; rt = 0; % periodic case
+    % Placeholder indices for a periodic axis, which addScalarBC2Drhs does
+    % not read. Each nonperiodic axis replaces its pair below.
+    rl = 0; rr = 0; rb = 0; rt = 0;
 
     % get modifications of A for left, right, bottom, top edges, resp.
     [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, grid, errorObj);
@@ -204,8 +213,9 @@ function [A, b] = addScalarBC2D(A, b, k, grid, v, errorObj)
         b(rows2) = 0;
     end
 
-    % update b with boundary information
+    % update b with boundary information; the indices are passed in the
+    % same [left; right; bottom; top] order as v
     if ~all(grid.bc.isPeriodic)
-        b = addScalarBC2Drhs(b, grid, v, rl, rr, rb, rt, errorObj);
+        b = addScalarBC2Drhs(b, grid, v, {rl; rr; rb; rt}, errorObj);
     end
 end
