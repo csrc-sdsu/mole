@@ -63,11 +63,11 @@ function [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, grid, errorObj)
 
     % A 1D or 3D grid has 2 or 6 coefficients, which this 2D function
     % would misread, so require exactly one value per edge.
-    if any(size(grid.bc.dc) ~= [4 1])
+    if ~isequal(size(grid.bc.dc), [4 1])
         params = 'grid.bc.dc needs to be a 4x1 vector';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2Dlhs', true, params);
     end
-    if any(size(grid.bc.nc) ~= [4 1])
+    if ~isequal(size(grid.bc.nc), [4 1])
         params = 'grid.bc.nc needs to be a 4x1 vector';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2Dlhs', true, params);
     end
@@ -76,6 +76,27 @@ function [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, grid, errorObj)
     n = grid.n;
     dc = grid.bc.dc;
     nc = grid.bc.nc;
+
+    % Check k and the cell count of each nonperiodic axis here, k first so
+    % that an invalid k is reported as such. gradNonPeriodic checks them
+    % too, but it sees each axis as a 1D grid with the cell count in m, so
+    % it would report a short y-axis as grid.m. A periodic axis builds no
+    % boundary rows, so it is not checked.
+    if ~all(grid.bc.isPeriodic)
+        if k < 2 || mod(k, 2) ~= 0 || k > 8
+            params = sprintf('Order of accuracy k must be 2, 4, 6, or 8 but k: %s was given.', mat2str(k));
+            errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'BC2Dlhs', true, params);
+        end
+        axisCells = [m n];
+        axisNames = 'mn';
+        for a = 1:numel(axisCells)
+            if ~grid.bc.isPeriodic(a) && axisCells(a) < 2*k
+                params = sprintf('grid.%s and k must meet %s >= %s for k = %s', ...
+                                 axisNames(a), axisNames(a), num2str(2*k), mat2str(k));
+                errorObj.log_error('MOLE_ERR_OP_INSUFFICIENT_CELLS', 'BC2Dlhs', true, params);
+            end
+        end
+    end
 
     Abcl = 0; Abcr = 0; Abcb = 0; Abct = 0; % periodic case
 
@@ -86,7 +107,7 @@ function [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, grid, errorObj)
     if ~grid.bc.isPeriodic(1)
         % addScalarBC1Dlhs reads the cell count from m and the step size
         % from dx, so the x-axis gets a 1D grid with the left and right
-        % coefficients. It also checks k and the number of x cells.
+        % coefficients.
         xGrid = struct('valid', grid.valid, 'm', m, 'dx', grid.dx, ...
                        'bc', struct('dc', dc(1:2,1), 'nc', nc(1:2,1)));
         [Abcl0,Abcr0] = addScalarBC1Dlhs(k, xGrid, errorObj);

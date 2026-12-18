@@ -63,9 +63,9 @@ function [A, b] = addScalarBC2D(A, b, k, grid, v, errorObj)
 % assert(grid.m >= 2*k, ['grid.m >= ' num2str(2*k) ' for k = ' num2str(k)]);
 % assert(grid.n >= 2*k, ['grid.n >= ' num2str(2*k) ' for k = ' num2str(k)]);
 % The bound on grid.m applies when the x-axis is nonperiodic and the bound
-% on grid.n when the y-axis is. For each nonperiodic axis, gradNonPeriodic,
-% reached through addScalarBC2Dlhs, checks k and the bound and reports a
-% MOLE error when one fails.
+% on grid.n when the y-axis is. When either axis is nonperiodic,
+% addScalarBC2Dlhs checks k and these bounds and reports a MOLE error when
+% one fails.
 %
 % Parameters:
 % output
@@ -109,16 +109,16 @@ function [A, b] = addScalarBC2D(A, b, k, grid, v, errorObj)
     end
 
     % verify grid.bc sizes, bc data and square linear system
-    if any(size(grid.bc.dc) ~= [4,1])
+    if ~isequal(size(grid.bc.dc), [4 1])
         params = 'grid.bc.dc needs to be a 4x1 vector';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2D', true, params);
     end
-    if any(size(grid.bc.nc) ~= [4,1])
+    if ~isequal(size(grid.bc.nc), [4 1])
         params = 'grid.bc.nc needs to be a 4x1 vector';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2D', true, params);
     end
     % v holds one vector of values per edge, so it must be a cell array.
-    if ~iscell(v) || any(size(v) ~= [4 1])
+    if ~iscell(v) || ~isequal(size(v), [4 1])
         params = 'v needs to be a 4x1 cell array';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2D', true, params);
     end
@@ -134,12 +134,13 @@ function [A, b] = addScalarBC2D(A, b, k, grid, v, errorObj)
     m = grid.m;
     n = grid.n;
 
-    % verify bc data sizes for non-periodic boundary condition
+    % verify bc data sizes for non-periodic boundary condition. isequal also
+    % rejects an array with more than two dimensions.
     cellsz = cellfun(@size,v,'uni',false);
     if ~grid.bc.isPeriodic(1)
         % left and right: one value per y cell center
         for i = 1:2
-            if any(cellsz{i} ~= [n 1])
+            if ~isequal(cellsz{i}, [n 1])
                 params = sprintf('v{%d} needs to be a %dx1 vector', i, n);
                 errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2D', true, params);
             end
@@ -155,7 +156,7 @@ function [A, b] = addScalarBC2D(A, b, k, grid, v, errorObj)
             nx = m;
         end
         for i = 3:4
-            if any(cellsz{i} ~= [nx 1])
+            if ~isequal(cellsz{i}, [nx 1])
                 params = sprintf('v{%d} needs to be a %dx1 vector', i, nx);
                 errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2D', true, params);
             end

@@ -255,10 +255,9 @@ function testSystemSizeMismatch()
 end
 
 function testInvalidOrder()
-    % addScalarBC2D does not check k itself. gradNonPeriodic, reached through
-    % addScalarBC2Dlhs and addScalarBC1Dlhs, rejects k = 3. The error must be
-    % recorded on the caller's error object, which shows that the object is
-    % passed on.
+    % addScalarBC2D does not check k itself. addScalarBC2Dlhs rejects k = 3.
+    % The error must be recorded on the caller's error object, which shows
+    % that the object is passed on.
     [grid, A, b, v] = robin_case();
     errors = MOLE_errors();
     expect_mole_error(@() addScalarBC2D(A, b, 3, grid, v, errors), ...

@@ -50,11 +50,11 @@ function b = addScalarBC2Drhs(b, grid, v, rows, errorObj)
     end
 
     % v and rows hold one vector per edge, so both must be cell arrays.
-    if ~iscell(v) || any(size(v) ~= [4 1])
+    if ~iscell(v) || ~isequal(size(v), [4 1])
         params = 'v needs to be a 4x1 cell array';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2Drhs', true, params);
     end
-    if ~iscell(rows) || any(size(rows) ~= [4 1])
+    if ~iscell(rows) || ~isequal(size(rows), [4 1])
         params = 'rows needs to be a 4x1 cell array';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2Drhs', true, params);
     end
@@ -65,6 +65,12 @@ function b = addScalarBC2Drhs(b, grid, v, rows, errorObj)
     % a row vector b stays a row vector.
     for s = 1:4
         if ~grid.bc.isPeriodic(ceil(s/2))
+            % each index in rows{s} takes one value of v{s}
+            if numel(rows{s}) ~= numel(v{s})
+                params = sprintf('rows{%d} and v{%d} need the same length but have %d and %d entries', ...
+                                 s, s, numel(rows{s}), numel(v{s}));
+                errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2Drhs', true, params);
+            end
             b(rows{s}) = v{s};
         end
     end
