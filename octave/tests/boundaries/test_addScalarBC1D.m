@@ -11,11 +11,12 @@ function [passed, total, testFunctions] = test_addScalarBC1D(runTests)
 % DESCRIPTION
 % addScalarBC1D: checks that a periodic grid leaves A and b unchanged, that a
 % nonperiodic grid replaces the first and last rows of A and entries of b,
-% that a grid from validateGrid gives the same system, that a boundary-value
-% problem converges, and the input errors it reports or passes on.
-% addScalarBC1Dlhs: checks the Dirichlet, Neumann, and Robin boundary rows
-% against gradNonPeriodic at orders 2, 4, 6, and 8, the zero matrices of a
-% periodic grid, and its input errors.
+% that a row vector b keeps its shape, that a grid from validateGrid gives
+% the same system, that a boundary-value problem converges, and the input
+% errors it reports or passes on.
+% addScalarBC1Dlhs: checks the Robin boundary rows against gradNonPeriodic
+% at orders 2, 4, 6, and 8, the Dirichlet and Neumann rows at order 4, the
+% zero matrices of a periodic grid, and its input errors.
 % addScalarBC1Drhs: checks that the boundary values are placed at the given
 % indices of b, and its input errors.
 % Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
@@ -34,6 +35,7 @@ function [passed, total, testFunctions] = test_addScalarBC1D(runTests)
     testFunctions = { ...
         @testPeriodicSystemUnchanged, ...
         @testRobinSystem, ...
+        @testRowVectorB, ...
         @testValidatedGrid, ...
         @testPoissonConvergence, ...
         @testLoggerForms, ...
@@ -101,9 +103,20 @@ function testRobinSystem()
     end
 end
 
+function testRowVectorB()
+    % b may be a row vector. It stays a row vector and gets the same entries
+    % as the column vector b.
+    grid = bc_grid(17, [2; 3], [4; 5]);
+    [A, b] = sample_system(17);
+    [~, columnB] = addScalarBC1D(A, b, 4, grid, [7; 8]);
+    [~, rowB] = addScalarBC1D(A, b', 4, grid, [7; 8]);
+    assert(isequal(size(rowB), size(b')), 'A row vector b must stay a row vector.');
+    assert(isequal(rowB', columnB), 'A row vector b must get the same entries as a column vector.');
+end
+
 function testValidatedGrid()
     % A complete grid built by validateGrid gives the same system as the
-    % minimal grid that the other cases use
+    % minimal grid that the other cases use.
     bc = struct('dc', [2; 3], 'nc', [4; 5]);
     params = struct('topology', 'uniform', 'm', 17, 'dx', 1/17, 'bc', bc);
     validated = validateGrid(params);
@@ -171,14 +184,20 @@ function testInvalidGrid()
 end
 
 function testCoefficientSizes()
-    % Reject the four coefficients of a 2D grid and an empty coefficient
-    % vector, so neither is misread as a left and right pair. All-zero 2D
-    % coefficients make the grid periodic, where addScalarBC1Dlhs is never
-    % called, so only addScalarBC1D's own check can reject them.
+    % Reject the four coefficients of a 2D grid, which would be misread as a
+    % left and right pair, and an empty coefficient vector, which would stop
+    % with an index error instead of a MOLE error. All-zero 2D coefficients
+    % make the grid periodic, where addScalarBC1Dlhs is never called, so
+    % only addScalarBC1D's own check can reject them. Also reject two dc and
+    % then two nc values held in a 3-dimensional array. validateGrid rejects
+    % such coefficients, but bc_grid keeps them as given, so these cases
+    % reach the boundary functions' own checks.
     [A, b] = sample_system(17);
     badGrids = {bc_grid(17, zeros(4, 1), zeros(4, 1)), ...
                 bc_grid(17, [1; 1; 1; 1], [0; 0; 0; 0]), ...
-                bc_grid(17, [1; 1], [])};
+                bc_grid(17, [1; 1], []), ...
+                bc_grid(17, reshape([2; 3], 1, 1, 2), [4; 5]), ...
+                bc_grid(17, [2; 3], reshape([4; 5], 1, 1, 2))};
     for i = 1:numel(badGrids)
         errors = MOLE_errors();
         expect_mole_error(@() addScalarBC1D(A, b, 4, badGrids{i}, [7; 8], errors), ...
@@ -216,10 +235,11 @@ function testMismatchedVector()
 end
 
 function testBoundaryValueSize()
-    % On a nonperiodic grid v must be 2x1: reject three values and a row.
+    % On a nonperiodic grid v must be 2x1: reject three values, a row, and
+    % two values held in a 3-dimensional array.
     grid = bc_grid(17, [2; 3], [4; 5]);
     [A, b] = sample_system(17);
-    for v = {[7; 8; 9], [7, 8]}
+    for v = {[7; 8; 9], [7, 8], reshape([7; 8], 1, 1, 2)}
         errors = MOLE_errors();
         expect_mole_error(@() addScalarBC1D(A, b, 4, grid, v{1}, errors), ...
                           'MOLE_ERR_INVALID_ARGS', errors);
@@ -319,9 +339,14 @@ function testLhsInvalidGrid()
 end
 
 function testLhsCoefficientSizes()
-    % Reject the four coefficients of a 2D grid and an empty coefficient
-    % vector, so neither is misread as a left and right pair.
-    badGrids = {bc_grid(17, [1; 1; 1; 1], [0; 0; 0; 0]), bc_grid(17, [1; 1], [])};
+    % Reject the four coefficients of a 2D grid, which would be misread as a
+    % left and right pair, an empty coefficient vector, which would stop
+    % with an index error instead of a MOLE error, and two dc and then two
+    % nc values held in a 3-dimensional array, as in testCoefficientSizes.
+    badGrids = {bc_grid(17, [1; 1; 1; 1], [0; 0; 0; 0]), ...
+                bc_grid(17, [1; 1], []), ...
+                bc_grid(17, reshape([2; 3], 1, 1, 2), [4; 5]), ...
+                bc_grid(17, [2; 3], reshape([4; 5], 1, 1, 2))};
     for i = 1:numel(badGrids)
         errors = MOLE_errors();
         expect_mole_error(@() addScalarBC1Dlhs(4, badGrids{i}, errors), ...
@@ -377,8 +402,9 @@ function testRhsLoggerForms()
 end
 
 function testRhsValueSize()
-    % v must be 2x1: reject three values and a row.
-    for v = {[7; 8; 9], [7, 8]}
+    % v must be 2x1: reject three values, a row, and two values held in a
+    % 3-dimensional array.
+    for v = {[7; 8; 9], [7, 8], reshape([7; 8], 1, 1, 2)}
         errors = MOLE_errors();
         expect_mole_error(@() addScalarBC1Drhs((1:5)', v{1}, [1; 5], errors), ...
                           'MOLE_ERR_INVALID_ARGS', errors);

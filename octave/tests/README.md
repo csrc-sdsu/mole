@@ -21,10 +21,10 @@ contains `octave/`. No C++ build is required by the current shared test suites.
 
 ## Test layout
 
-- `boundaries/`: one- and two-dimensional boundary conditions
+- `boundaries/`: one-, two-, and three-dimensional boundary conditions
   (`addScalarBC1D`, `addScalarBC1Dlhs`, `addScalarBC1Drhs`, `addScalarBC2D`,
-  `addScalarBC2Dlhs`, and `addScalarBC2Drhs`). The 3D tests in
-  `boundaries/old_version/` still use the old interface and are not run.
+  `addScalarBC2Dlhs`, `addScalarBC2Drhs`, `addScalarBC3D`, `addScalarBC3Dlhs`,
+  and `addScalarBC3Drhs`).
 - `discovery/`: case-name rules of the test catalog, checked on temporary
   probe trees so the real tree is never changed.
 - `errors/`: error catalog, logging, and exception behavior.

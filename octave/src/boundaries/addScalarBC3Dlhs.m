@@ -71,8 +71,9 @@ function [Abcl,Abcr,Abcb,Abct,Abcf,Abcz] = addScalarBC3Dlhs(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'BC3Dlhs', true);
     end
 
-    % A 1D or 2D grid has 2 or 4 coefficients, which this 3D function
-    % would misread, so require exactly one value per face.
+    % A 1D or 2D grid has 2 or 4 coefficients, too few for six faces.
+    % Require exactly one value per face, so both get a MOLE error instead
+    % of an index error.
     if ~isequal(size(grid.bc.dc), [6 1])
         params = 'grid.bc.dc needs to be a 6x1 vector';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC3Dlhs', true, params);

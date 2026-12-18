@@ -15,7 +15,8 @@ function [passed, total, testFunctions] = test_addScalarBC2D(runTests)
 % boundary-value problems with nonperiodic and partly periodic axes
 % converge, and the input errors it reports or passes on.
 % addScalarBC2Dlhs: checks which rows each edge matrix fills, corners
-% included, the scalar 0 returned for a periodic axis, and its input errors.
+% included, the scalar 0 returned for a periodic axis, and its input errors,
+% including k and the cell count of each axis.
 % addScalarBC2Drhs: checks that the boundary values are placed at the given
 % indices of b on nonperiodic axes only, and its input errors.
 % Runs named cases in GNU Octave (MATLAB compatible) and reports every result.
@@ -50,10 +51,13 @@ function [passed, total, testFunctions] = test_addScalarBC2D(runTests)
         @testLhsLoggerForms, ...
         @testLhsInvalidGrid, ...
         @testLhsCoefficientSizes, ...
+        @testLhsInsufficientCells, ...
+        @testLhsInvalidOrder, ...
         @testRhsEdgeValues, ...
         @testRhsLoggerForms, ...
         @testRhsInvalidGrid, ...
-        @testRhsCellInputs};
+        @testRhsCellInputs, ...
+        @testRhsIndexCount};
     total = numel(testFunctions);
     if ~runTests
         passed = 0;
@@ -68,9 +72,13 @@ end
 function testPeriodicSystemUnchanged()
     % With every coefficient zero both axes are periodic, so A and b are
     % returned unchanged and the boundary values in v are not read. The
-    % system holds only the m*n cell centers.
-    grid = bc_grid2D(9, 11, zeros(4, 1), zeros(4, 1));
-    [A, b] = sample_system(9*11);
+    % system holds only the m*n cell centers. The sizes are those of
+    % robin_case.
+    robinGrid = robin_case();
+    m = robinGrid.m;
+    n = robinGrid.n;
+    grid = bc_grid2D(m, n, zeros(4, 1), zeros(4, 1));
+    [A, b] = sample_system(m*n);
     output = evalc('[A1, b1] = addScalarBC2D(A, b, 4, grid, {[]; []; []; []});');
     assert(isequal(A1, A), 'A must be unchanged when both axes are periodic.');
     assert(isequal(b1, b), 'b must be unchanged when both axes are periodic.');
@@ -176,12 +184,18 @@ function testInvalidGrid()
 end
 
 function testCoefficientSizes()
-    % Reject the two coefficients of a 1D grid and the six of a 3D grid, so
-    % neither is misread as one value per edge.
+    % Reject the two coefficients of a 1D grid, too few for four edges,
+    % which would stop with an index error instead of a MOLE error, and the
+    % six of a 3D grid, which would be misread as one value per edge. Also
+    % reject four dc and then four nc values held in a 3-dimensional array.
+    % validateGrid rejects such coefficients, so they are set after
+    % robin_case builds the grid.
     [grid, A, b, v] = robin_case();
-    badGrids = {grid, grid};
+    badGrids = {grid, grid, grid, grid};
     badGrids{1}.bc.dc = [2; 3];
     badGrids{2}.bc.nc = (1:6)';
+    badGrids{3}.bc.dc = reshape(grid.bc.dc, 1, 1, 4);
+    badGrids{4}.bc.nc = reshape(grid.bc.nc, 1, 1, 4);
     for i = 1:numel(badGrids)
         errors = MOLE_errors();
         expect_mole_error(@() addScalarBC2D(A, b, 4, badGrids{i}, v, errors), ...
@@ -191,9 +205,9 @@ end
 
 function testBoundaryValueType()
     % v must be a 4x1 cell array with one vector per edge: reject a 4x1
-    % numeric vector and a 1x4 cell array.
+    % numeric vector, a 1x4 cell array, and a 4x1x2 cell array.
     [grid, A, b, v] = robin_case();
-    for badV = {ones(4, 1), v'}
+    for badV = {ones(4, 1), v', cat(3, v, v)}
         errors = MOLE_errors();
         expect_mole_error(@() addScalarBC2D(A, b, 4, grid, badV{1}, errors), ...
                           'MOLE_ERR_INVALID_ARGS', errors);
@@ -201,25 +215,35 @@ function testBoundaryValueType()
 end
 
 function testEdgeValueSizes()
-    % Each edge needs one value per boundary point: n on the left and right,
-    % and on the bottom and top m+2 (corners included) when the x-axis is
-    % nonperiodic or m when it is periodic. Reject a short right edge, a
-    % top edge of m values on a nonperiodic x-axis, and bottom and top
-    % edges of m+2 values on a periodic x-axis.
+    % Each edge needs one value per boundary point, in a column vector: n on
+    % the left and right, and on the bottom and top m+2 (corners included)
+    % when the x-axis is nonperiodic or m when it is periodic. Reject a
+    % short right edge, a top edge of m values on a nonperiodic x-axis,
+    % left and bottom edges whose values are held in 3-dimensional arrays,
+    % and bottom and top edges of m+2 values on a periodic x-axis.
+    % addScalarBC2Drhs also rejects a wrong count, but it takes a value of
+    % the right count in any shape, so only the 3-dimensional values show
+    % that addScalarBC2D checks the edge values itself. One loop checks the
+    % left and right edges and another the bottom and top, so one such
+    % value for each loop covers them.
     [grid, A, b, v] = robin_case();
     shortRight = v;
     shortRight{2} = ones(grid.n - 1, 1);
     shortTop = v;
     shortTop{4} = ones(grid.m, 1);
-    for badV = {shortRight, shortTop}
+    deepLeft = v;
+    deepLeft{1} = reshape(v{1}, 1, 1, grid.n);
+    deepBottom = v;
+    deepBottom{3} = reshape(v{3}, 1, 1, grid.m + 2);
+    for badV = {shortRight, shortTop, deepLeft, deepBottom}
         errors = MOLE_errors();
         expect_mole_error(@() addScalarBC2D(A, b, 4, grid, badV{1}, errors), ...
                           'MOLE_ERR_INVALID_ARGS', errors);
     end
     % With a periodic x-axis U has m*(n+2) points.
-    periodicX = bc_grid2D(9, 11, [0; 0; 4; 5], [0; 0; 8; 9]);
-    [Ax, bx] = sample_system(9*13);
-    longBottomTop = {[]; []; ones(11, 1); ones(11, 1)};
+    periodicX = bc_grid2D(grid.m, grid.n, [0; 0; grid.bc.dc(3:4)], [0; 0; grid.bc.nc(3:4)]);
+    [Ax, bx] = sample_system(grid.m*(grid.n + 2));
+    longBottomTop = {[]; []; ones(grid.m + 2, 1); ones(grid.m + 2, 1)};
     errors = MOLE_errors();
     expect_mole_error(@() addScalarBC2D(Ax, bx, 4, periodicX, longBottomTop, errors), ...
                       'MOLE_ERR_INVALID_ARGS', errors);
@@ -245,10 +269,10 @@ end
 
 function testSystemSizeMismatch()
     % A must have one row per point of U, (m+2)*(n+2) here. A square system
-    % for m = 10 is rejected on a grid with m = 9; b matches A and v matches
-    % the grid, so only the size check can fail.
+    % for m+1 x cells, (m+3)*(n+2), is rejected on the grid of robin_case;
+    % b matches A and v matches the grid, so only the size check can fail.
     [grid, ~, ~, v] = robin_case();
-    [A, b] = sample_system(12*13);
+    [A, b] = sample_system((grid.m + 3)*(grid.n + 2));
     errors = MOLE_errors();
     expect_mole_error(@() addScalarBC2D(A, b, 4, grid, v, errors), ...
                       'MOLE_ERR_OP_INPUT_SIZE_MISMATCH', errors);
@@ -292,9 +316,11 @@ function testLhsPeriodicAxis()
     % A periodic axis has no boundary, so its two outputs are the scalar 0.
     % The other pair is N by N, where the periodic axis has only its cell
     % centers and no corners: every point along it gets a boundary row.
-    m = 9;
-    n = 11;
-    periodicX = bc_grid2D(m, n, [0; 0; 4; 5], [0; 0; 8; 9]);
+    % Each axis is made periodic in turn on the grid of robin_case.
+    grid = robin_case();
+    m = grid.m;
+    n = grid.n;
+    periodicX = bc_grid2D(m, n, [0; 0; grid.bc.dc(3:4)], [0; 0; grid.bc.nc(3:4)]);
     [Abcl, Abcr, Abcb, Abct] = addScalarBC2Dlhs(4, periodicX);
     N = m*(n + 2);
     assert(isequal(Abcl, 0) && isequal(Abcr, 0), ...
@@ -304,7 +330,7 @@ function testLhsPeriodicAxis()
     assert(isequal(find(any(Abcb, 2))', 1:m), ...
            'The bottom edge must have one row per x cell center.');
 
-    periodicY = bc_grid2D(m, n, [2; 3; 0; 0], [6; 7; 0; 0]);
+    periodicY = bc_grid2D(m, n, [grid.bc.dc(1:2); 0; 0], [grid.bc.nc(1:2); 0; 0]);
     [Abcl, Abcr, Abcb, Abct] = addScalarBC2Dlhs(4, periodicY);
     N = (m + 2)*n;
     assert(isequal(Abcb, 0) && isequal(Abct, 0), ...
@@ -342,11 +368,15 @@ function testLhsInvalidGrid()
 end
 
 function testLhsCoefficientSizes()
-    % Reject the two coefficients of a 1D grid and the six of a 3D grid.
+    % Reject the two coefficients of a 1D grid and the six of a 3D grid,
+    % and four dc and then four nc values held in a 3-dimensional array, as
+    % in testCoefficientSizes.
     grid = robin_case();
-    badGrids = {grid, grid};
+    badGrids = {grid, grid, grid, grid};
     badGrids{1}.bc.dc = [2; 3];
     badGrids{2}.bc.nc = (1:6)';
+    badGrids{3}.bc.dc = reshape(grid.bc.dc, 1, 1, 4);
+    badGrids{4}.bc.nc = reshape(grid.bc.nc, 1, 1, 4);
     for i = 1:numel(badGrids)
         errors = MOLE_errors();
         expect_mole_error(@() addScalarBC2Dlhs(4, badGrids{i}, errors), ...
@@ -354,13 +384,46 @@ function testLhsCoefficientSizes()
     end
 end
 
+function testLhsInsufficientCells()
+    % Each nonperiodic axis needs at least 2*k cells. With k = 4, x and y
+    % are given 7 cells in turn. The error must name that axis, not the m
+    % of the 1D grid that gradNonPeriodic sees for every axis. A periodic
+    % axis builds no boundary rows, so a short periodic y-axis is accepted.
+    grid = robin_case();
+    cells = [grid.m, grid.n];
+    axisNames = 'mn';
+    for a = 1:2
+        shortCells = cells;
+        shortCells(a) = 7;
+        shortGrid = bc_grid2D(shortCells(1), shortCells(2), grid.bc.dc, grid.bc.nc);
+        errors = MOLE_errors();
+        caught = expect_mole_error(@() addScalarBC2Dlhs(4, shortGrid, errors), ...
+                                   'MOLE_ERR_OP_INSUFFICIENT_CELLS', errors);
+        assert(~isempty(strfind(caught.message, ['grid.' axisNames(a)])), ...
+               sprintf('The error for a short axis must name grid.%s.', axisNames(a)));
+    end
+    shortPeriodicY = bc_grid2D(cells(1), 3, [grid.bc.dc(1:2); 0; 0], [grid.bc.nc(1:2); 0; 0]);
+    [~, ~, Abcb, Abct] = addScalarBC2Dlhs(4, shortPeriodicY);
+    assert(isequal(Abcb, 0) && isequal(Abct, 0), ...
+           'A short periodic y-axis must be accepted and give 0 bottom and top outputs.');
+end
+
+function testLhsInvalidOrder()
+    % k is checked before the cell counts, so k = 10 is reported as an
+    % invalid order although both axes have fewer than 2*k = 20 cells.
+    grid = robin_case();
+    errors = MOLE_errors();
+    expect_mole_error(@() addScalarBC2Dlhs(10, grid, errors), ...
+                      'MOLE_ERR_OP_INVALID_ORDER', errors);
+end
+
 % Cases for addScalarBC2Drhs
 
 function testRhsEdgeValues()
     % b(rows{s}) becomes v{s} for each side of a nonperiodic axis, and every
     % other entry is kept. The indices and values of a periodic axis are not
-    % used, so the 0 indices and [] values that addScalarBC2D passes for a
-    % periodic axis leave b unchanged there.
+    % used, so the 0 indices that addScalarBC2D passes for a periodic axis,
+    % with the [] values a caller gives there, leave b unchanged.
     [b, rows, v] = rhs_case();
     grid = robin_case();
     expected = b;
@@ -368,7 +431,7 @@ function testRhsEdgeValues()
     assert(isequal(addScalarBC2Drhs(b, grid, v, rows), expected), ...
            'Unexpected b with both axes nonperiodic.');
 
-    periodicX = bc_grid2D(9, 11, [0; 0; 4; 5], [0; 0; 8; 9]);
+    periodicX = bc_grid2D(grid.m, grid.n, [0; 0; grid.bc.dc(3:4)], [0; 0; grid.bc.nc(3:4)]);
     expected = b;
     expected([rows{3}; rows{4}]) = [v{3}; v{4}];
     b1 = addScalarBC2Drhs(b, periodicX, {[]; []; v{3}; v{4}}, {0; 0; rows{3}; rows{4}});
@@ -402,14 +465,30 @@ end
 
 function testRhsCellInputs()
     % v and rows must each be a 4x1 cell array with one vector per edge:
-    % reject a numeric v and rows given as a 1x4 cell array.
+    % reject a numeric v, rows given as a 1x4 cell array, and v and then
+    % rows given as a 4x1x2 cell array.
     [b, rows, v] = rhs_case();
     grid = robin_case();
+    % Each row holds the v and rows of one call, one of them malformed.
+    badInputs = {[21; 23; 27; 30], rows; ...
+                 v, rows'; ...
+                 cat(3, v, v), rows; ...
+                 v, cat(3, rows, rows)};
+    for i = 1:size(badInputs, 1)
+        errors = MOLE_errors();
+        expect_mole_error(@() addScalarBC2Drhs(b, grid, badInputs{i, 1}, badInputs{i, 2}, errors), ...
+                          'MOLE_ERR_INVALID_ARGS', errors);
+    end
+end
+
+function testRhsIndexCount()
+    % Each index in rows{s} takes one value of v{s}, so an edge of a
+    % nonperiodic axis with one index too few is rejected.
+    [b, rows, v] = rhs_case();
+    grid = robin_case();
+    rows{3} = rows{3}(1:end-1);
     errors = MOLE_errors();
-    expect_mole_error(@() addScalarBC2Drhs(b, grid, [21; 23; 27; 30], rows, errors), ...
-                      'MOLE_ERR_INVALID_ARGS', errors);
-    errors = MOLE_errors();
-    expect_mole_error(@() addScalarBC2Drhs(b, grid, v, rows', errors), ...
+    expect_mole_error(@() addScalarBC2Drhs(b, grid, v, rows, errors), ...
                       'MOLE_ERR_INVALID_ARGS', errors);
 end
 
@@ -426,8 +505,8 @@ end
 
 function [grid, A, b, v] = robin_case()
     % The common case: m = 9 and n = 11 (m ~= n, so swapped axes show), both
-    % axes nonperiodic with the coefficients of the old 2D test, a matching
-    % system, and distinct values for every edge point.
+    % axes nonperiodic with different Robin coefficients on each edge, a
+    % matching system, and distinct values for every edge point.
     m = 9;
     n = 11;
     grid = bc_grid2D(m, n, [2; 3; 4; 5], [6; 7; 8; 9]);
@@ -446,8 +525,9 @@ end
 function [b, rows, v] = rhs_case()
     % A small right-hand side with distinct indices and values for each edge,
     % ordered [left; right; bottom; top]. addScalarBC2Drhs reads only valid
-    % and bc.isPeriodic from the grid, so the rhs cases pair this b with the
-    % grid of robin_case.
+    % and bc.isPeriodic from the grid, so the rhs cases pair this b with
+    % larger grids: that of robin_case and, in testRhsEdgeValues, one with a
+    % periodic x-axis.
     b = (1:12)';
     rows = {[1; 4]; [3; 6]; [7; 8; 9]; [10; 11; 12]};
     v = {[21; 24]; [23; 26]; [27; 28; 29]; [30; 31; 32]};
@@ -472,8 +552,10 @@ function solutionError = poisson_error(k, m, setup)
     %   setup 1, both axes nonperiodic: u = exp(x + y)
     %   setup 2, x-axis periodic:       u = sin(2*pi*x)*exp(y)
     %   setup 3, y-axis periodic:       u = exp(x)*sin(2*pi*y)
-    % a0 differs from b0 on every edge, so g varies along the edge and a
-    % wrongly ordered v changes the solution.
+    % Along each nonperiodic axis u grows as exp(s), so g = (a0 - b0)*u on
+    % the first edge of that axis and (a0 + b0)*u on the last. The
+    % coefficients keep g from being zero on any edge, so g varies along
+    % each edge as u does and a wrongly ordered v changes the solution.
     switch setup
         case 1
             u = @(x, y) exp(x + y);

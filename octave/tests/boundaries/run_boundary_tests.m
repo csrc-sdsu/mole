@@ -32,7 +32,8 @@ function report = run_boundary_tests(verbose)
     % The functions under test and the functions the suites call directly.
     dependencies = {'addScalarBC1D', 'addScalarBC1Dlhs', 'addScalarBC1Drhs', ...
                     'addScalarBC2D', 'addScalarBC2Dlhs', 'addScalarBC2Drhs', ...
-                    'gradNonPeriodic', 'lap', 'lap2D', 'MOLE_errors', 'validateGrid'};
+                    'addScalarBC3D', 'addScalarBC3Dlhs', 'addScalarBC3Drhs', ...
+                    'gradNonPeriodic', 'lap', 'lap2D', 'lap3D', 'MOLE_errors', 'validateGrid'};
     % Record resolved files to identify unexpected versions on the search path.
     for i = 1:numel(dependencies)
         report.sources.(dependencies{i}) = which(dependencies{i});
@@ -43,7 +44,7 @@ function report = run_boundary_tests(verbose)
     end
     % This explicit list selects the suites to run; add new boundary
     % condition suites here.
-    names = {'test_addScalarBC1D', 'test_addScalarBC2D'};
+    names = {'test_addScalarBC1D', 'test_addScalarBC2D', 'test_addScalarBC3D'};
     results = struct('name', {}, 'passed', {}, 'total', {}, 'failed', {}, 'output', {});
     for i = 1:numel(names)
         % Require the selected suite file to exist before attempting execution.

@@ -14,7 +14,8 @@ function b = addScalarBC1Drhs(b, v, vec, errorObj)
 %         b : Right hand side with boundary conditions added
 %
 % input
-%         b : Right hand side without boundary conditions added
+%         b : Right hand side without boundary conditions added, a column
+%             or row vector. Its shape is kept.
 %         v : g (2x1 vector for left and right vertices, resp.)
 %       vec : indices of the entries of b associated to the left and right
 %             vertices (2 values)
@@ -37,7 +38,7 @@ function b = addScalarBC1Drhs(b, v, vec, errorObj)
     end
 
     % Each vertex needs exactly one value and one index in b.
-    if any(size(v) ~= [2 1])
+    if ~isequal(size(v), [2 1])
         params = 'v needs to be a 2x1 vector';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC1Drhs', true, params);
     end

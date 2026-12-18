@@ -51,7 +51,8 @@ function [A, b] = addScalarBC1D(A, b, k, grid, v, errorObj)
 % input
 %         A : Linear operator without boundary conditions added. On a
 %             nonperiodic grid it must be grid.m+2 by grid.m+2.
-%         b : Right hand side without boundary conditions added
+%         b : Right hand side without boundary conditions added, a column
+%             or row vector. Its shape is kept.
 %         k : Order of accuracy: 2, 4, 6, or 8
 %      grid : MOLE grid object with m, dx, valid, bc.dc, bc.nc, and
 %             bc.isPeriodic. grid.bc.dc holds a0 and grid.bc.nc holds b0
@@ -80,11 +81,11 @@ function [A, b] = addScalarBC1D(A, b, k, grid, v, errorObj)
     end
 
     % verify grid.bc sizes and square linear system
-    if any(size(grid.bc.dc) ~= [2,1])
+    if ~isequal(size(grid.bc.dc), [2 1])
         params = 'grid.bc.dc needs to be a 2x1 vector';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC1D', true, params);
     end
-    if any(size(grid.bc.nc) ~= [2,1])
+    if ~isequal(size(grid.bc.nc), [2 1])
         params = 'grid.bc.nc needs to be a 2x1 vector';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC1D', true, params);
     end
@@ -100,7 +101,7 @@ function [A, b] = addScalarBC1D(A, b, k, grid, v, errorObj)
 
     if ~grid.bc.isPeriodic
         % verify non-periodic boundata data size
-        if any(size(v) ~= [2 1])
+        if ~isequal(size(v), [2 1])
             params = 'v needs to be a 2x1 vector';
             errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC1D', true, params);
         end

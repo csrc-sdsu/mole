@@ -61,8 +61,9 @@ function [Abcl,Abcr,Abcb,Abct] = addScalarBC2Dlhs(k, grid, errorObj)
         errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'BC2Dlhs', true);
     end
 
-    % A 1D or 3D grid has 2 or 6 coefficients, which this 2D function
-    % would misread, so require exactly one value per edge.
+    % A 1D grid has 2 coefficients, too few for four edges, and a 3D grid
+    % has 6, which this 2D function would misread. Require exactly one
+    % value per edge, so both get a MOLE error.
     if ~isequal(size(grid.bc.dc), [4 1])
         params = 'grid.bc.dc needs to be a 4x1 vector';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC2Dlhs', true, params);

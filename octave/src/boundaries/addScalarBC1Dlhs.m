@@ -49,11 +49,11 @@ function [Al, Ar] = addScalarBC1Dlhs(k, grid, errorObj)
 
     % A 2D or 3D grid has 4 or 6 coefficients, which this 1D function
     % would misread, so require exactly one left and one right value.
-    if any(size(grid.bc.dc) ~= [2 1])
+    if ~isequal(size(grid.bc.dc), [2 1])
         params = 'grid.bc.dc needs to be a 2x1 vector';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC1Dlhs', true, params);
     end
-    if any(size(grid.bc.nc) ~= [2 1])
+    if ~isequal(size(grid.bc.nc), [2 1])
         params = 'grid.bc.nc needs to be a 2x1 vector';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC1Dlhs', true, params);
     end
