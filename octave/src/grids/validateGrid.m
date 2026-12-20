@@ -5,13 +5,22 @@ function grid = validateGrid(grid, allowPartial, errorObj)
 %
 % DESCRIPTION
 % Accepts a partial or complete grid struct, infers dim and type from
-% present fields, normalizes grid.bc.{dc,nc,isPeriodic}, and populates
+% present fields, normalizes grid.bc.isPeriodic, and populates
 % grid.nodes, grid.faces, and grid.centers with meshgrid-style arrays.
 % For curvilinear grids, grid.nodes.X/Y must be supplied by the caller;
 % faces and centers are derived by interpolation.
-% Throws validateGrid:SizeMismatch if pre-populated coordinate arrays
-% disagree with m/n/o, and validateGrid:CurvilinearMissingNodes if a
-% curvilinear grid lacks node coordinates.
+%
+% grid.bc.isPeriodic holds one logical flag per axis, false by default, and
+% is an input: it is kept as supplied and never derived. A top-level
+% grid.isPeriodic is accepted as a shorthand, folded into
+% grid.bc.isPeriodic and removed, so both spellings give the same grid;
+% supplying both is an error unless they agree. Boundary coefficients are
+% not grid fields; they belong to the boundary condition object, built with
+% makeBC(alpha, beta, grid), so grid.dc, grid.nc, grid.bc.dc, and
+% grid.bc.nc are rejected.
+% Problems are reported through errorObj as MOLE errors: a coordinate array
+% that disagrees with m/n/o gives a size-mismatch error, and a curvilinear
+% grid without node coordinates gives MOLE_ERR_INVALID_CURVILINEAR_GRID.
 %
 % Parameters:
 %   grid         : Input struct (partial or complete)
@@ -65,19 +74,17 @@ function grid = validateGrid(grid, allowPartial, errorObj)
         grid.bc = struct();
     end
 
-    if isfield(grid, 'dc') && ~isfield(grid.bc, 'dc')
-        grid.bc.dc = grid.dc;
-    end
-    if isfield(grid, 'nc') && ~isfield(grid.bc, 'nc')
-        grid.bc.nc = grid.nc;
-    end
+    % Boundary coefficients no longer live on the grid. Report them before
+    % anything else, so a caller carrying the old fields reads that first
+    % rather than a later error about the grid they describe.
+    localRejectCoefficients(grid, errorObj);
 
     if ~isfield(grid, 'dim')
         grid.dim = localInferDim(grid);
     elseif isequal(grid.dim, 1) || isequal(grid.dim, 2) || isequal(grid.dim, 3)
         % Only a legal dim value can meaningfully "conflict" with the fields
         % present; anything else falls through to the switch below, which
-        % raises validateGrid:InvalidDim.
+        % reports MOLE_ERR_INVALID_GRID_DIM.
         inferredDim = localInferDim(grid);
         if inferredDim > grid.dim
             %Inferred dimension logged error
@@ -93,25 +100,35 @@ function grid = validateGrid(grid, allowPartial, errorObj)
             grid.topology = 'uniform';
         end
     elseif ~ischar(grid.topology) || ...
-                ~any(strcmpi(grid.topology, {'uniform', 'curvilinear', 'periodic'}))
-        params = 'grid.topology must be uniform, curvilinear, or periodic.';
+                ~any(strcmpi(grid.topology, {'uniform', 'curvilinear'}))
+        % Periodicity is not a topology: it is carried by grid.bc.isPeriodic,
+        % one flag per axis, so a periodic grid still has a uniform or
+        % curvilinear geometry.
+        params = 'grid.topology must be uniform or curvilinear.';
         errorObj.log_error('MOLE_ERR_INVALID_GRID_TOPOLOGY', 'validateGrid', true, params);
     end
 
+    % The periodic flags are normalized here, not in the per-dimension
+    % normalizers below: those run only on a grid complete enough to generate
+    % coordinates, and a partial grid needs its flags checked and folded all
+    % the same. A curvilinear grid carries the same flags as a uniform one.
     switch grid.dim
     case 1
+        grid = localNormalizeIsPeriodic(grid, 1, errorObj);
         localRequire(grid, {'m'}, allowPartial, 'MOLE_ERR_INVALID_GRID_SIZE', errorObj);
         localValidateCellCounts(grid, {'m'}, errorObj);
         if strcmpi(grid.topology, 'curvilinear')
             params = 'Curvilinear grids cannot be one dimensional.';
             errorObj.log_error('MOLE_ERR_INVALID_1D_CURVILINEAR', 'validateGrid', true, params);
-    end
+        end
         grid = localNormalizeIfUniform1D(grid, allowPartial, errorObj);
     case 2
+        grid = localNormalizeIsPeriodic(grid, 2, errorObj);
         localRequire(grid, {'m', 'n'}, allowPartial, 'MOLE_ERR_INVALID_GRID_SIZE', errorObj);
         localValidateCellCounts(grid, {'m', 'n'}, errorObj);
         grid = localNormalizeIfUniform2D(grid, allowPartial, errorObj);
     case 3
+        grid = localNormalizeIsPeriodic(grid, 3, errorObj);
         localRequire(grid, {'m', 'n', 'o'}, allowPartial, 'MOLE_ERR_INVALID_GRID_SIZE', errorObj);
         localValidateCellCounts(grid, {'m', 'n', 'o'}, errorObj);
         grid = localNormalizeIfUniform3D(grid, allowPartial, errorObj);
@@ -284,60 +301,35 @@ function grid = localNormalizeGrid1D(grid, errorObj)
     grid.dx = double(grid.dx);
 
     if localHasNodeField(grid, 'X')
-    values = grid.nodes.X;
+        values = grid.nodes.X;
 
-    if ~isequal(size(values), [grid.m + 1, 1])
-        params = sprintf('grid.nodes.X must be (%d x 1); received size %s.', ...
-                         grid.m + 1, mat2str(size(values)));
-        errorObj.log_error('MOLE_ERR_GRID_NODAL_SZ_MISMATCH', 'localNormalizeGrid1D', true, params);
-    end
+        if ~isequal(size(values), [grid.m + 1, 1])
+            params = sprintf('grid.nodes.X must be (%d x 1); received size %s.', ...
+                             grid.m + 1, mat2str(size(values)));
+            errorObj.log_error('MOLE_ERR_GRID_NODAL_SZ_MISMATCH', 'localNormalizeGrid1D', true, params);
+        end
 
-    if ~isnumeric(values) || ~isreal(values) || ~all(isfinite(values(:)))
-        params = 'grid.nodes.X must contain real, finite numeric data.';
-        errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', 'localNormalizeGrid1D', true, params);
-    end
+        if ~isnumeric(values) || ~isreal(values) || ~all(isfinite(values(:)))
+            params = 'grid.nodes.X must contain real, finite numeric data.';
+            errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', 'localNormalizeGrid1D', true, params);
+        end
 
-    reference = (0:grid.m)' * grid.dx;
-    scale = max(abs(reference(:)));
-    if isa(values, 'single')
-        tolerance = 16 * double(eps(single(scale)));
-    else
-        tolerance = 16 * eps(scale);
-    end
+        reference = (0:grid.m)' * grid.dx;
+        scale = max(abs(reference(:)));
+        if isa(values, 'single')
+            tolerance = 16 * double(eps(single(scale)));
+        else
+            tolerance = 16 * eps(scale);
+        end
 
-    difference = double(values) - reference;
-    if ~isfinite(tolerance) || any(abs(difference(:)) > tolerance)
-        params = 'grid.nodes.X does not match the uniform grid cell count and spacing.';
-        errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', 'localNormalizeGrid1D', true, params);
-    end
-end
-
-    if isfield(grid, 'bc') && isstruct(grid.bc)
-        bc = grid.bc;
-    else
-        bc = struct();
+        difference = double(values) - reference;
+        if ~isfinite(tolerance) || any(abs(difference(:)) > tolerance)
+            params = 'grid.nodes.X does not match the uniform grid cell count and spacing.';
+            errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', 'localNormalizeGrid1D', true, params);
+        end
     end
 
-    if isfield(grid, 'dc') && ~isfield(bc, 'dc')
-        bc.dc = grid.dc;
-    end
-    if isfield(grid, 'nc') && ~isfield(bc, 'nc')
-        bc.nc = grid.nc;
-    end
-
-    [bc.dc, bc.nc, bc.hasData] = localNormalizeBoundaryCoefficients(bc, 2, errorObj);
-    if bc.hasData
-        bc.isPeriodic = isempty(find(bc.dc .* bc.dc + bc.nc .* bc.nc, 1));
-    else
-        bc.isPeriodic = false;
-    end
-
-    grid.bc = bc;
-    if grid.bc.isPeriodic
-        grid.topology = 'periodic';
-    else
-        grid.topology = 'uniform';
-    end
+    grid.topology = 'uniform';
 
     grid = localGenerateCoordinates1D(grid);
 end
@@ -410,33 +402,7 @@ function grid = localNormalizeGrid2D(grid, errorObj)
         end
     end
 
-    if isfield(grid, 'bc') && isstruct(grid.bc)
-        bc = grid.bc;
-    else
-        bc = struct();
-    end
-
-    if isfield(grid, 'dc') && ~isfield(bc, 'dc')
-        bc.dc = grid.dc;
-    end
-    if isfield(grid, 'nc') && ~isfield(bc, 'nc')
-        bc.nc = grid.nc;
-    end
-
-    [bc.dc, bc.nc, bc.hasData] = localNormalizeBoundaryCoefficients(bc, 4, errorObj);
-    if bc.hasData
-        bc.isPeriodic = [isempty(find(bc.dc(1:2).^2 + bc.nc(1:2).^2, 1)); ...
-                         isempty(find(bc.dc(3:4).^2 + bc.nc(3:4).^2, 1))];
-    else
-        bc.isPeriodic = [false; false];
-    end
-
-    grid.bc = bc;
-    if any(grid.bc.isPeriodic)
-        grid.topology = 'periodic';
-    else
-        grid.topology = 'uniform';
-    end
+    grid.topology = 'uniform';
 
     grid = localGenerateCoordinates2D(grid);
 end
@@ -520,88 +486,81 @@ function grid = localNormalizeGrid3D(grid, errorObj)
         end
     end
 
-    if isfield(grid, 'bc') && isstruct(grid.bc)
-        bc = grid.bc;
-    else
-        bc = struct();
-    end
-
-    if isfield(grid, 'dc') && ~isfield(bc, 'dc')
-        bc.dc = grid.dc;
-    end
-    if isfield(grid, 'nc') && ~isfield(bc, 'nc')
-        bc.nc = grid.nc;
-    end
-
-    [bc.dc, bc.nc, bc.hasData] = localNormalizeBoundaryCoefficients(bc, 6, errorObj);
-    if bc.hasData
-        bc.isPeriodic = [isempty(find(bc.dc(1:2).^2 + bc.nc(1:2).^2, 1)); ...
-                         isempty(find(bc.dc(3:4).^2 + bc.nc(3:4).^2, 1)); ...
-                         isempty(find(bc.dc(5:6).^2 + bc.nc(5:6).^2, 1))];
-    else
-        bc.isPeriodic = [false; false; false];
-    end
-
-    grid.bc = bc;
-    if any(grid.bc.isPeriodic)
-        grid.topology = 'periodic';
-    else
-        grid.topology = 'uniform';
-    end
+    grid.topology = 'uniform';
 
     grid = localGenerateCoordinates3D(grid);
 end
 
-function [dc, nc, hasData] = localNormalizeBoundaryCoefficients(bc, expectedCount, errorObj)
-    hasDC = isfield(bc, 'dc');
-    hasNC = isfield(bc, 'nc');
-
-    if ~hasDC && ~hasNC
-        dc = [];
-        nc = [];
-        hasData = false;
-        return;
+function localRejectCoefficients(grid, errorObj)
+% The boundary coefficients a0 and b0 of a0 u + b0 du/dn = g used to be grid
+% fields, and grid.bc.isPeriodic was derived from them. They now belong to
+% the boundary condition object, so that an all-zero pair is a coefficient
+% like any other and periodicity has a single source: grid.bc.isPeriodic.
+% A caller still supplying them is told where they went, because silently
+% dropping them would change the periodicity of their grid.
+    names = {'dc', 'nc'};
+    for i = 1:numel(names)
+        name = names{i};
+        if isfield(grid, name) || isfield(grid.bc, name)
+            params = sprintf(['grid.%s and grid.bc.%s are no longer grid fields. ' ...
+                              'Pass the boundary coefficients to ' ...
+                              'makeBC(alpha, beta, grid) instead, and set ' ...
+                              'grid.bc.isPeriodic for periodic axes.'], name, name);
+            errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', 'validateGrid', true, params);
+        end
     end
-
-    if hasDC ~= hasNC
-        params = 'grid.bc.dc and grid.bc.nc must be provided together.';
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', 'localNormalizeBoundaryCoefficients', true, params);
-    end
-
-    if isempty(bc.dc) && isempty(bc.nc)
-        dc = [];
-        nc = [];
-        hasData = false;
-        return;
-    end
-
-    if isempty(bc.dc) || isempty(bc.nc)
-        params = 'grid.bc.dc and grid.bc.nc must both be empty or both be non-empty.';
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', 'localNormalizeBoundaryCoefficients', true, params);
-    end
-
-    dc = localNormalizeBoundaryVector(bc.dc, expectedCount, 'grid.bc.dc', errorObj);
-    nc = localNormalizeBoundaryVector(bc.nc, expectedCount, 'grid.bc.nc', errorObj);
-    hasData = true;
 end
 
-function values = localNormalizeBoundaryVector(values, expectedCount, fieldName, errorObj)
-    if ~isnumeric(values)
-        params = sprintf('%s must be numeric.', fieldName);
-        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'localNormalizeBoundaryVector', true, params);
+function grid = localNormalizeIsPeriodic(grid, dim, errorObj)
+% Normalize grid.bc.isPeriodic, one logical flag per axis in the order x, y,
+% z. The flags are an input, kept as supplied: an axis is periodic because
+% the caller said so, not because of the values of any coefficient. A grid
+% without them is nonperiodic on every axis.
+%
+% A top-level grid.isPeriodic is accepted as a shorthand and folded into
+% grid.bc.isPeriodic, which is the field the operators read.
+    hasFlat = isfield(grid, 'isPeriodic');
+    hasNested = isfield(grid.bc, 'isPeriodic');
+
+    % Two spellings of one value must agree; otherwise there is no way to
+    % tell which the caller meant.
+    if hasFlat && hasNested && ~isequal(grid.isPeriodic, grid.bc.isPeriodic)
+        params = 'grid.isPeriodic and grid.bc.isPeriodic are both set and differ.';
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', 'localNormalizeIsPeriodic', true, params);
     end
-    if ~isvector(values)
-        params = sprintf('%s must be a scalar or vector.', fieldName);
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', 'localNormalizeBoundaryVector', true, params);
+    if hasFlat && ~hasNested
+        grid.bc.isPeriodic = grid.isPeriodic;
+        hasNested = true;
+    end
+    % The shorthand is an alias, not a second field: dropping it leaves one
+    % place to read the flags and makes both spellings give the same grid.
+    if hasFlat
+        grid = rmfield(grid, 'isPeriodic');
     end
 
-    values = double(values(:));
-    if numel(values) == 1
-        values = repmat(values, expectedCount, 1);
-    elseif numel(values) ~= expectedCount
-        params = sprintf('%s must be a scalar or a %dx1 vector.', fieldName, expectedCount);
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', 'localNormalizeBoundaryVector', true, params);
+    if ~hasNested
+        grid.bc.isPeriodic = false(dim, 1);
+        return;
     end
+
+    values = grid.bc.isPeriodic;
+
+    % Numeric 0 and 1 are rejected even when there are dim of them, matching
+    % the check grad2D, div2D, and lap2D already make on the flags.
+    if ~islogical(values)
+        params = sprintf('grid.bc.isPeriodic must be logical; received class %s.', ...
+                         class(values));
+        errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'localNormalizeIsPeriodic', true, params);
+    end
+    if ~isvector(values) || numel(values) ~= dim
+        params = sprintf('grid.bc.isPeriodic must hold %d flags, one per axis; received size %s.', ...
+                         dim, mat2str(size(values)));
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'localNormalizeIsPeriodic', true, params);
+    end
+
+    % A column vector in 2D and 3D, a scalar in 1D, which is the shape grad,
+    % div, and lap read.
+    grid.bc.isPeriodic = values(:);
 end
 
 function grid = localGenerateCoordinates1D(grid)

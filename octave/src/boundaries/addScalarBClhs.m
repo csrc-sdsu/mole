@@ -7,7 +7,7 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
 % DESCRIPTION
 % The boundary conditions have the form
 %                              a0 u + b0 du/dn = g,
-% where bcObj.dc holds a0 and bcObj.nc holds b0. a0 is placed on the
+% where bcObj.alpha holds a0 and bcObj.beta holds b0. a0 is placed on the
 % diagonal of a boundary row. b0 multiplies the row of the nonperiodic
 % gradient at that boundary face. du/dn is the outward normal derivative,
 % so the first side of each axis (left, bottom, front) uses -b0.
@@ -56,7 +56,7 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
 % input
 %         k : Order of accuracy: 2, 4, 6, or 8
 %     bcObj : Boundary condition object from makeBC, with dim, valid, m,
-%             dx (and n, dy, o, dz as dim requires), dc, nc, and
+%             dx (and n, dy, o, dz as dim requires), alpha, beta, and
 %             isPeriodic
 %  errorObj : (optional) MOLE_errors object that records errors.
 %             A new MOLE_errors object is used when omitted.
@@ -76,9 +76,9 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
         errorObj = MOLE_errors();
     end
 
-    % Check whether the BC object is valid before reading its fields
+    % Check whether the BC object is usable before reading its fields
     if ~bcObj.valid
-        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'BClhs', true);
+        errorObj.log_error('MOLE_ERR_BC_NOT_APPLIED', 'BClhs', true);
     end
 
     % Cell count and step size of each axis, x first
@@ -120,24 +120,24 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
             continue;
         end
         sides = [2*a - 1, 2*a];
-        [first1D, last1D] = localAxisLhs(k, cells(a), steps(a), bcObj.dc(sides), ...
-                                         bcObj.nc(sides), bcObj.valid, errorObj);
+        [first1D, last1D] = localAxisLhs(k, cells(a), steps(a), bcObj.alpha(sides), ...
+                                         bcObj.beta(sides), bcObj.valid, errorObj);
         Abc{sides(1)} = localExpand(first1D, a, cells, bcObj.isPeriodic);
         Abc{sides(2)} = localExpand(last1D, a, cells, bcObj.isPeriodic);
     end
 end
 
-function [Al, Ar] = localAxisLhs(k, m, dx, dc, nc, valid, errorObj)
+function [Al, Ar] = localAxisLhs(k, m, dx, alpha, beta, valid, errorObj)
 % 1D matrices of the first (Al) and last (Ar) side of one axis with m cells
-% of size dx and coefficients dc and nc for those two sides. Each is m+2 by
-% m+2 and nonzero only in its boundary row: Al in the first row and Ar in
-% the last.
+% of size dx and coefficients alpha and beta for those two sides. Each is
+% m+2 by m+2 and nonzero only in its boundary row: Al in the first row and
+% Ar in the last.
 
     % Dirichlet coefficient
     Al = sparse(m+2, m+2);
     Ar = sparse(m+2, m+2);
-    if dc(1) ~= 0; Al(1,1) = dc(1); end
-    if dc(2) ~= 0; Ar(end,end) = dc(2); end
+    if alpha(1) ~= 0; Al(1,1) = alpha(1); end
+    if alpha(2) ~= 0; Ar(end,end) = alpha(2); end
 
     % Neumann coefficient
     % Bl and Br are m+2 by m+1, so they need the m+1 by m+2 nonperiodic
@@ -149,8 +149,8 @@ function [Al, Ar] = localAxisLhs(k, m, dx, dc, nc, valid, errorObj)
     Bl = sparse(m+2, m+1);
     Br = sparse(m+2, m+1);
     G = gradNonPeriodic(k, struct('valid', valid, 'm', m, 'dx', dx), errorObj);
-    if nc(1) ~= 0; Bl(1,1) = -nc(1); end
-    if nc(2) ~= 0; Br(end,end) = nc(2); end
+    if beta(1) ~= 0; Bl(1,1) = -beta(1); end
+    if beta(2) ~= 0; Br(end,end) = beta(2); end
 
     % Robin coefficients
     Al = Al + Bl*G;

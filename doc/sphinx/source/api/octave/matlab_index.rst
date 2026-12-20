@@ -69,7 +69,8 @@ Interpolation Functions
 Boundary Conditions
 ----------------------------
 
-* :mat:func:`makeBC` - Build a boundary condition object from a 1D, 2D, or 3D grid
+* :mat:func:`makeBC` - Build the boundary coefficients of a 1D, 2D, or 3D grid
+* :mat:func:`makeBCValues` - Build the boundary values of a 1D, 2D, or 3D grid
 * :mat:func:`addScalarBC` - Apply boundary conditions to a 1D, 2D, or 3D system
 * :mat:func:`addScalarBClhs` - Create left-hand side matrices for 1D, 2D, or 3D boundary conditions
 * :mat:func:`addScalarBCrhs` - Create right-hand side vector for 1D, 2D, or 3D boundary conditions

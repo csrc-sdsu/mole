@@ -1,4 +1,4 @@
-function b = addScalarBCrhs(b, bcObj, v, rows, errorObj)
+function b = addScalarBCrhs(b, bcObj, valuesObj, rows, errorObj)
 % PURPOSE
 % This function places the nonperiodic boundary condition values of each
 % side of a 1D, 2D, or 3D grid into the right-hand side vector b.
@@ -6,11 +6,12 @@ function b = addScalarBCrhs(b, bcObj, v, rows, errorObj)
 % DESCRIPTION
 % The boundary conditions have the form
 %                              a0 u + b0 du/dn = g,
-% where v holds g. v and rows are both ordered [left; right] in 1D,
-% [left; right; bottom; top] in 2D, and [left; right; bottom; top; front;
-% back] in 3D, and b(rows{s}) is set to v{s} for each side s. Side s lies
-% on axis ceil(s/2). The periodic flags are read from bcObj.isPeriodic, and
-% the indices and values of a periodic axis are not used.
+% where valuesObj.v holds g. The values and rows are both ordered
+% [left; right] in 1D, [left; right; bottom; top] in 2D, and [left; right;
+% bottom; top; front; back] in 3D, and b(rows{s}) is set to v{s} for each
+% side s. Side s lies on axis ceil(s/2). The periodic flags are read from
+% bcObj.isPeriodic, and the indices and values of a periodic axis are not
+% used.
 %
 % rows{s} holds the rows in which the matrix of side s from addScalarBClhs
 % is nonzero, in increasing order, which is the order of the values in
@@ -25,7 +26,9 @@ function b = addScalarBCrhs(b, bcObj, v, rows, errorObj)
 %             or row vector. Its shape is kept.
 %     bcObj : Boundary condition object from makeBC, with dim, valid, and
 %             isPeriodic
-%         v : g ((2*dim)x1 cell array of vectors, in the side order above)
+% valuesObj : Boundary value object from makeBCValues, with valid and v,
+%             where v is g ((2*dim)x1 cell array of vectors, in the side
+%             order above)
 %      rows : indices of the entries of b on each side ((2*dim)x1 cell
 %             array, in the side order above). rows{s} has one index per
 %             value in v{s}.
@@ -33,8 +36,8 @@ function b = addScalarBCrhs(b, bcObj, v, rows, errorObj)
 %             A new MOLE_errors object is used when omitted.
 %
 % SYNTAX
-% b = addScalarBCrhs(b, bcObj, v, rows)
-% b = addScalarBCrhs(b, bcObj, v, rows, errorObj)
+% b = addScalarBCrhs(b, bcObj, valuesObj, rows)
+% b = addScalarBCrhs(b, bcObj, valuesObj, rows, errorObj)
 %
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
@@ -47,17 +50,20 @@ function b = addScalarBCrhs(b, bcObj, v, rows, errorObj)
         errorObj = MOLE_errors();
     end
 
-    % Check whether the BC object is valid before reading its fields
-    if ~bcObj.valid
-        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'BCrhs', true);
+    % Check whether the BC objects are usable before reading their fields
+    if ~bcObj.valid || ~valuesObj.valid
+        errorObj.log_error('MOLE_ERR_BC_NOT_APPLIED', 'BCrhs', true);
     end
 
     numSides = 2*bcObj.dim;
+    v = valuesObj.v;
 
-    % v and rows hold one vector per side, so both must be cell arrays.
+    % The values and rows hold one vector per side, so both must be cell
+    % arrays. The values are named for their field, since v is no longer an
+    % argument of this function.
     if ~iscell(v) || ~isequal(size(v), [numSides 1])
-        params = sprintf('v needs to be a %dx1 cell array', numSides);
-        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BCrhs', true, params);
+        params = sprintf('valuesObj.v needs to be a %dx1 cell array', numSides);
+        errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'BCrhs', true, params);
     end
     if ~iscell(rows) || ~isequal(size(rows), [numSides 1])
         params = sprintf('rows needs to be a %dx1 cell array', numSides);

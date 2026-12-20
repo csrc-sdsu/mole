@@ -175,10 +175,6 @@
     "Code": 310,
     "Message": "Laplacian requires at least 2*k + 1 cells along each axis."
   },
-  "MOLE_ERR_BC_INCOMPLETE_SIDE": {
-    "Code": 400,
-    "Message": "A nonperiodic side needs a nonzero Dirichlet or Neumann coefficient."
-  },
   "MOLE_ERR_UTILS_INVALID_MESH_SIZE": {
     "Code": 500,
     "Message": "Each meshgrid input vector must contain at least one element."
@@ -210,5 +206,25 @@
   "MOLE_ERR_UTILS_TOO_FEW_POINTS": {
     "Code": 507,
     "Message": "Input vectors x and y must have at least two elements."
+  },
+  "MOLE_ERR_BC_GRID_HAS_ERRORS": {
+    "Code": 600,
+    "Message": "The grid has not been validated or has errors; boundary conditions cannot be built on it."
+  },
+  "MOLE_ERR_BC_UNSUPPORTED_TOPOLOGY": {
+    "Code": 601,
+    "Message": "The function addScalarBC works only with uniform grids."
+  },
+  "MOLE_ERR_BC_WRONG_SIDE_COUNT": {
+    "Code": 602,
+    "Message": "Wrong number of sides: alpha, beta and v need one entry per side (2 in 1D, 4 in 2D, 6 in 3D)."
+  },
+  "MOLE_ERR_BC_INCOMPLETE_SIDE": {
+    "Code": 603,
+    "Message": "Incomplete boundary condition on a nonperiodic side: alpha and beta must be finite and not both zero."
+  },
+  "MOLE_ERR_BC_NOT_APPLIED": {
+    "Code": 604,
+    "Message": "addScalarBC: the boundary condition objects have errors; A and b were not modified."
   }
 }

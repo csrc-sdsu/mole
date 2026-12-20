@@ -102,14 +102,12 @@ function testLoggerForms()
 end
 
 function testValidatedGrids()
-    % validateGrid marks an axis periodic when its dc and nc are all zero;
-    % div2D must match the grid_fixture2D operator with the same flags.
+    % validateGrid keeps the periodic flags it is given; div2D must match
+    % the grid_fixture2D operator with the same flags.
     for px = [false, true]
         for py = [false, true]
-            % Dirichlet ends (dc = 1) on nonperiodic axes, none on periodic ones.
-            dc = double([~px; ~px; ~py; ~py]);
             params = struct('m', 9, 'n', 11, 'dx', .125, 'dy', .23, ...
-                            'bc', struct('dc', dc, 'nc', zeros(4, 1)));
+                            'bc', struct('isPeriodic', [px; py]));
             grid = validateGrid(params);
             context = sprintf('periodic=[%d %d]', px, py);
             assert(grid.valid && isequal(grid.bc.isPeriodic, [px; py]), ...

@@ -135,9 +135,9 @@ function testInvalidGrid()
 end
 
 function testValidatedPeriodicGrid()
-    % All-zero dc and nc coefficients make validateGrid mark the grid
-    % periodic, so grad must return gradPeriodic.
-    bc = struct('dc', zeros(2, 1), 'nc', zeros(2, 1));
+    % A grid whose x-axis is marked periodic is kept periodic by
+    % validateGrid, so grad must return gradPeriodic.
+    bc = struct('isPeriodic', true);
     params = struct('topology', 'uniform', 'm', 17, 'dx', .125, 'bc', bc);
     grid = validateGrid(params);
     output = evalc('G = grad(4, grid);');

@@ -1,8 +1,8 @@
-%% Construct a Two-Dimensional Grid with Periodic Boundaries
+%% Construct a Two-Dimensional Grid with a Periodic Axis
 %
-% Build a uniform grid with periodic boundaries in x and Dirichlet
-% boundaries in y. Boundary coefficients are ordered as the two x ends
-% followed by the two y ends. A pair with dc = nc = 0 is periodic.
+% Build a uniform grid whose x axis is periodic and whose y axis has
+% boundaries. The periodic flags are an input of the grid, one per axis
+% and ordered x then y, and validation keeps them as supplied.
 
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
@@ -23,38 +23,32 @@ exampleErrors = MOLE_errors();
 
 %% Problem Parameters
 % dim = 2, m = n = 3 cells, and dx = dy = 1 give the domain [0, 3]^2.
-% dc and nc are the coefficients of dc*u + nc*du/dn on each boundary.
-% Both x coefficients are zero; each y boundary uses dc = 1, nc = 0.
-% These coefficients describe boundary types; no boundary values are set.
-
-%% Boundary Coefficients
-bc = struct();
-bc.dc = [0; 0; 1; 1];
-bc.nc = [0; 0; 0; 0];
+% isPeriodic holds one flag per axis, ordered x then y: the x direction
+% wraps around and the y direction has boundaries. The boundary
+% coefficients are not grid fields; they go to makeBC(alpha, beta, grid).
 
 %% Grid Setup
-grid = makeGrid('dim', 2, 'm', 3, 'n', 3, ...
-                'dx', 1, 'dy', 1, 'topology', 'uniform', 'bc', bc);
+% A top-level isPeriodic is a shorthand for bc.isPeriodic, the field the
+% operators read, so this call is the same as passing
+% 'bc', struct('isPeriodic', [true; false]).
+grid = makeGrid('dim', 2, 'm', 3, 'n', 3, 'dx', 1, 'dy', 1, ...
+                'topology', 'uniform', 'isPeriodic', [true; false]);
 
 %% Validation
 if ~(isequal(grid.dim, 2))
     details = sprintf('Expected dimension %s; received %s.', mat2str(2), mat2str(grid.dim));
     exampleErrors.log_error('MOLE_ERR_INVALID_GRID_DIM', 'makeGrid2D_basic', true, details);
 end
-if ~(isequal(grid.topology, 'periodic'))
-    details = 'Expected topology ''periodic''.';
+if ~(isequal(grid.topology, 'uniform'))
+    details = 'Expected topology ''uniform''; periodicity is not a topology.';
     exampleErrors.log_error('MOLE_ERR_INVALID_GRID_TOPOLOGY', 'makeGrid2D_basic', true, details);
 end
 if ~(isequal(grid.bc.isPeriodic, [true; false]))
     details = 'Periodic boundary flags do not match the expected flags for this example.';
     exampleErrors.log_error('MOLE_ERR_GRID_CONSTRUCTION_FAILED', 'makeGrid2D_basic', true, details);
 end
-if ~(isequal(grid.bc.dc, bc.dc))
-    details = 'Normalized boundary coefficients differ from the supplied coefficients.';
-    exampleErrors.log_error('MOLE_ERR_GRID_CONSTRUCTION_FAILED', 'makeGrid2D_basic', true, details);
-end
-if ~(isequal(grid.bc.nc, bc.nc))
-    details = 'Normalized boundary coefficients differ from the supplied coefficients.';
+if isfield(grid, 'isPeriodic')
+    details = 'The isPeriodic shorthand must be folded into grid.bc.isPeriodic.';
     exampleErrors.log_error('MOLE_ERR_GRID_CONSTRUCTION_FAILED', 'makeGrid2D_basic', true, details);
 end
 [expectedX, expectedY] = ndgrid(0:3, 0:3);

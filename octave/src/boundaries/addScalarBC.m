@@ -1,4 +1,4 @@
-function [A, b] = addScalarBC(A, b, k, bcObj, v, errorObj)
+function [A, b] = addScalarBC(A, b, k, bcObj, valuesObj, errorObj)
 % PURPOSE
 % This function assumes that the unknown u, which represents the discrete
 % solution of the continuous second-order 1D, 2D, or 3D PDE
@@ -24,20 +24,23 @@ function [A, b] = addScalarBC(A, b, k, bcObj, v, errorObj)
 % For Dirichlet set: a0 not equal to zero and b0 = 0.
 % For Neumann set  : a0 = 0 and b0 not equal to zero.
 % For Robin set    : both a0 and b0 not equal to zero.
-% For Periodic set : both a0 = 0 and b0 = 0.
+%
+% A periodic axis takes no condition on either of its two sides, so nothing
+% is read there and nothing needs to be passed.
 %
 % For periodic bc, it is assumed that not only u but also du/dn are the
 % same at both ends of the domain since a second-order PDE is assumed.
-% validateGrid sets the periodic flag of an axis to true when the
-% coefficients of both of its sides are all zero, and makeBC copies the
-% flags into bcObj.isPeriodic. Periodic boundary conditions can be applied
-% along some axes and nonperiodic to others.
+% An axis is periodic when grid.bc.isPeriodic says so, which makeBC and
+% makeBCValues copy into bcObj.isPeriodic and valuesObj.isPeriodic, and
+% never because of the values of its coefficients: zero is a valid
+% coefficient. Periodic boundary conditions can be applied along some axes
+% and nonperiodic to others.
 %
-% bcObj.dc and bcObj.nc give a0 and b0 on each side, and v gives g. They
-% are ordered [left; right] in 1D, [left; right; bottom; top] in 2D, and
-% [left; right; bottom; top; front; back] in 3D. Left and right are the
-% ends of the x-axis, bottom and top of the y-axis, and front and back of
-% the z-axis, so side s lies on axis ceil(s/2).
+% bcObj.alpha and bcObj.beta give a0 and b0 on each side, and valuesObj.v
+% gives g. They are ordered [left; right] in 1D, [left; right; bottom; top]
+% in 2D, and [left; right; bottom; top; front; back] in 3D. Left and right
+% are the ends of the x-axis, bottom and top of the y-axis, and front and
+% back of the z-axis, so side s lies on axis ceil(s/2).
 %
 % u is stored as U(:), where U has size [m + 2*~px, n + 2*~py, o + 2*~pz],
 % one entry per axis of the grid, with x along the first array dimension,
@@ -47,19 +50,9 @@ function [A, b] = addScalarBC(A, b, k, bcObj, v, errorObj)
 % cell centers; a nonperiodic axis also has its two boundary values.
 %
 % Points shared by two or three sides (corners and edges) belong to one
-% side only, the side on the later axis, so that no row is set twice. With
-% nx = m + 2*~px and ny = n + 2*~py, the number of x and y points, the
-% components of v for a nonperiodic axis are column vectors:
-% 1D: v{1}, v{2} (left, right): 1 x 1.
-% 2D: v{1}, v{2} (left, right): n x 1, one value per y cell center.
-%     v{3}, v{4} (bottom, top): nx x 1, one value per x point.
-% 3D: v{1}, v{2} (left, right): (n*o) x 1, one value per y and z cell
-%                               center.
-%     v{3}, v{4} (bottom, top): (nx*o) x 1, one value per x point and z
-%                               cell center.
-%     v{5}, v{6} (front, back): (nx*ny) x 1, one value per x and y point.
-% The values are ordered with x changing fastest, then y, then z. The
-% components of a periodic axis are not used.
+% side only, the side on the later axis, so that no row is set twice. The
+% number of values each side needs follows from that, and makeBCValues
+% checks it when valuesObj is built.
 %
 % The code assumes the following assertions:
 % assert(k >= 2, 'k >= 2');
@@ -84,17 +77,20 @@ function [A, b] = addScalarBC(A, b, k, bcObj, v, errorObj)
 %         b : Right hand side without boundary conditions added, a column
 %             or row vector. Its shape is kept.
 %         k : Order of accuracy: 2, 4, 6, or 8
-%     bcObj : Boundary condition object from makeBC, with dim, valid, m,
-%             dx (and n, dy, o, dz as dim requires), dc, nc, and
-%             isPeriodic
-%         v : g ((2*dim)x1 cell array of column vectors, in the side order
-%             above)
+%     bcObj : Boundary condition object from makeBC, with dim, valid,
+%             topology, m, dx (and n, dy, o, dz as dim requires), alpha,
+%             beta, and isPeriodic
+% valuesObj : Boundary value object from makeBCValues, with dim, valid,
+%             isPeriodic, and v. It must be built from the same grid as
+%             bcObj: only the dimension of the two is compared, and in 1D
+%             every side takes one value whatever the cell count is, so a
+%             pair from two different grids is not detected.
 %  errorObj : (optional) MOLE_errors object that records errors.
 %             A new MOLE_errors object is used when omitted.
 %
 % SYNTAX
-% [A, b] = addScalarBC(A, b, k, bcObj, v)
-% [A, b] = addScalarBC(A, b, k, bcObj, v, errorObj)
+% [A, b] = addScalarBC(A, b, k, bcObj, valuesObj)
+% [A, b] = addScalarBC(A, b, k, bcObj, valuesObj, errorObj)
 %
 % ----------------------------------------------------------------------------
 % SPDX-License-Identifier: GPL-3.0-or-later
@@ -107,20 +103,34 @@ function [A, b] = addScalarBC(A, b, k, bcObj, v, errorObj)
     if nargin < 6
         errorObj = MOLE_errors();
     end
-    % Check whether the BC object is valid before reading its fields
-    if ~bcObj.valid
-        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'BC', true);
+    % Check whether the BC objects are usable before reading their fields
+    if ~bcObj.valid || ~valuesObj.valid
+        errorObj.log_error('MOLE_ERR_BC_NOT_APPLIED', 'BC', true);
+    end
+
+    % The boundary rows are built from a nonperiodic gradient of a uniform
+    % axis, so a curvilinear grid is not supported.
+    if ~ischar(bcObj.topology) || ~strcmpi(bcObj.topology, 'uniform')
+        if ischar(bcObj.topology)
+            params = ['topology = ' bcObj.topology];
+        else
+            params = sprintf('topology has class %s', class(bcObj.topology));
+        end
+        errorObj.log_error('MOLE_ERR_BC_UNSUPPORTED_TOPOLOGY', 'BC', true, params);
     end
 
     dim = bcObj.dim;
     numSides = 2*dim;
 
-    % verify bc data and square linear system. v holds one vector of values
-    % per side, so it must be a cell array.
-    if ~iscell(v) || ~isequal(size(v), [numSides 1])
-        params = sprintf('v needs to be a %dx1 cell array', numSides);
-        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC', true, params);
+    % The coefficients and the values must describe the same grid: one
+    % entry per side of the same dimension.
+    if ~isequal(valuesObj.dim, dim)
+        params = sprintf('bcObj has %d sides, valuesObj has %d', ...
+                         numSides, 2*valuesObj.dim);
+        errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'BC', true, params);
     end
+
+    % verify the square linear system
     if size(A,1) ~= size(A,2)
         params = 'A needs to be a square matrix';
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC', true, params);
@@ -132,28 +142,14 @@ function [A, b] = addScalarBC(A, b, k, bcObj, v, errorObj)
 
     % Cell count of each axis, x first, and its number of points: the cell
     % centers, plus the two boundary points when the axis is nonperiodic.
+    % The number of values on each side follows from these too, but that is
+    % makeBCValues's check: it reads the same counts and flags from the grid.
     axisNames = 'mno';
     cells = zeros(1, dim);
     for a = 1:dim
         cells(a) = bcObj.(axisNames(a));
     end
     numPoints = cells + 2*~bcObj.isPeriodic(:)';
-
-    % verify bc data sizes for nonperiodic boundary condition. A side on
-    % axis a has one value per point of the other axes: every point of an
-    % earlier axis, and only the cell centers of a later axis, whose
-    % boundary points belong to its own sides. isequal also rejects an
-    % array with more than two dimensions.
-    for s = 1:numSides
-        a = ceil(s/2);
-        if ~bcObj.isPeriodic(a)
-            count = prod(numPoints(1:a-1))*prod(cells(a+1:end));
-            if ~isequal(size(v{s}), [count 1])
-                params = sprintf('v{%d} needs to be a %dx1 vector', s, count);
-                errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC', true, params);
-            end
-        end
-    end
 
     % A must have one row per point of U, the size of the matrices that
     % addScalarBClhs returns. When every axis is periodic A is returned
@@ -167,7 +163,7 @@ function [A, b] = addScalarBC(A, b, k, bcObj, v, errorObj)
         end
     end
 
-    % get modifications of A for each side, in the order of v
+    % get modifications of A for each side, in the side order
     Abc = addScalarBClhs(k, bcObj, errorObj);
 
     % Placeholder indices for a periodic axis, which addScalarBCrhs does
@@ -196,9 +192,9 @@ function [A, b] = addScalarBC(A, b, k, bcObj, v, errorObj)
     end
 
     % update b with boundary information; the indices are passed in the
-    % same side order as v
+    % same side order as the values
     if ~all(bcObj.isPeriodic)
-        b = addScalarBCrhs(b, bcObj, v, rows, errorObj);
+        b = addScalarBCrhs(b, bcObj, valuesObj, rows, errorObj);
     end
 end
 

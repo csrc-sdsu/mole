@@ -5,11 +5,8 @@ function D = div(k, grid, errorObj)
 % flux per unit length at the cell centers.
 %
 % DESCRIPTION
-% Returns a periodic or a nonperiodic divergence operator, depending on the
-% boundary conditions of the grid. The boundary conditions have the form
-%                              a0 U + b0 dU/dn = g,
-% and validateGrid sets grid.bc.isPeriodic to true when the boundary
-% coefficients grid.bc.dc and grid.bc.nc are all zero.
+% Returns a periodic or a nonperiodic divergence operator, depending on
+% grid.bc.isPeriodic, which the caller sets on the grid.
 %   Periodic:    divPeriodic returns a grid.m by grid.m operator.
 %   Nonperiodic: divNonPeriodic returns a grid.m+2 by grid.m+1 operator.
 %                Its first and last rows, for the two boundary points, are

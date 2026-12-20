@@ -1,8 +1,8 @@
 %% One-Dimensional Grid with Periodic Boundaries
 %
-% Build a grid on 0 <= x <= 1. Zero Dirichlet and Neumann coefficients
-% at both ends mark the x direction as periodic. Validation derives
-% the topology, periodic flag, and coordinate arrays from these inputs.
+% Build a grid on 0 <= x <= 1 whose x direction is periodic. Periodicity
+% is an input of the grid, given as grid.bc.isPeriodic, one flag per axis,
+% and validation keeps it as supplied and derives the coordinate arrays.
 
 % The sampled function u(x) = sin(2*pi*x) has period 1.
 %
@@ -27,7 +27,7 @@ exampleErrors = MOLE_errors();
 params = struct();
 params.m = 20;              % Number of cells in x.
 params.dx = 1 / params.m;    % Cell width on the unit interval.
-params.bc = struct('dc', [0; 0], 'nc', [0; 0]);
+params.bc = struct('isPeriodic', true);   % The x direction wraps around.
 
 %% Grid Setup
 grid = validateGrid(params);
@@ -41,8 +41,8 @@ if ~(isequal(grid.dim, 1))
     details = sprintf('Expected dimension %s; received %s.', mat2str(1), mat2str(grid.dim));
     exampleErrors.log_error('MOLE_ERR_INVALID_GRID_DIM', 'grid1D_periodic', true, details);
 end
-if ~(isequal(grid.topology, 'periodic'))
-    details = 'Expected topology ''periodic''.';
+if ~(isequal(grid.topology, 'uniform'))
+    details = 'Expected topology ''uniform''; periodicity is not a topology.';
     exampleErrors.log_error('MOLE_ERR_INVALID_GRID_TOPOLOGY', 'grid1D_periodic', true, details);
 end
 if ~(isequal(grid.bc.isPeriodic, true))

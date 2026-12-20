@@ -99,9 +99,9 @@ function testValidatedNonperiodicGrid()
 end
 
 function testValidatedPeriodicGrid()
-    % Zero Dirichlet and Neumann coefficients make validateGrid mark the
-    % grid periodic so lap must return lapPeriodic
-    bc = struct('dc', zeros(2, 1), 'nc', zeros(2, 1));
+    % A grid whose x-axis is marked periodic is kept periodic by
+    % validateGrid, so lap must return lapPeriodic.
+    bc = struct('isPeriodic', true);
     params = struct('topology', 'uniform', 'm', 17, 'dx', .125, 'bc', bc);
     grid = validateGrid(params);
     output = evalc('L = lap(4, grid);');

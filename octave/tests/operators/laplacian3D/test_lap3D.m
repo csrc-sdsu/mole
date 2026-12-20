@@ -111,14 +111,12 @@ function testPeriodicFlagOrientation()
 end
 
 function testValidatedGrids()
-    % validateGrid marks an axis periodic when its dc and nc are all zero;
-    % lap3D must match the grid_fixture3D operator for both topologies.
+    % validateGrid keeps the periodic flags it is given; lap3D must match
+    % the grid_fixture3D operator for both topologies.
     for flags = {false(3, 1), [true; false; true]}
         f = flags{1};
-        % Dirichlet ends (dc = 1) on nonperiodic axes, none on periodic ones.
-        dc = double(~[f(1); f(1); f(2); f(2); f(3); f(3)]);
         params = struct('m', 9, 'n', 11, 'o', 12, 'dx', .125, 'dy', .23, ...
-                        'dz', .375, 'bc', struct('dc', dc, 'nc', zeros(6, 1)));
+                        'dz', .375, 'bc', struct('isPeriodic', f));
         grid = validateGrid(params);
         context = sprintf('periodic=%s', mat2str(f.'));
         assert(grid.valid && isequal(grid.bc.isPeriodic, f), ...

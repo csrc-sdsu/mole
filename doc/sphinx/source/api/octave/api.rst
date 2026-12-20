@@ -86,6 +86,7 @@ General Boundary Conditions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. mat:autofunction:: makeBC
+.. mat:autofunction:: makeBCValues
 .. mat:autofunction:: addScalarBC
 .. mat:autofunction:: addScalarBClhs
 .. mat:autofunction:: addScalarBCrhs

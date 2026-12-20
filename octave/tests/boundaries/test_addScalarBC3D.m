@@ -1,8 +1,8 @@
 function [passed, total, testFunctions] = test_addScalarBC3D(runTests)
 % PURPOSE
-% Test that makeBC, addScalarBC, addScalarBClhs, and addScalarBCrhs add
-% boundary conditions on a 3D grid to a linear system and report input
-% errors.
+% Test that makeBC, makeBCValues, addScalarBC, addScalarBClhs, and
+% addScalarBCrhs add boundary conditions on a 3D grid to a linear system
+% and report input errors.
 %
 % SYNTAX
 % test_addScalarBC3D()
@@ -10,12 +10,13 @@ function [passed, total, testFunctions] = test_addScalarBC3D(runTests)
 % [~, total, testFunctions] = test_addScalarBC3D(false)
 %
 % DESCRIPTION
-% makeBC and addScalarBC: check that a grid with all three axes periodic
-% leaves A and b unchanged, that a nonperiodic grid replaces the rows of A
+% makeBC, makeBCValues and addScalarBC: check that a grid with all three
+% axes periodic leaves A and b unchanged whatever its coefficients are,
+% that a nonperiodic grid replaces the rows of A
 % and entries of b at the boundary points, that a row vector b keeps its
 % shape, that boundary-value problems with nonperiodic and partly periodic
 % axes converge, and the input errors they report or pass on, including a
-% face with dc = 0 and nc = 0.
+% face with alpha = 0 and beta = 0.
 % addScalarBClhs: checks which rows each face matrix fills, edges and
 % corners included, the scalar 0 returned for a periodic axis, and its
 % input errors, including k and the cell count of each axis.
@@ -36,6 +37,7 @@ function [passed, total, testFunctions] = test_addScalarBC3D(runTests)
     end
     testFunctions = { ...
         @testPeriodicSystemUnchanged, ...
+        @testPeriodicIgnoresCoefficients, ...
         @testRobinSystem, ...
         @testRowVectorB, ...
         @testPoissonConvergence, ...
@@ -72,20 +74,45 @@ end
 % Cases for makeBC and addScalarBC
 
 function testPeriodicSystemUnchanged()
-    % With every coefficient zero all three axes are periodic, so A and b
-    % are returned unchanged and the boundary values in v are not read. The
+    % With all three axes periodic there is no boundary, so A and b are
+    % returned unchanged and the boundary values in v are not read. The
     % system holds only the m*n*o cell centers. The sizes are those of
     % robin_case.
     robinGrid = robin_case();
     m = robinGrid.m;
     n = robinGrid.n;
     o = robinGrid.o;
-    grid = bc_grid3D(m, n, o, zeros(6, 1), zeros(6, 1));
+    grid = bc_grid3D(m, n, o, true(3, 1));
     [A, b] = sample_system(m*n*o);
-    output = evalc('[A1, b1] = addScalarBC(A, b, 4, makeBC(grid), cell(6, 1));');
+    bcObj = makeBC(zeros(6, 1), zeros(6, 1), grid);
+    valuesObj = makeBCValues(cell(6, 1), grid);
+    output = evalc('[A1, b1] = addScalarBC(A, b, 4, bcObj, valuesObj);');
     assert(isequal(A1, A), 'A must be unchanged when all axes are periodic.');
     assert(isequal(b1, b), 'b must be unchanged when all axes are periodic.');
     assert(isempty(output), ['Unexpected boundary output: ' output]);
+end
+
+function testPeriodicIgnoresCoefficients()
+    % Periodicity comes from the grid, never from the coefficients, so a
+    % grid with every axis periodic is left alone even with the nonzero
+    % coefficients of robin_case, which do change the system on the
+    % nonperiodic grid of that case.
+    [robinGrid, robinA, robinB, robinV, alpha, beta] = robin_case();
+    m = robinGrid.m;
+    n = robinGrid.n;
+    o = robinGrid.o;
+    grid = bc_grid3D(m, n, o, true(3, 1));
+    [A, b] = sample_system(m*n*o);
+    bcObj = makeBC(alpha, beta, grid);
+    valuesObj = makeBCValues(cell(6, 1), grid);
+    [A1, b1] = addScalarBC(A, b, 4, bcObj, valuesObj);
+    assert(isequal(A1, A), 'A must be unchanged when all axes are periodic.');
+    assert(isequal(b1, b), 'b must be unchanged when all axes are periodic.');
+
+    [A2, b2] = addScalarBC(robinA, robinB, 4, makeBC(alpha, beta, robinGrid), ...
+                           makeBCValues(robinV, robinGrid));
+    assert(~isequal(A2, robinA) && ~isequal(b2, robinB), ...
+           'The same coefficients must change the system on a nonperiodic grid.');
 end
 
 function testRobinSystem()
@@ -98,18 +125,19 @@ function testRobinSystem()
     % their entries of b become v, in the documented order: y then z on the
     % left and right, x then z on the bottom and top, and x then y on the
     % front and back. Every other row and entry is kept.
-    [grid, A, b, v] = robin_case();
+    [grid, A, b, v, alpha, beta] = robin_case();
     m = grid.m;
     n = grid.n;
     o = grid.o;
     mx = m + 2;
     ny = n + 2;
     nz = o + 2;
-    [A1, b1] = addScalarBC(A, b, 4, makeBC(grid), v);
+    [A1, b1] = addScalarBC(A, b, 4, makeBC(alpha, beta, grid), ...
+                           makeBCValues(v, grid));
 
-    [leftRow, rightRow] = boundary_rows(4, m, grid.dx, grid.bc.dc(1:2), grid.bc.nc(1:2));
-    [bottomRow, topRow] = boundary_rows(4, n, grid.dy, grid.bc.dc(3:4), grid.bc.nc(3:4));
-    [frontRow, backRow] = boundary_rows(4, o, grid.dz, grid.bc.dc(5:6), grid.bc.nc(5:6));
+    [leftRow, rightRow] = boundary_rows(4, m, grid.dx, alpha(1:2), beta(1:2));
+    [bottomRow, topRow] = boundary_rows(4, n, grid.dy, alpha(3:4), beta(3:4));
+    [frontRow, backRow] = boundary_rows(4, o, grid.dz, alpha(5:6), beta(5:6));
     % Point (i, j, l) of U is entry i + (j-1)*mx + (l-1)*mx*ny of U(:).
     point = @(i, j, l) i + (j - 1)*mx + (l - 1)*mx*ny;
     % Unit row vectors that pick one point along x, y, or z. For example,
@@ -152,9 +180,11 @@ end
 function testRowVectorB()
     % b may be a row vector, as in 1D. It stays a row vector and
     % gets the same entries as the column vector b.
-    [grid, A, b, v] = robin_case();
-    [~, columnB] = addScalarBC(A, b, 4, makeBC(grid), v);
-    [~, rowB] = addScalarBC(A, b', 4, makeBC(grid), v);
+    [grid, A, b, v, alpha, beta] = robin_case();
+    bcObj = makeBC(alpha, beta, grid);
+    valuesObj = makeBCValues(v, grid);
+    [~, columnB] = addScalarBC(A, b, 4, bcObj, valuesObj);
+    [~, rowB] = addScalarBC(A, b', 4, bcObj, valuesObj);
     assert(isequal(size(rowB), size(b')), 'A row vector b must stay a row vector.');
     assert(isequal(rowB', columnB), 'A row vector b must get the same entries as a column vector.');
 end
@@ -182,13 +212,16 @@ function testPoissonConvergence()
 end
 
 function testLoggerForms()
-    % With or without an error object, a valid call of makeBC and
-    % addScalarBC returns the same system, records no errors, and prints
+    % With or without an error object, a valid call of makeBC, makeBCValues
+    % and addScalarBC returns the same system, records no errors, and prints
     % nothing.
-    [grid, A, b, v] = robin_case();
+    [grid, A, b, v, alpha, beta] = robin_case();
     errors = MOLE_errors();
-    defaultOutput = evalc('[referenceA, referenceB] = addScalarBC(A, b, 4, makeBC(grid), v);');
-    explicitOutput = evalc('[A1, b1] = addScalarBC(A, b, 4, makeBC(grid, errors), v, errors);');
+    defaultOutput = evalc(['[referenceA, referenceB] = addScalarBC(A, b, 4, ' ...
+                           'makeBC(alpha, beta, grid), makeBCValues(v, grid));']);
+    explicitOutput = evalc(['[A1, b1] = addScalarBC(A, b, 4, ' ...
+                            'makeBC(alpha, beta, grid, errors), ' ...
+                            'makeBCValues(v, grid, errors), errors);']);
     assert(isequal(A1, referenceA), 'The optional logger must not change A.');
     assert(isequal(b1, referenceB), 'The optional logger must not change b.');
     assert(isequal(errors.getNumErrors(), 0), 'A valid call must not record errors.');
@@ -198,50 +231,52 @@ function testLoggerForms()
 end
 
 function testInvalidGrid()
-    % Reject a grid with valid = false in makeBC, and a bcObj with
-    % valid = false in addScalarBC, before reading their other fields.
-    % Their coefficients are also unusable here, so a later check would
-    % raise a different error.
-    [grid, A, b, v] = robin_case();
-    bcObj = makeBC(grid);
+    % Reject a grid with valid = false in makeBC and in makeBCValues, and a
+    % bcObj with valid = false in addScalarBC, before reading their other
+    % fields. Their coefficients are also unusable here, so a later check
+    % would raise a different error.
+    [grid, A, b, v, alpha, beta] = robin_case();
+    bcObj = makeBC(alpha, beta, grid);
+    valuesObj = makeBCValues(v, grid);
     bcObj.valid = false;
-    bcObj.dc = [];
+    bcObj.alpha = [];
     errors = MOLE_errors();
-    expect_mole_error(@() addScalarBC(A, b, 4, bcObj, v, errors), ...
-                      'MOLE_ERR_OP_GRID_HAS_ERRORS', errors);
+    expect_mole_error(@() addScalarBC(A, b, 4, bcObj, valuesObj, errors), ...
+                      'MOLE_ERR_BC_NOT_APPLIED', errors);
     grid.valid = false;
-    grid.bc.dc = [];
     errors = MOLE_errors();
-    expect_mole_error(@() makeBC(grid, errors), ...
-                      'MOLE_ERR_OP_GRID_HAS_ERRORS', errors);
+    expect_mole_error(@() makeBC([], [], grid, errors), ...
+                      'MOLE_ERR_BC_GRID_HAS_ERRORS', errors);
+    errors = MOLE_errors();
+    expect_mole_error(@() makeBCValues({}, grid, errors), ...
+                      'MOLE_ERR_BC_GRID_HAS_ERRORS', errors);
 end
 
 function testCoefficientSizes()
-    % makeBC rejects the two coefficients of a 1D grid and the four of a 2D
-    % grid. Both are too few for six faces, so they would stop with an
-    % index error instead of a MOLE error. It also rejects six dc and then
-    % six nc values held in a 3-dimensional array. validateGrid rejects
-    % such coefficients, so they are set after robin_case builds the grid.
-    grid = robin_case();
-    badGrids = {grid, grid, grid, grid};
-    badGrids{1}.bc.dc = [2; 3];
-    badGrids{2}.bc.nc = (1:4)';
-    badGrids{3}.bc.dc = reshape(grid.bc.dc, 1, 1, 6);
-    badGrids{4}.bc.nc = reshape(grid.bc.nc, 1, 1, 6);
-    for i = 1:numel(badGrids)
+    % makeBC needs one coefficient per face: reject the two of a 1D grid and
+    % the four of a 2D grid. Both are too few for six faces, so they would
+    % stop with an index error instead of a MOLE error. It also rejects six
+    % alpha and then six beta values held in a 3-dimensional array.
+    [grid, ~, ~, ~, alpha, beta] = robin_case();
+    badPairs = {{[2; 3], beta}, ...
+                {alpha, (1:4)'}, ...
+                {reshape(alpha, 1, 1, 6), beta}, ...
+                {alpha, reshape(beta, 1, 1, 6)}};
+    for i = 1:numel(badPairs)
+        pair = badPairs{i};
         errors = MOLE_errors();
-        expect_mole_error(@() makeBC(badGrids{i}, errors), ...
-                          'MOLE_ERR_INVALID_ARGS', errors);
+        expect_mole_error(@() makeBC(pair{1}, pair{2}, grid, errors), ...
+                          'MOLE_ERR_BC_WRONG_SIDE_COUNT', errors);
     end
 end
 
 function testIncompleteSide()
-    % On a nonperiodic axis each face needs a nonzero dc or nc. The front
-    % face has both, so the z-axis is not periodic, and makeBC rejects the
-    % back face, where both are zero, and names it.
-    grid = bc_grid3D(8, 9, 10, [2; 3; 4; 5; 6; 0], [8; 9; 10; 11; 12; 0]);
+    % On a nonperiodic axis each face needs a nonzero alpha or beta. makeBC
+    % rejects the back face, where both are zero, and names it.
+    grid = bc_grid3D(8, 9, 10, false(3, 1));
     errors = MOLE_errors();
-    caught = expect_mole_error(@() makeBC(grid, errors), ...
+    caught = expect_mole_error(@() makeBC([2; 3; 4; 5; 6; 0], ...
+                                          [8; 9; 10; 11; 12; 0], grid, errors), ...
                                'MOLE_ERR_BC_INCOMPLETE_SIDE', errors);
     assert(~isempty(strfind(caught.message, 'side 6 (back)')), ...
            'The error must name the back face.');
@@ -250,11 +285,11 @@ end
 function testBoundaryValueType()
     % v must be a 6x1 cell array with one vector per face: reject a 6x1
     % numeric vector, a 1x6 cell array, and a 6x1x2 cell array.
-    [grid, A, b, v] = robin_case();
+    [grid, ~, ~, v] = robin_case();
     for badV = {ones(6, 1), v', cat(3, v, v)}
         errors = MOLE_errors();
-        expect_mole_error(@() addScalarBC(A, b, 4, makeBC(grid), badV{1}, errors), ...
-                          'MOLE_ERR_INVALID_ARGS', errors);
+        expect_mole_error(@() makeBCValues(badV{1}, grid, errors), ...
+                          'MOLE_ERR_BC_WRONG_SIDE_COUNT', errors);
     end
 end
 
@@ -264,12 +299,10 @@ function testFaceValueSizes()
     % bottom and top, and (m+2)*(n+2) on the front and back. Reject a short
     % right face, a bottom face without its x end points, a front face
     % without its y end points, and a left face whose n*o values are held
-    % in a 3-dimensional array. addScalarBCrhs also rejects a wrong count,
-    % but it takes a value of the right count in any shape, so only the
-    % 3-dimensional value shows that addScalarBC checks the face values
-    % itself. One loop checks all six faces, so a single such value covers
-    % it.
-    [grid, A, b, v] = robin_case();
+    % in a 3-dimensional array. makeBCValues reports all of these, so a bad
+    % set is caught when the values are built rather than when they are
+    % applied.
+    [grid, ~, ~, v] = robin_case();
     m = grid.m;
     n = grid.n;
     o = grid.o;
@@ -282,42 +315,44 @@ function testFaceValueSizes()
         badV = v;
         badV{badFaces{i, 1}} = badFaces{i, 2};
         errors = MOLE_errors();
-        expect_mole_error(@() addScalarBC(A, b, 4, makeBC(grid), badV, errors), ...
-                          'MOLE_ERR_INVALID_ARGS', errors);
+        expect_mole_error(@() makeBCValues(badV, grid, errors), ...
+                          'MOLE_ERR_BC_WRONG_SIDE_COUNT', errors);
     end
     % With a periodic x-axis U has m*(n+2)*(o+2) points, so the bottom,
     % top, front, and back faces have m points along x. goodV is accepted,
     % and each of those faces given the values of the nonperiodic case,
     % with m+2 points along x, is rejected.
-    periodicX = bc_grid3D(m, n, o, [0; 0; grid.bc.dc(3:6)], [0; 0; grid.bc.nc(3:6)]);
-    [Ax, bx] = sample_system(m*(n + 2)*(o + 2));
+    periodicX = bc_grid3D(m, n, o, [true; false; false]);
     goodV = {[]; []; ones(m*o, 1); ones(m*o, 1); ones(m*(n + 2), 1); ones(m*(n + 2), 1)};
-    periodicObj = makeBC(periodicX);
-    addScalarBC(Ax, bx, 4, periodicObj, goodV);
-    for s = 3:6
+    makeBCValues(goodV, periodicX);
+    for side = 3:6
         badV = goodV;
-        badV{s} = v{s};
+        badV{side} = v{side};
         errors = MOLE_errors();
-        expect_mole_error(@() addScalarBC(Ax, bx, 4, periodicObj, badV, errors), ...
-                          'MOLE_ERR_INVALID_ARGS', errors);
+        expect_mole_error(@() makeBCValues(badV, periodicX, errors), ...
+                          'MOLE_ERR_BC_WRONG_SIDE_COUNT', errors);
     end
 end
 
 function testNonSquareMatrix()
     % Reject a non-square A. b matches the columns of A, so only the square
     % check can fail.
-    [grid, A, ~, v] = robin_case();
+    [grid, A, ~, v, alpha, beta] = robin_case();
     N = size(A, 1);
     errors = MOLE_errors();
-    expect_mole_error(@() addScalarBC(ones(N, N-1), ones(N-1, 1), 4, makeBC(grid), v, errors), ...
+    expect_mole_error(@() addScalarBC(ones(N, N-1), ones(N-1, 1), 4, ...
+                                      makeBC(alpha, beta, grid), ...
+                                      makeBCValues(v, grid), errors), ...
                       'MOLE_ERR_INVALID_ARGS', errors);
 end
 
 function testMismatchedVector()
     % Reject a b whose length differs from the number of columns of A.
-    [grid, A, ~, v] = robin_case();
+    [grid, A, ~, v, alpha, beta] = robin_case();
     errors = MOLE_errors();
-    expect_mole_error(@() addScalarBC(A, ones(size(A, 2) - 1, 1), 4, makeBC(grid), v, errors), ...
+    expect_mole_error(@() addScalarBC(A, ones(size(A, 2) - 1, 1), 4, ...
+                                      makeBC(alpha, beta, grid), ...
+                                      makeBCValues(v, grid), errors), ...
                       'MOLE_ERR_INVALID_ARGS', errors);
 end
 
@@ -326,10 +361,11 @@ function testSystemSizeMismatch()
     % system for m+1 x cells, (m+3)*(n+2)*(o+2), is rejected on the grid of
     % robin_case; b matches A and v matches the grid, so only the size
     % check can fail.
-    [grid, ~, ~, v] = robin_case();
+    [grid, ~, ~, v, alpha, beta] = robin_case();
     [A, b] = sample_system((grid.m + 3)*(grid.n + 2)*(grid.o + 2));
     errors = MOLE_errors();
-    expect_mole_error(@() addScalarBC(A, b, 4, makeBC(grid), v, errors), ...
+    expect_mole_error(@() addScalarBC(A, b, 4, makeBC(alpha, beta, grid), ...
+                                      makeBCValues(v, grid), errors), ...
                       'MOLE_ERR_OP_INPUT_SIZE_MISMATCH', errors);
 end
 
@@ -337,9 +373,10 @@ function testInvalidOrder()
     % addScalarBC does not check k itself. addScalarBClhs rejects k = 3.
     % The error must be recorded on the caller's error object, which shows
     % that the object is passed on.
-    [grid, A, b, v] = robin_case();
+    [grid, A, b, v, alpha, beta] = robin_case();
     errors = MOLE_errors();
-    expect_mole_error(@() addScalarBC(A, b, 3, makeBC(grid), v, errors), ...
+    expect_mole_error(@() addScalarBC(A, b, 3, makeBC(alpha, beta, grid), ...
+                                      makeBCValues(v, grid), errors), ...
                       'MOLE_ERR_OP_INVALID_ORDER', errors);
 end
 
@@ -351,10 +388,10 @@ function testLhsFaceRows()
     % N = (m+2)*(n+2)*(o+2), that is nonzero only in the rows of its own
     % face (see face_rows). Together the six matrices fill every boundary
     % point of U exactly once and no interior point.
-    grid = robin_case();
+    [grid, ~, ~, ~, alpha, beta] = robin_case();
     sz = [grid.m, grid.n, grid.o] + 2;
     N = prod(sz);
-    outputs = addScalarBClhs(4, makeBC(grid));
+    outputs = addScalarBClhs(4, makeBC(alpha, beta, grid));
     assert(iscell(outputs) && isequal(size(outputs), [6, 1]), 'The output must be a 6x1 cell array.');
     expectedRows = face_rows(sz, false(1, 3));
     faces = face_names();
@@ -373,25 +410,22 @@ function testLhsFaceRows()
 end
 
 function testLhsPeriodicAxis()
-    % A periodic axis has no boundary, so its two outputs are the scalar 0.
-    % The other four are N by N, where the periodic axis has only its cell
-    % centers and no end points: every point along it gets a boundary row.
-    % Each axis is made periodic in turn.
-    grid = robin_case();
+    % A periodic axis has no boundary, so its two outputs are the scalar 0,
+    % whatever its coefficients are. The other four are N by N, where the
+    % periodic axis has only its cell centers and no end points: every point
+    % along it gets a boundary row. Each axis is made periodic in turn,
+    % keeping the coefficients of robin_case to show they are not what makes
+    % an axis periodic.
+    [grid, ~, ~, ~, alpha, beta] = robin_case();
     cells = [grid.m, grid.n, grid.o];
     faces = face_names();
     for a = 1:3
         isPeriodic = false(1, 3);
         isPeriodic(a) = true;
-        % All-zero coefficients on both faces make axis a periodic.
-        dc = grid.bc.dc;
-        nc = grid.bc.nc;
-        dc(2*a-1:2*a) = 0;
-        nc(2*a-1:2*a) = 0;
-        periodicGrid = bc_grid3D(cells(1), cells(2), cells(3), dc, nc);
+        periodicGrid = bc_grid3D(cells(1), cells(2), cells(3), isPeriodic);
         sz = cells + 2*~isPeriodic;
         N = prod(sz);
-        outputs = addScalarBClhs(4, makeBC(periodicGrid));
+        outputs = addScalarBClhs(4, makeBC(alpha, beta, periodicGrid));
         expectedRows = face_rows(sz, isPeriodic);
         for s = 1:6
             if isPeriodic(ceil(s/2))
@@ -410,7 +444,8 @@ end
 function testLhsLoggerForms()
     % With or without an error object, a valid call returns the same
     % matrices, records no errors, and prints nothing.
-    bcObj = makeBC(robin_case());
+    [grid, ~, ~, ~, alpha, beta] = robin_case();
+    bcObj = makeBC(alpha, beta, grid);
     errors = MOLE_errors();
     defaultOutput = evalc('reference = addScalarBClhs(4, bcObj);');
     explicitOutput = evalc('Abc = addScalarBClhs(4, bcObj, errors);');
@@ -425,12 +460,13 @@ end
 function testLhsInvalidGrid()
     % Reject a bcObj with valid = false before reading its other fields, as
     % in testInvalidGrid.
-    bcObj = makeBC(robin_case());
+    [grid, ~, ~, ~, alpha, beta] = robin_case();
+    bcObj = makeBC(alpha, beta, grid);
     bcObj.valid = false;
-    bcObj.dc = [];
+    bcObj.alpha = [];
     errors = MOLE_errors();
     expect_mole_error(@() addScalarBClhs(4, bcObj, errors), ...
-                      'MOLE_ERR_OP_GRID_HAS_ERRORS', errors);
+                      'MOLE_ERR_BC_NOT_APPLIED', errors);
 end
 
 function testLhsInsufficientCells()
@@ -438,26 +474,22 @@ function testLhsInsufficientCells()
     % z are given 7 cells in turn. The error must name that axis, not the m
     % of the 1D grid that gradNonPeriodic sees for every axis. A periodic
     % axis builds no boundary rows, so a short periodic z-axis is accepted.
-    grid = robin_case();
+    [grid, ~, ~, ~, alpha, beta] = robin_case();
     cells = [grid.m, grid.n, grid.o];
     axisNames = 'mno';
     for a = 1:3
         shortCells = cells;
         shortCells(a) = 7;
         shortGrid = bc_grid3D(shortCells(1), shortCells(2), shortCells(3), ...
-                              grid.bc.dc, grid.bc.nc);
+                              false(3, 1));
         errors = MOLE_errors();
-        caught = expect_mole_error(@() addScalarBClhs(4, makeBC(shortGrid), errors), ...
+        caught = expect_mole_error(@() addScalarBClhs(4, makeBC(alpha, beta, shortGrid), errors), ...
                                    'MOLE_ERR_OP_INSUFFICIENT_CELLS', errors);
         assert(~isempty(strfind(caught.message, ['grid.' axisNames(a)])), ...
                sprintf('The error for a short axis must name grid.%s.', axisNames(a)));
     end
-    dc = grid.bc.dc;
-    nc = grid.bc.nc;
-    dc(5:6) = 0;
-    nc(5:6) = 0;
-    shortPeriodicZ = bc_grid3D(cells(1), cells(2), 3, dc, nc);
-    Abc = addScalarBClhs(4, makeBC(shortPeriodicZ));
+    shortPeriodicZ = bc_grid3D(cells(1), cells(2), 3, [false; false; true]);
+    Abc = addScalarBClhs(4, makeBC(alpha, beta, shortPeriodicZ));
     [~, ~, ~, ~, Abcf, Abcz] = Abc{:};
     assert(isequal(Abcf, 0) && isequal(Abcz, 0), ...
            'A short periodic z-axis must be accepted and give 0 front and back outputs.');
@@ -466,9 +498,9 @@ end
 function testLhsInvalidOrder()
     % k is checked before the cell counts, so k = 10 is reported as an
     % invalid order although every axis has fewer than 2*k = 20 cells.
-    grid = robin_case();
+    [grid, ~, ~, ~, alpha, beta] = robin_case();
     errors = MOLE_errors();
-    expect_mole_error(@() addScalarBClhs(10, makeBC(grid), errors), ...
+    expect_mole_error(@() addScalarBClhs(10, makeBC(alpha, beta, grid), errors), ...
                       'MOLE_ERR_OP_INVALID_ORDER', errors);
 end
 
@@ -481,16 +513,28 @@ function testRhsFaceValues()
     % with the [] values a caller gives there, leave b unchanged, although
     % their lengths differ.
     [b, rows, v] = rhs_case();
-    grid = robin_case();
+    [grid, ~, ~, robinV, alpha, beta] = robin_case();
+    bcObj = makeBC(alpha, beta, grid);
+    % The rhs cases use their own small b, rows and v, so the values of the
+    % object are replaced after makeBCValues has checked the real ones.
+    valuesObj = makeBCValues(robinV, grid);
+    valuesObj.v = v;
     expected = b;
     expected(vertcat(rows{:})) = vertcat(v{:});
-    assert(isequal(addScalarBCrhs(b, makeBC(grid), v, rows), expected), ...
+    assert(isequal(addScalarBCrhs(b, bcObj, valuesObj, rows), expected), ...
            'Unexpected b with all axes nonperiodic.');
 
-    periodicX = bc_grid3D(grid.m, grid.n, grid.o, [0; 0; grid.bc.dc(3:6)], [0; 0; grid.bc.nc(3:6)]);
+    m = grid.m;
+    n = grid.n;
+    o = grid.o;
+    periodicX = bc_grid3D(m, n, o, [true; false; false]);
+    periodicObj = makeBC(alpha, beta, periodicX);
+    periodicValues = makeBCValues({[]; []; ones(m*o, 1); ones(m*o, 1); ...
+                                   ones(m*(n + 2), 1); ones(m*(n + 2), 1)}, periodicX);
+    periodicValues.v = [{[]; []}; v(3:6)];
     expected = b;
     expected(vertcat(rows{3:6})) = vertcat(v{3:6});
-    b1 = addScalarBCrhs(b, makeBC(periodicX), [{[]; []}; v(3:6)], [{0; 0}; rows(3:6)]);
+    b1 = addScalarBCrhs(b, periodicObj, periodicValues, [{0; 0}; rows(3:6)]);
     assert(isequal(b1, expected), ...
            'Only the bottom, top, front, and back values may be set on a periodic x-axis.');
 end
@@ -499,10 +543,13 @@ function testRhsLoggerForms()
     % With or without an error object, a valid call returns the same b,
     % records no errors, and prints nothing.
     [b, rows, v] = rhs_case();
-    bcObj = makeBC(robin_case());
+    [grid, ~, ~, robinV, alpha, beta] = robin_case();
+    bcObj = makeBC(alpha, beta, grid);
+    valuesObj = makeBCValues(robinV, grid);
+    valuesObj.v = v;
     errors = MOLE_errors();
-    defaultOutput = evalc('reference = addScalarBCrhs(b, bcObj, v, rows);');
-    explicitOutput = evalc('b1 = addScalarBCrhs(b, bcObj, v, rows, errors);');
+    defaultOutput = evalc('reference = addScalarBCrhs(b, bcObj, valuesObj, rows);');
+    explicitOutput = evalc('b1 = addScalarBCrhs(b, bcObj, valuesObj, rows, errors);');
     assert(isequal(b1, reference), 'The optional logger must not change b.');
     assert(isequal(errors.getNumErrors(), 0), 'A valid call must not record errors.');
     assert(isequal(errors.haveErrors(), false), 'The logger must remain clear after success.');
@@ -513,28 +560,38 @@ end
 function testRhsInvalidGrid()
     % Reject a bcObj with valid = false and record it in the error object.
     [b, rows, v] = rhs_case();
-    bcObj = makeBC(robin_case());
+    [grid, ~, ~, robinV, alpha, beta] = robin_case();
+    bcObj = makeBC(alpha, beta, grid);
+    valuesObj = makeBCValues(robinV, grid);
+    valuesObj.v = v;
     bcObj.valid = false;
     errors = MOLE_errors();
-    expect_mole_error(@() addScalarBCrhs(b, bcObj, v, rows, errors), ...
-                      'MOLE_ERR_OP_GRID_HAS_ERRORS', errors);
+    expect_mole_error(@() addScalarBCrhs(b, bcObj, valuesObj, rows, errors), ...
+                      'MOLE_ERR_BC_NOT_APPLIED', errors);
 end
 
 function testRhsCellInputs()
-    % v and rows must each be a 6x1 cell array with one vector per face:
-    % reject a numeric v, rows given as a 1x6 cell array, and v and then
-    % rows given as a 6x1x2 cell array.
+    % valuesObj.v and rows must each be a 6x1 cell array with one vector per
+    % face: reject a numeric v, rows given as a 1x6 cell array, and v and
+    % then rows given as a 6x1x2 cell array. makeBCValues checks v, so the
+    % object is edited after it to reach the check addScalarBCrhs makes of
+    % its own.
     [b, rows, v] = rhs_case();
-    bcObj = makeBC(robin_case());
-    % Each row holds the v and rows of one call, one of them malformed.
-    badInputs = {(21:26)', rows; ...
-                 v, rows'; ...
-                 cat(3, v, v), rows; ...
-                 v, cat(3, rows, rows)};
+    [grid, ~, ~, robinV, alpha, beta] = robin_case();
+    bcObj = makeBC(alpha, beta, grid);
+    % Each row holds the v and rows of one call, one of them malformed, and
+    % the error that malformed input raises: a bad v is reported as a wrong
+    % side count, a bad rows as an invalid argument.
+    badInputs = {(21:26)',   rows,               'MOLE_ERR_BC_WRONG_SIDE_COUNT'; ...
+                 v,            rows',              'MOLE_ERR_INVALID_ARGS'; ...
+                 cat(3, v, v), rows,               'MOLE_ERR_BC_WRONG_SIDE_COUNT'; ...
+                 v,            cat(3, rows, rows), 'MOLE_ERR_INVALID_ARGS'};
     for i = 1:size(badInputs, 1)
+        valuesObj = makeBCValues(robinV, grid);
+        valuesObj.v = badInputs{i, 1};
         errors = MOLE_errors();
-        expect_mole_error(@() addScalarBCrhs(b, bcObj, badInputs{i, 1}, badInputs{i, 2}, errors), ...
-                          'MOLE_ERR_INVALID_ARGS', errors);
+        expect_mole_error(@() addScalarBCrhs(b, bcObj, valuesObj, badInputs{i, 2}, errors), ...
+                          badInputs{i, 3}, errors);
     end
 end
 
@@ -542,25 +599,28 @@ function testRhsIndexCount()
     % Each index in rows{s} takes one value of v{s}, so a face of a
     % nonperiodic axis with one index too few is rejected.
     [b, rows, v] = rhs_case();
-    bcObj = makeBC(robin_case());
+    [grid, ~, ~, robinV, alpha, beta] = robin_case();
+    bcObj = makeBC(alpha, beta, grid);
+    valuesObj = makeBCValues(robinV, grid);
+    valuesObj.v = v;
     rows{5} = rows{5}(1:end-1);
     errors = MOLE_errors();
-    expect_mole_error(@() addScalarBCrhs(b, bcObj, v, rows, errors), ...
+    expect_mole_error(@() addScalarBCrhs(b, bcObj, valuesObj, rows, errors), ...
                       'MOLE_ERR_INVALID_ARGS', errors);
 end
 
 % Local helpers
 
-function grid = bc_grid3D(m, n, o, dc, nc)
-    % 3D grid on [0, 1]^3 built by validateGrid, which sets the periodic
-    % flags that makeBC copies into bcObj: an axis is periodic when the
-    % coefficients of both of its faces are zero.
+function grid = bc_grid3D(m, n, o, isPeriodic)
+    % 3D grid on [0, 1]^3 built by validateGrid. Periodicity is an input of
+    % the grid, one flag per axis, so it is given here rather than derived
+    % from the boundary coefficients, which are no longer grid fields.
     params = struct('m', m, 'n', n, 'o', o, 'dx', 1/m, 'dy', 1/n, 'dz', 1/o, ...
-                    'bc', struct('dc', dc, 'nc', nc));
+                    'bc', struct('isPeriodic', isPeriodic(:)));
     grid = validateGrid(params);
 end
 
-function [grid, A, b, v] = robin_case()
+function [grid, A, b, v, alpha, beta] = robin_case()
     % The common case: m = 8, n = 9, and o = 10 (all different, so swapped
     % axes show), every axis nonperiodic with different Robin coefficients
     % on each face, a matching system, and distinct values for every face
@@ -568,7 +628,9 @@ function [grid, A, b, v] = robin_case()
     m = 8;
     n = 9;
     o = 10;
-    grid = bc_grid3D(m, n, o, (2:7)', (8:13)');
+    grid = bc_grid3D(m, n, o, false(3, 1));
+    alpha = (2:7)';
+    beta = (8:13)';
     [A, b] = sample_system((m + 2)*(n + 2)*(o + 2));
     % One value per point of each face, in the order of v.
     counts = [n*o; n*o; (m + 2)*o; (m + 2)*o; (m + 2)*(n + 2); (m + 2)*(n + 2)];
@@ -596,7 +658,7 @@ function [b, rows, v] = rhs_case()
 end
 
 function names = face_names()
-    % Face names in the order of v, dc, and nc, for assertion messages.
+    % Face names in the order of v, alpha, and beta, for assertion messages.
     names = {'left', 'right', 'bottom', 'top', 'front', 'back'};
 end
 
@@ -633,15 +695,16 @@ function rows = face_rows(sz, isPeriodic)
     end
 end
 
-function [firstRow, lastRow] = boundary_rows(k, m, dx, dc, nc)
+function [firstRow, lastRow] = boundary_rows(k, m, dx, alpha, beta)
     % Expected 1D boundary rows along one axis with m cells of size dx, for
-    % a0 u + b0 du/dn = g, where dc and nc hold a0 and b0 at the first and
-    % last boundary. du/dn is the outward normal derivative: minus the first
-    % gradient row at the first boundary and the last gradient row at the last.
+    % a0 u + b0 du/dn = g, where alpha and beta hold a0 and b0 at the first
+    % and last boundary. du/dn is the outward normal derivative: minus the
+    % first gradient row at the first boundary and the last gradient row at
+    % the last.
     G = gradNonPeriodic(k, struct('valid', true, 'm', m, 'dx', dx));
     p = m + 2;
-    firstRow = sparse(1, 1, dc(1), 1, p) - nc(1)*G(1, :);
-    lastRow = sparse(1, p, dc(2), 1, p) + nc(2)*G(end, :);
+    firstRow = sparse(1, 1, alpha(1), 1, p) - beta(1)*G(1, :);
+    lastRow = sparse(1, p, alpha(2), 1, p) + beta(2)*G(end, :);
 end
 
 function [f, df, c] = axis_factor(rate, periodic)
@@ -684,11 +747,11 @@ function solutionError = poisson_error(k, m, setup)
     ux = @(x, y, z) dfx(x).*fy(y).*fz(z);
     uy = @(x, y, z) fx(x).*dfy(y).*fz(z);
     uz = @(x, y, z) fx(x).*fy(y).*dfz(z);
-    % All-zero coefficients make an axis periodic.
+    % A periodic face takes no condition, so its coefficients are not read.
     onFace = ~isPeriodic(ceil((1:6)/2))';
-    dc = [2; 3; 4; 5; 6; 7].*onFace;
-    nc = ones(6, 1).*onFace;
-    grid = bc_grid3D(m, m, m, dc, nc);
+    alpha = [2; 3; 4; 5; 6; 7].*onFace;
+    beta = ones(6, 1).*onFace;
+    grid = bc_grid3D(m, m, m, isPeriodic);
     % A periodic axis has only its cell centers; a nonperiodic axis also has
     % its two boundary points, where u is unknown.
     centers = ((1:m)' - .5)/m;
@@ -705,7 +768,7 @@ function solutionError = poisson_error(k, m, setup)
         z = [0; z; 1];
     end
     [X, Y, Z] = ndgrid(x, y, z);
-    % Face points in the order addScalarBC documents, with the first
+    % Face points in the order makeBCValues documents, with the first
     % coordinate changing fastest. The x faces (left and right) have the y
     % and z cell centers, the y faces (bottom and top) every x point and the
     % z cell centers, and the z faces (front and back) every x and y point.
@@ -718,15 +781,16 @@ function solutionError = poisson_error(k, m, setup)
     yFaceZ = yFaceZ(:);
     zFaceX = zFaceX(:);
     zFaceY = zFaceY(:);
-    v = {dc(1)*u(0, xFaceY, xFaceZ) - nc(1)*ux(0, xFaceY, xFaceZ); ...
-         dc(2)*u(1, xFaceY, xFaceZ) + nc(2)*ux(1, xFaceY, xFaceZ); ...
-         dc(3)*u(yFaceX, 0, yFaceZ) - nc(3)*uy(yFaceX, 0, yFaceZ); ...
-         dc(4)*u(yFaceX, 1, yFaceZ) + nc(4)*uy(yFaceX, 1, yFaceZ); ...
-         dc(5)*u(zFaceX, zFaceY, 0) - nc(5)*uz(zFaceX, zFaceY, 0); ...
-         dc(6)*u(zFaceX, zFaceY, 1) + nc(6)*uz(zFaceX, zFaceY, 1)};
+    v = {alpha(1)*u(0, xFaceY, xFaceZ) - beta(1)*ux(0, xFaceY, xFaceZ); ...
+         alpha(2)*u(1, xFaceY, xFaceZ) + beta(2)*ux(1, xFaceY, xFaceZ); ...
+         alpha(3)*u(yFaceX, 0, yFaceZ) - beta(3)*uy(yFaceX, 0, yFaceZ); ...
+         alpha(4)*u(yFaceX, 1, yFaceZ) + beta(4)*uy(yFaceX, 1, yFaceZ); ...
+         alpha(5)*u(zFaceX, zFaceY, 0) - beta(5)*uz(zFaceX, zFaceY, 0); ...
+         alpha(6)*u(zFaceX, zFaceY, 1) + beta(6)*uz(zFaceX, zFaceY, 1)};
     % The values of a periodic axis are not read.
     v(~onFace) = {[]};
     % lap(u) = (cx + cy + cz)*u, since each factor satisfies f'' = c*f.
-    [A, b] = addScalarBC(lap3D(k, grid), (cx + cy + cz)*u(X(:), Y(:), Z(:)), k, makeBC(grid), v);
+    [A, b] = addScalarBC(lap3D(k, grid), (cx + cy + cz)*u(X(:), Y(:), Z(:)), k, ...
+                         makeBC(alpha, beta, grid), makeBCValues(v, grid));
     solutionError = max(abs(A\b - u(X(:), Y(:), Z(:))));
 end

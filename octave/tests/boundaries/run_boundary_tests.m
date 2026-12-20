@@ -30,7 +30,7 @@ function report = run_boundary_tests(verbose)
     suiteDir = fileparts(mfilename('fullpath'));
     mole_test_setup();
     % The functions under test and the functions the suites call directly.
-    dependencies = {'makeBC', 'addScalarBC', 'addScalarBClhs', 'addScalarBCrhs', ...
+    dependencies = {'makeBC', 'makeBCValues', 'addScalarBC', 'addScalarBClhs', 'addScalarBCrhs', ...
                     'gradNonPeriodic', 'lap', 'lap2D', 'lap3D', 'MOLE_errors', 'validateGrid'};
     % Record resolved files to identify unexpected versions on the search path.
     for i = 1:numel(dependencies)

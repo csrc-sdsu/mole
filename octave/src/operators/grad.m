@@ -4,11 +4,8 @@ function G = grad(k, grid, errorObj)
 % field values at the cell centers and approximates du/dx at the cell faces.
 %
 % DESCRIPTION
-% Returns a periodic or a nonperiodic gradient operator, depending on the
-% boundary conditions of the grid. The boundary conditions have the form
-%                              a0 U + b0 dU/dn = g,
-% and validateGrid sets grid.bc.isPeriodic to true when the boundary
-% coefficients grid.bc.dc and grid.bc.nc are all zero.
+% Returns a periodic or a nonperiodic gradient operator, depending on
+% grid.bc.isPeriodic, which the caller sets on the grid.
 %   Periodic:    gradPeriodic returns a grid.m by grid.m operator.
 %   Nonperiodic: gradNonPeriodic returns a grid.m+1 by grid.m+2 operator.
 %
