@@ -225,7 +225,7 @@ Citations are helpful for the continued development and maintenance of the libra
    journal = {Journal of Open Source Software} }
 ```
 
-The archival copy of the MOLE User Manual is maintained on [Zenodo](https://zenodo.org/records/16898575). To cite the User Manual please use:
+The archival copy of the MOLE User Manual is maintained on [Zenodo](https://doi.org/10.5281/zenodo.16898574). To cite the User Manual please use:
 
 ```bibtex
 @misc{MOLE_user_manual,
