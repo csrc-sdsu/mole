@@ -82,7 +82,9 @@
 %     operators and interpolation matrices can be combined to build a
 %     transient incompressible flow solver in a compact way.
 
-close all; clear; clc;
+% A function, because Octave cannot call the helpers below from a script.
+function cylinder_flow_2D
+close all; clc;
 addpath(genpath('../../src/octave'))
 
 %% Settings (match C++)
@@ -166,23 +168,19 @@ vV  = {zeros(n,1); zeros(n,1); zeros(m+2,1); zeros(m+2,1)};
 [Au, bU0] = addScalarBC2D(M, zeros(Ncell,1), k, m, dx, n, dy, dcU, ncU, vU);
 [Av, bV0] = addScalarBC2D(M, zeros(Ncell,1), k, m, dx, n, dy, dcV, ncV, vV);
 
-diffU   = Au - M;
-diffV   = Av - M;
-rowsbcU = find(sum(spones(diffU),2) ~= 0);
-rowsbcV = find(sum(spones(diffV),2) ~= 0);
+% Boundary rows: L is empty there. Au - M would miss the Dirichlet ones, identity rows in both.
+rowsbc = find(~any(L, 2));
 
-Au_fac = decomposition(Au, 'lu');
-Av_fac = decomposition(Av, 'lu');
+solveU = factorize(Au);
+solveV = factorize(Av);
 
 %% Pressure Poisson BCs
 dcP = [0;1;0;0];  ncP = [1;0;1;1];
 vP  = {zeros(n,1); zeros(n,1); zeros(m+2,1); zeros(m+2,1)};
 
 [Ap, bP0] = addScalarBC2D(L, zeros(Ncell,1), k, m, dx, n, dy, dcP, ncP, vP);
-diffP   = Ap - L;
-rowsbcP = find(sum(spones(diffP),2) ~= 0);
 
-Ap_fac = decomposition(Ap, 'lu');
+solveP = factorize(Ap);
 
 %% Time integration (match C++ structure)
 nSteps   = round(tspan/dt);
@@ -225,11 +223,11 @@ for t_step = 1:nSteps
     rhsU = Mp*U_flat - dt*AdvU_ab;
     rhsV = Mp*V_flat - dt*AdvV_ab;
 
-    rhsU_bc = rhsU; rhsU_bc(rowsbcU) = 0; rhsU_bc = rhsU_bc + bU0;
-    rhsV_bc = rhsV; rhsV_bc(rowsbcV) = 0; rhsV_bc = rhsV_bc + bV0;
+    rhsU_bc = rhsU; rhsU_bc(rowsbc) = 0; rhsU_bc = rhsU_bc + bU0;
+    rhsV_bc = rhsV; rhsV_bc(rowsbc) = 0; rhsV_bc = rhsV_bc + bV0;
 
-    U_star_flat = Au_fac \ rhsU_bc;
-    V_star_flat = Av_fac \ rhsV_bc;
+    U_star_flat = solveU(rhsU_bc);
+    V_star_flat = solveV(rhsV_bc);
 
     U_star = reshape(U_star_flat, m+2, n+2);
     V_star = reshape(V_star_flat, m+2, n+2);
@@ -254,8 +252,8 @@ for t_step = 1:nSteps
     UV_star_div = [U_star_on_u; V_star_on_v];
     RHS = (rho/dt) * (D * UV_star_div);
 
-    RHS_bc = RHS; RHS_bc(rowsbcP) = 0; RHS_bc = RHS_bc + bP0;
-    p_new_flat = Ap_fac \ RHS_bc;
+    RHS_bc = RHS; RHS_bc(rowsbc) = 0; RHS_bc = RHS_bc + bP0;
+    p_new_flat = solveP(RHS_bc);
 
     % Projection correction
     U_V_flat = [U_star_flat; V_star_flat] - (dt/rho) * (II * G * p_new_flat);
@@ -305,6 +303,13 @@ subplot(3,1,3)
 imagesc(p'); axis image; axis tight; colorbar;
 xlabel('x (grid index)'); ylabel('y (grid index)');
 title('Pressure p')
+end
+
+%% -------- local helper: LU once, solve every step (Octave has no decomposition) -----
+function solve = factorize(A)
+    [Lo, Up, P, Q] = lu(A);
+    solve = @(b) Q*(Up\(Lo\(P*b)));
+end
 
 %% -------- local helper: enforce velocity BCs + corner + cylinder mask -----
 function [U, V] = applyVelocityBCAndMask(U, V, Uin, i1,i2,j1,j2)

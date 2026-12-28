@@ -148,8 +148,9 @@ The test suite includes tests for:
 - boundary-condition operators;
 - Poisson-solution accuracy;
 - curvilinear-grid operators;
-- Jacobian orientation and degeneracy detection; and
-- transfinite and elliptic grid generation.
+- Jacobian orientation and degeneracy detection;
+- transfinite and elliptic grid generation; and
+- the scripts in `examples/octave`, which must run without an error (this one needs gnuplot; the slowest are skipped).
 
 If GNU Make is unavailable, run the complete test directory directly:
 

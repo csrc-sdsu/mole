@@ -18,10 +18,7 @@ K = [1 0; 0 1];
 
 % Function handles
 F = @(X, Y) sin(X).*sin(Y);
-syms X Y
-fx = K(1)*diff(F(X, Y), X);
-fy = K(4)*diff(F(X, Y), Y);
-f = matlabFunction(diff(fx, X)+diff(fy, Y));
+f = @(X, Y) -(K(1)+K(4))*sin(X).*sin(Y); % div(K*grad(F)) for a diagonal K
 
 % Grid
 dm = (b-a)/m;
