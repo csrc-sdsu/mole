@@ -7,6 +7,7 @@ run_octave_tests:
 		testBCConsistency \
 		testDivPolynomial \
 		testEnergy \
+		testExamples \
 		testGI13Curv \
 		testGradPolynomial \
 		testLapPolynomial \
