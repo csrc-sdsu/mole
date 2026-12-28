@@ -168,10 +168,8 @@ vV  = {zeros(n,1); zeros(n,1); zeros(m+2,1); zeros(m+2,1)};
 [Au, bU0] = addScalarBC2D(M, zeros(Ncell,1), k, m, dx, n, dy, dcU, ncU, vU);
 [Av, bV0] = addScalarBC2D(M, zeros(Ncell,1), k, m, dx, n, dy, dcV, ncV, vV);
 
-diffU   = Au - M;
-diffV   = Av - M;
-rowsbcU = find(sum(spones(diffU),2) ~= 0);
-rowsbcV = find(sum(spones(diffV),2) ~= 0);
+% Boundary rows: L is empty there. Au - M would miss the Dirichlet ones, identity rows in both.
+rowsbc = find(~any(L, 2));
 
 solveU = factorize(Au);
 solveV = factorize(Av);
@@ -181,8 +179,6 @@ dcP = [0;1;0;0];  ncP = [1;0;1;1];
 vP  = {zeros(n,1); zeros(n,1); zeros(m+2,1); zeros(m+2,1)};
 
 [Ap, bP0] = addScalarBC2D(L, zeros(Ncell,1), k, m, dx, n, dy, dcP, ncP, vP);
-diffP   = Ap - L;
-rowsbcP = find(sum(spones(diffP),2) ~= 0);
 
 solveP = factorize(Ap);
 
@@ -227,8 +223,8 @@ for t_step = 1:nSteps
     rhsU = Mp*U_flat - dt*AdvU_ab;
     rhsV = Mp*V_flat - dt*AdvV_ab;
 
-    rhsU_bc = rhsU; rhsU_bc(rowsbcU) = 0; rhsU_bc = rhsU_bc + bU0;
-    rhsV_bc = rhsV; rhsV_bc(rowsbcV) = 0; rhsV_bc = rhsV_bc + bV0;
+    rhsU_bc = rhsU; rhsU_bc(rowsbc) = 0; rhsU_bc = rhsU_bc + bU0;
+    rhsV_bc = rhsV; rhsV_bc(rowsbc) = 0; rhsV_bc = rhsV_bc + bV0;
 
     U_star_flat = solveU(rhsU_bc);
     V_star_flat = solveV(rhsV_bc);
@@ -256,7 +252,7 @@ for t_step = 1:nSteps
     UV_star_div = [U_star_on_u; V_star_on_v];
     RHS = (rho/dt) * (D * UV_star_div);
 
-    RHS_bc = RHS; RHS_bc(rowsbcP) = 0; RHS_bc = RHS_bc + bP0;
+    RHS_bc = RHS; RHS_bc(rowsbc) = 0; RHS_bc = RHS_bc + bP0;
     p_new_flat = solveP(RHS_bc);
 
     % Projection correction
