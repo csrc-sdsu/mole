@@ -34,15 +34,17 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
 %       bottom and top: every x point and the o z cell centers.
 %       front and back: every x and y point, edges and corners included.
 %
-% The code assumes the following assertions:
-% assert(k >= 2, 'k >= 2');
-% assert(mod(k, 2) == 0, 'k % 2 = 0');
-% assert(k <= 8, 'k <= 8');
-% assert(bcObj.m >= 2*k, ['bcObj.m >= ' num2str(2*k) ' for k = ' num2str(k)]);
-% and the same bound for bcObj.n and bcObj.o in 2D and 3D. Each bound
-% applies when its axis is nonperiodic. When any axis is nonperiodic, this
-% function checks k and these bounds and reports a MOLE error when one
-% fails.
+% This function is part of the public interface, so it assumes nothing about
+% its inputs: a caller may build bcObj by hand rather than with makeBC. It
+% checks that bcObj is a struct holding the fields read below, that its
+% dimension is 1, 2, or 3, that isPeriodic is logical with one flag per
+% axis, and that alpha and beta have one entry per side. Every failure is
+% reported as a MOLE error through errorObj.
+%
+% On top of that, when any axis is nonperiodic it checks that k is one of
+% 2, 4, 6, and 8, and that each nonperiodic axis has at least 2*k cells.
+% Those two are skipped when every axis is periodic: no boundary rows are
+% built then and k is never used.
 %
 % Parameters:
 % output
@@ -75,16 +77,52 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
     if nargin < 3
         errorObj = MOLE_errors();
     end
+    if nargin < 2
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BClhs', true, ...
+                           'addScalarBClhs expects k, bcObj, and an optional error object.');
+    end
 
-    % Check whether the BC object is usable before reading its fields
+    axisNames = 'mno';
+    stepNames = {'dx', 'dy', 'dz'};
+
+    % bcObj may have been built by hand, so check it is a struct with the
+    % fields read below before reading any of them. Without this a bad
+    % input fails with an Octave error that names no MOLE cause.
+    localCheckStruct(bcObj, 'bcObj', {'valid', 'dim', 'isPeriodic', 'alpha', 'beta'}, errorObj);
+
+    % Check whether the BC object is usable before reading its fields. This
+    % stays ahead of the shape checks: an object flagged invalid is
+    % reported as such whatever else is wrong with it.
     if ~bcObj.valid
         errorObj.log_error('MOLE_ERR_BC_NOT_APPLIED', 'BClhs', true);
     end
 
-    % Cell count and step size of each axis, x first
     dim = bcObj.dim;
-    axisNames = 'mno';
-    stepNames = {'dx', 'dy', 'dz'};
+    if ~isscalar(dim) || ~isnumeric(dim) || ~any(dim == [1, 2, 3])
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'BClhs', true, ...
+                           sprintf('bcObj.dim must be 1, 2, or 3; received %s.', mat2str(dim)));
+    end
+
+    % The cell count and step size of every axis the dimension claims.
+    localCheckStruct(bcObj, 'bcObj', ...
+                     [cellstr(axisNames(1:dim)'); stepNames(1:dim)'], errorObj);
+
+    % One periodic flag per axis, logical as elsewhere in MOLE: numeric 0
+    % and 1 are rejected even when the count is right.
+    if ~islogical(bcObj.isPeriodic)
+        errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'BClhs', true);
+    end
+    if numel(bcObj.isPeriodic) ~= dim
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'BClhs', true, ...
+                           sprintf('bcObj.isPeriodic needs %d flags, one per axis.', dim));
+    end
+
+    % One coefficient per side, checked before bcObj.alpha(sides) indexes
+    % them below.
+    localCheckSideCount(bcObj.alpha, 2*dim, 'bcObj.alpha', errorObj);
+    localCheckSideCount(bcObj.beta, 2*dim, 'bcObj.beta', errorObj);
+
+    % Cell count and step size of each axis, x first
     cells = zeros(1, dim);
     steps = zeros(1, dim);
     for a = 1:dim
@@ -98,8 +136,18 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
     % it would report a short y- or z-axis as grid.m. A periodic axis builds
     % no boundary rows, so it is not checked.
     if ~all(bcObj.isPeriodic)
-        if k < 2 || mod(k, 2) ~= 0 || k > 8
-            params = sprintf('Order of accuracy k must be 2, 4, 6, or 8 but k: %s was given.', mat2str(k));
+        % k is tested for type first: an empty or non-scalar k would make
+        % the comparisons below empty or elementwise, and an empty result
+        % slips through the if as false rather than being rejected.
+        if ~isnumeric(k) || ~isscalar(k) || k < 2 || mod(k, 2) ~= 0 || k > 8
+            % mat2str only takes numeric and logical input, so a k of some
+            % other class is described by its class instead.
+            if isnumeric(k) || islogical(k)
+                kText = mat2str(k);
+            else
+                kText = sprintf('a %s', class(k));
+            end
+            params = sprintf('Order of accuracy k must be 2, 4, 6, or 8 but k: %s was given.', kText);
             errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'BClhs', true, params);
         end
         for a = 1:dim
@@ -124,6 +172,31 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
                                          bcObj.beta(sides), bcObj.valid, errorObj);
         Abc{sides(1)} = localExpand(first1D, a, cells, bcObj.isPeriodic);
         Abc{sides(2)} = localExpand(last1D, a, cells, bcObj.isPeriodic);
+    end
+end
+
+function localCheckStruct(obj, name, fields, errorObj)
+% The object must be a scalar struct carrying every field this function
+% reads. Reporting the first missing field by name is more use than the
+% Octave error that would follow, which names the field but not the input.
+    if ~isstruct(obj) || ~isscalar(obj)
+        params = sprintf('%s must be a scalar struct; received class %s.', ...
+                         name, class(obj));
+        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BClhs', true, params);
+    end
+    for i = 1:numel(fields)
+        if ~isfield(obj, fields{i})
+            params = sprintf('%s is missing the field %s.', name, fields{i});
+            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BClhs', true, params);
+        end
+    end
+end
+
+function localCheckSideCount(values, numSides, name, errorObj)
+% One coefficient per side, as a column vector, the shape makeBC stores.
+    if ~isnumeric(values) || ~isequal(size(values), [numSides 1])
+        params = sprintf('%s needs to be a %dx1 vector', name, numSides);
+        errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'BClhs', true, params);
     end
 end
 

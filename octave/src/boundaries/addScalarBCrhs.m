@@ -17,6 +17,16 @@ function b = addScalarBCrhs(b, bcObj, valuesObj, rows, errorObj)
 % is nonzero, in increasing order, which is the order of the values in
 % v{s}. addScalarBC finds them this way.
 %
+% This function is part of the public interface, so it assumes nothing
+% about its inputs: a caller may build the objects by hand rather than with
+% makeBC and makeBCValues. It checks that both are structs holding the
+% fields read below, that the dimension is 1, 2, or 3, that isPeriodic is
+% logical with one flag per axis, that b is a numeric vector, and that
+% every index in rows addresses an entry b already has. That last one
+% matters: Octave grows a vector to fit an out-of-range assignment, so an
+% unchecked index would pad b with zeros and return a wrong right-hand side
+% without raising anything.
+%
 % Parameters:
 % output
 %         b : Right hand side with boundary conditions added
@@ -49,13 +59,45 @@ function b = addScalarBCrhs(b, bcObj, valuesObj, rows, errorObj)
     if nargin < 5
         errorObj = MOLE_errors();
     end
+    if nargin < 4
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BCrhs', true, ...
+                           'addScalarBCrhs expects b, bcObj, valuesObj, rows, and an optional error object.');
+    end
 
-    % Check whether the BC objects are usable before reading their fields
+    % Both objects may have been built by hand, so check they are structs
+    % with the fields read below before reading any of them.
+    localCheckStruct(bcObj, 'bcObj', {'valid', 'dim', 'isPeriodic'}, errorObj);
+    localCheckStruct(valuesObj, 'valuesObj', {'valid', 'v'}, errorObj);
+
+    % Check whether the BC objects are usable before reading their fields.
+    % This stays ahead of the shape checks, so an object flagged invalid is
+    % reported as such whatever else is wrong with it.
     if ~bcObj.valid || ~valuesObj.valid
         errorObj.log_error('MOLE_ERR_BC_NOT_APPLIED', 'BCrhs', true);
     end
 
-    numSides = 2*bcObj.dim;
+    dim = bcObj.dim;
+    if ~isscalar(dim) || ~isnumeric(dim) || ~any(dim == [1, 2, 3])
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'BCrhs', true, ...
+                           sprintf('bcObj.dim must be 1, 2, or 3; received %s.', mat2str(dim)));
+    end
+    if ~islogical(bcObj.isPeriodic)
+        errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'BCrhs', true);
+    end
+    if numel(bcObj.isPeriodic) ~= dim
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'BCrhs', true, ...
+                           sprintf('bcObj.isPeriodic needs %d flags, one per axis.', dim));
+    end
+
+    % b is assigned into below, so it must be something that can hold the
+    % values without changing shape.
+    if ~isnumeric(b) || ~isvector(b)
+        params = sprintf('b must be a numeric vector; received class %s with size %s.', ...
+                         class(b), mat2str(size(b)));
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BCrhs', true, params);
+    end
+
+    numSides = 2*dim;
     v = valuesObj.v;
 
     % The values and rows hold one vector per side, so both must be cell
@@ -81,7 +123,34 @@ function b = addScalarBCrhs(b, bcObj, valuesObj, rows, errorObj)
                                  s, s, numel(rows{s}), numel(v{s}));
                 errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BCrhs', true, params);
             end
+            % Every index must address an entry b already has. Octave grows
+            % a vector to fit an out-of-range assignment, so without this
+            % check a bad index pads b with zeros and returns a longer, and
+            % wrong, right-hand side with no error at all.
+            r = rows{s}(:);
+            if ~isnumeric(r) || any(r < 1 | r > numel(b) | r ~= fix(r))
+                params = sprintf(['rows{%d} must hold integer indices in 1 to %d; ' ...
+                                  'received %s'], s, numel(b), mat2str(r'));
+                errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BCrhs', true, params);
+            end
             b(rows{s}) = v{s};
+        end
+    end
+end
+
+function localCheckStruct(obj, name, fields, errorObj)
+% The object must be a scalar struct carrying every field this function
+% reads. Reporting the first missing field by name is more use than the
+% Octave error that would follow, which names the field but not the input.
+    if ~isstruct(obj) || ~isscalar(obj)
+        params = sprintf('%s must be a scalar struct; received class %s.', ...
+                         name, class(obj));
+        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BCrhs', true, params);
+    end
+    for i = 1:numel(fields)
+        if ~isfield(obj, fields{i})
+            params = sprintf('%s is missing the field %s.', name, fields{i});
+            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BCrhs', true, params);
         end
     end
 end

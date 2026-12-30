@@ -65,6 +65,16 @@ function valuesObj = makeBCValues(v, grid, errorObj)
     if nargin < 3
         errorObj = MOLE_errors();
     end
+    if nargin < 2
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'makeBCValues', true, ...
+                           'makeBCValues expects v, grid, and an optional error object.');
+    end
+
+    axisNames = 'mno';
+
+    % The grid is a user input, so check it carries the fields read below
+    % before reading any of them.
+    localCheckStruct(grid, 'grid', {'valid', 'dim', 'bc'}, errorObj);
 
     % Check whether the grid is valid before reading its fields
     if ~grid.valid
@@ -72,6 +82,20 @@ function valuesObj = makeBCValues(v, grid, errorObj)
     end
 
     dim = grid.dim;
+    if ~isscalar(dim) || ~isnumeric(dim) || ~any(dim == [1, 2, 3])
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'makeBCValues', true, ...
+                           sprintf('grid.dim must be 1, 2, or 3; received %s.', mat2str(dim)));
+    end
+    localCheckStruct(grid, 'grid', cellstr(axisNames(1:dim)'), errorObj);
+    localCheckStruct(grid.bc, 'grid.bc', {'isPeriodic'}, errorObj);
+    if ~islogical(grid.bc.isPeriodic)
+        errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'makeBCValues', true);
+    end
+    if numel(grid.bc.isPeriodic) ~= dim
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'makeBCValues', true, ...
+                           sprintf('grid.bc.isPeriodic needs %d flags, one per axis.', dim));
+    end
+
     numSides = 2*dim;
 
     % v holds one vector of values per side, so it must be a cell array.
@@ -107,4 +131,21 @@ function valuesObj = makeBCValues(v, grid, errorObj)
 
     valuesObj = struct('dim', dim, 'valid', grid.valid, ...
                        'isPeriodic', grid.bc.isPeriodic(:), 'v', {v});
+end
+
+function localCheckStruct(obj, name, fields, errorObj)
+% The input must be a scalar struct carrying every field this function
+% reads. Reporting the first missing field by name is more use than the
+% Octave error that would follow, which names the field but not the input.
+    if ~isstruct(obj) || ~isscalar(obj)
+        params = sprintf('%s must be a scalar struct; received class %s.', ...
+                         name, class(obj));
+        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'makeBCValues', true, params);
+    end
+    for i = 1:numel(fields)
+        if ~isfield(obj, fields{i})
+            params = sprintf('%s is missing the field %s.', name, fields{i});
+            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'makeBCValues', true, params);
+        end
+    end
 end

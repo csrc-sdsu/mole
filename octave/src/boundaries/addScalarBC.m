@@ -103,6 +103,17 @@ function [A, b] = addScalarBC(A, b, k, bcObj, valuesObj, errorObj)
     if nargin < 6
         errorObj = MOLE_errors();
     end
+    if nargin < 5
+        errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC', true, ...
+                           'addScalarBC expects A, b, k, bcObj, valuesObj, and an optional error object.');
+    end
+
+    % Both objects may have been built by hand, so check they are structs
+    % with the fields read below before reading any of them.
+    localCheckStruct(bcObj, 'bcObj', ...
+                     {'valid', 'dim', 'topology', 'isPeriodic'}, errorObj);
+    localCheckStruct(valuesObj, 'valuesObj', {'valid', 'dim'}, errorObj);
+
     % Check whether the BC objects are usable before reading their fields
     if ~bcObj.valid || ~valuesObj.valid
         errorObj.log_error('MOLE_ERR_BC_NOT_APPLIED', 'BC', true);
@@ -120,6 +131,34 @@ function [A, b] = addScalarBC(A, b, k, bcObj, valuesObj, errorObj)
     end
 
     dim = bcObj.dim;
+    if ~isscalar(dim) || ~isnumeric(dim) || ~any(dim == [1, 2, 3])
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'BC', true, ...
+                           sprintf('bcObj.dim must be 1, 2, or 3; received %s.', mat2str(dim)));
+    end
+    % The cell counts and periodic flags are read below to size the system.
+    allAxisNames = 'mno';
+    localCheckStruct(bcObj, 'bcObj', cellstr(allAxisNames(1:dim)'), errorObj);
+    if ~islogical(bcObj.isPeriodic)
+        errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'BC', true);
+    end
+    if numel(bcObj.isPeriodic) ~= dim
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'BC', true, ...
+                           sprintf('bcObj.isPeriodic needs %d flags, one per axis.', dim));
+    end
+    % k is passed on to addScalarBClhs, which needs it to be usable. It is
+    % checked for type here so the report names addScalarBC's own argument.
+    if ~isnumeric(k) || ~isscalar(k)
+        % mat2str only takes numeric and logical input, so a k of some
+        % other class is described by its class instead.
+        if isnumeric(k) || islogical(k)
+            kText = mat2str(k);
+        else
+            kText = sprintf('a %s of size %s', class(k), mat2str(size(k)));
+        end
+        errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'BC', true, ...
+                           sprintf('k must be a numeric scalar; received %s.', kText));
+    end
+
     numSides = 2*dim;
 
     % The coefficients and the values must describe the same grid: one
@@ -195,6 +234,23 @@ function [A, b] = addScalarBC(A, b, k, bcObj, valuesObj, errorObj)
     % same side order as the values
     if ~all(bcObj.isPeriodic)
         b = addScalarBCrhs(b, bcObj, valuesObj, rows, errorObj);
+    end
+end
+
+function localCheckStruct(obj, name, fields, errorObj)
+% The object must be a scalar struct carrying every field this function
+% reads. Reporting the first missing field by name is more use than the
+% Octave error that would follow, which names the field but not the input.
+    if ~isstruct(obj) || ~isscalar(obj)
+        params = sprintf('%s must be a scalar struct; received class %s.', ...
+                         name, class(obj));
+        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BC', true, params);
+    end
+    for i = 1:numel(fields)
+        if ~isfield(obj, fields{i})
+            params = sprintf('%s is missing the field %s.', name, fields{i});
+            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BC', true, params);
+        end
     end
 end
 
