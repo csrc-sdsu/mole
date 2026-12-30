@@ -1,13 +1,23 @@
+"""
+SPDX-License-Identifier: GPL-3.0-or-later
+© 2008-2024 San Diego State University Research Foundation (SDSURF).
+See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
+"""
+
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
 
-import numpy as np
 from scipy import sparse
 
-from .gradient import Gradient
+from ._utils import build_1d_mimetic_gradient, extract_grid_axes
+
 
 class BoundaryCondition(ABC):
+    """Base class for 1D, 2D, and 3D mimetic boundary condition operators."""
+
     @abstractmethod
-    def apply(self):
+    def apply(self) -> sparse.csr_matrix:
         """Subclasses must implement this."""
         raise NotImplementedError
 
@@ -20,7 +30,7 @@ class BoundaryCondition(ABC):
         """Returns True if the boundary condition is implemented."""
         return bc.apply != BoundaryCondition.apply
 
-    def __init__(self, grid, accuracy_order: int = 2):
+    def __init__(self, grid, accuracy_order: int = 2) -> None:
         self.grid = grid
         self.accuracy_order = accuracy_order
 
@@ -29,36 +39,37 @@ class BoundaryCondition(ABC):
                 f"BoundaryCondition currently supports 1D, 2D, and 3D grids. "
                 f"Got ndim={self.grid.ndim}"
             )
+        if self.accuracy_order not in (2, 4, 6):
+            raise ValueError(f"Unsupported order of accuracy: {self.accuracy_order}")
 
         self._configure_dimensions()
-        self._matrix = None
+        self._matrix: sparse.csr_matrix | None = None
 
     def _configure_dimensions(self) -> None:
+        cells, spacings = extract_grid_axes(self.grid)
+        self._spacings = spacings
         if self.grid.ndim == 1:
-            self.m = self.grid.num_cells
+            self.m = cells[0]
             self.n = None
             self.o = None
         elif self.grid.ndim == 2:
-            self.m, self.n = self.grid.num_cells
+            self.m, self.n = cells
             self.o = None
         else:
-            self.m, self.n, self.o = self.grid.num_cells
+            self.m, self.n, self.o = cells
 
     @property
-    def matrix(self):
+    def matrix(self) -> sparse.csr_matrix:
         if self._matrix is None:
             self._matrix = self.apply()
         return self._matrix
 
     def _spacing_for_dimension(self, axis: int) -> float:
-        spacing = self.grid.spacing
-        if self.grid.ndim == 1:
-            return spacing
-        if self.grid.ndim == 2:
-            return spacing[axis]
-        return spacing[axis]
+        return self._spacings[axis]
 
-    def _build_1d_robin_matrix(self, size: int, dx: float, a: float, b: float):
+    def _build_1d_robin_matrix(
+        self, size: int, dx: float, a: float, b: float
+    ) -> sparse.csr_matrix:
         A = sparse.lil_matrix((size + 2, size + 2), dtype=float)
         A[0, 0] = a
         A[-1, -1] = a
@@ -66,6 +77,6 @@ class BoundaryCondition(ABC):
         B = sparse.lil_matrix((size + 2, size + 1), dtype=float)
         B[0, 0] = -b
         B[-1, -1] = b
-        
-        G = Gradient(self.grid, self.accuracy_order).matrix
+
+        G = build_1d_mimetic_gradient(size, dx, self.accuracy_order)
         return (A + B @ G).tocsr()
