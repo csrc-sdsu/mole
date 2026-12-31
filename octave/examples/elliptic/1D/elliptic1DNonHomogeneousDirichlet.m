@@ -1,34 +1,102 @@
-% ====================== Test 2 =====================
-% 1D Poisson BVP: Dirichlet, Dirichlet Non-Homogeneous BC
-% - u'' = 1, 0 < x < 1, u(0) = 1/2, u(1) = 1/2
-% exact solution: u(x) = (-x^2 + x + 1)/2
-% ===================================================
-% example that uses addScalarBC1D
+%% 1D Poisson with Non-Homogeneous Dirichlet Boundaries
 %
+% Solve the boundary value problem
+%
+%     -u'' = 1,  0 < x < 1,  u(0) = 1/2,  u(1) = 1/2,
+%
+% whose exact solution is u(x) = (-x^2 + x + 1)/2. This is the homogeneous
+% Dirichlet case with the boundary values moved off zero, so only the
+% right-hand side of the condition changes.
+%
+% ----------------------------------------------------------------------------
+% SPDX-License-Identifier: GPL-3.0-or-later
+% © 2008-2024 San Diego State University Research Foundation (SDSURF).
+% See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
+% ----------------------------------------------------------------------------
+
 close all; clc;
 
-addpath(genpath('../../src/old_version'));
+%% Library Paths
+exampleDir = fileparts(mfilename('fullpath'));
+octaveDir = fileparts(fileparts(fileparts(exampleDir)));
+addpath(fullfile(octaveDir, 'src', 'grids'));
+addpath(fullfile(octaveDir, 'src', 'sys'));
+addpath(fullfile(octaveDir, 'src', 'operators'));
+addpath(fullfile(octaveDir, 'src', 'boundaries'));
 
-k = 2;
-bvp = 2;
-m = 2*k+1; 
-dx = 1/m;
-% centers and vertices
-xc = [0 dx/2:dx:1-dx/2 1]';
+% Report unexpected results through the MOLE error catalog.
+exampleErrors = MOLE_errors();
+
+%% Problem Parameters
+k = 2;          % Order of accuracy.
+bvp = 2;        % Figure number, kept from the original test numbering.
+m = 2*k + 1;    % Cells. The Laplacian needs at least 2*k + 1 of them.
+dx = 1/m;       % Cell width on the unit interval.
+
+%% Grid Setup
+% No periodic flag is given, so both ends of x are boundaries.
+grid = validateGrid(struct('topology', 'uniform', 'm', m, 'dx', dx));
+
+% The unknowns of the system: the m cell centers plus the two boundary
+% points. The grid owns these coordinates, so they are not rebuilt here.
+xc = grid.centers.X;
+
+%% Boundary Conditions
+% Each side carries a0*u + b0*du/dn = g, with the sides ordered
+% [left; right] and du/dn the outward normal derivative.
+alpha = [1; 1];         % a0: nonzero on both ends makes this Dirichlet.
+beta  = [0; 0];         % b0: no normal-derivative term.
+v     = {1/2; 1/2};     % g:  the prescribed value of u at each end.
+
+bcObj     = makeBC(alpha, beta, grid);
+valuesObj = makeBCValues(v, grid);
+
+%% Linear System
+ue = 0.5*(-xc.*xc + xc + 1);        % Exact solution, for comparison.
+A = -lap(k, grid);                  % -u'' discretized at the unknowns.
+b = ones(size(A, 2), 1);            % Right-hand side f = 1.
+
+% Replace the two boundary rows of A and entries of b with the conditions.
+[A0, b0] = addScalarBC(A, b, k, bcObj, valuesObj);
+
+%% Solve
+ua = A0\b0;                         % Approximate solution.
+
+%% Validation
+% A coarse gate on a coarse grid: it catches a conversion that broke, it is
+% not a convergence test.
+tol = 0.1;
+if ~(grid.valid)
+    details = 'The grid did not validate.';
+    exampleErrors.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', ...
+        'elliptic1DNonHomogeneousDirichlet', true, details);
+end
+if ~(isequal(size(A0, 1), numel(xc)))
+    details = sprintf('Expected a %d by %d system; received %s.', ...
+                      numel(xc), numel(xc), mat2str(size(A0)));
+    exampleErrors.log_error('MOLE_ERR_OP_INPUT_SIZE_MISMATCH', ...
+        'elliptic1DNonHomogeneousDirichlet', true, details);
+end
+if ~(all(isfinite(ua)))
+    details = 'The computed solution contains non-finite values.';
+    exampleErrors.log_error('MOLE_ERR_NAN_VALUE', ...
+        'elliptic1DNonHomogeneousDirichlet', true, details);
+end
+if ~(max(abs(ua - ue)) <= tol)
+    details = sprintf('Maximum error %.3e exceeds the tolerance %.3e.', ...
+                      max(abs(ua - ue)), tol);
+    exampleErrors.log_error('MOLE_ERR_GRID_CONSTRUCTION_FAILED', ...
+        'elliptic1DNonHomogeneousDirichlet', true, details);
+end
+
+%% Results
+fprintf('Cells: %d, unknowns: %d\n', m, numel(xc));
+fprintf('Maximum error: %.3e\n', max(abs(ua - ue)));
+
 t = '- u" = 1, 0 < x < 1, u(0) = 1/2, u(1) = 1/2, with exact solution u(x) = (-x^2 + x +1)/2';
-ue = 0.5*(-xc.*xc + xc + 1); % exact solution
-dc = [1;1];
-nc = [0;0];
-v = [1/2;1/2];
-A = - lap(k,m,dx);
-b = ones(size(A,2),1);
-[A0,b0] = addScalarBC1D(A,b,k,m,dx,dc,nc,v);
-ua = A0\b0; % approximate solution
-
-% plot
 figure(bvp)
-plot(xc,ue,'b*',xc,ua,'ro');
-title(t); %,'interpreter','latex');
+plot(xc, ue, 'b*', xc, ua, 'ro');
+title(t);
 xlabel('x');
 ylabel('u');
-legend({'exact','approx'});
+legend({'exact', 'approx'});
