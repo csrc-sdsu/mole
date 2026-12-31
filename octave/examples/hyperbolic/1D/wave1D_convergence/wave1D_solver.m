@@ -7,9 +7,10 @@ function [R_error, dx, u_num_centers, x_centers] = wave1D_solver(m,dt)
 %
 %   Input:
 %       m : Number of cells in the spatial grid.
+%       dt : Time step size.
 %
 %   Outputs:
-%       R _error      : Discrete Relative L2 norm error against exact solution.
+%       R_error       : Discrete Relative L2 norm error against exact solution.
 %       dx            : Grid spacing.
 %       u_num_centers : Numerical solution vector (interior points).
 %       x_centers     : Coordinate vector of cell centers.
@@ -31,9 +32,14 @@ function [R_error, dx, u_num_centers, x_centers] = wave1D_solver(m,dt)
     % =========================================================================
     % 2. Mimetic Operators Setup
     % =========================================================================
+    % Build the MOLE grid the operator is defined on. The domain [0, 1]
+    % already starts at the origin, so no shift is needed. No periodic flag
+    % is given, so both ends of x are boundaries.
+    grid = validateGrid(struct('topology', 'uniform', 'm', m, 'dx', dx));
+
     % Initialize Mimetic Laplacian operator
     % Size is (m+2) x (m+2) to accommodate boundary values (ghost points)
-    L = lap(k, m, dx);
+    L = lap(k, grid);
 
     % Impose Boundary Conditions on the operator matrix (Dirichlet u=0)
     % This ensures the operator behaves correctly at the edges.

@@ -51,7 +51,11 @@
 % =========================================================================
 clear; clc; close all;
 
-addpath(genpath('../../../src/old_version'));
+exampleDir = fileparts(mfilename('fullpath'));
+octaveDir = fileparts(fileparts(fileparts(fileparts(exampleDir))));
+addpath(fullfile(octaveDir, 'src', 'grids'));
+addpath(fullfile(octaveDir, 'src', 'sys'));
+addpath(fullfile(octaveDir, 'src', 'operators'));
 
 fprintf('Running Comparative Convergence Test (Mimetic vs FD)\n');
 fprintf('--------------------------------------------------\n');

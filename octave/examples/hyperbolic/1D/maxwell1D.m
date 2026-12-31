@@ -1,7 +1,11 @@
 % Solution to 1D Maxwell's equations using mimetic operators and leapfrog
 clear; clc; close all;
 
-addpath(genpath('../../src/old_version'));
+exampleDir = fileparts(mfilename('fullpath'));
+octaveDir = fileparts(fileparts(fileparts(exampleDir)));
+addpath(fullfile(octaveDir, 'src', 'grids'));
+addpath(fullfile(octaveDir, 'src', 'sys'));
+addpath(fullfile(octaveDir, 'src', 'operators'));
 
 nt = 150;         % number of time steps
 m = 100;          % number of cells
@@ -16,8 +20,13 @@ xB = west : dx : east;
 
 % Mimetic operators
 k = 2; % Order of accuracy
-D = dt*div(k, m, dx);
-G = dt*grad(k, m, dx);
+
+% MOLE grid both operators are defined on: m uniform cells of width dx.
+% Named moleGrid, not grid, because this script also calls the grid command.
+moleGrid = validateGrid(struct('topology', 'uniform', 'm', m, 'dx', dx));
+
+D = dt*div(k, moleGrid);
+G = dt*grad(k, moleGrid);
 
 % Initialize magnetic field
 B = zeros(m+1, 1);

@@ -3,7 +3,11 @@
 clc
 close all
 
-addpath(genpath('../../src/old_version'))
+exampleDir = fileparts(mfilename('fullpath'));
+octaveDir = fileparts(fileparts(fileparts(exampleDir)));
+addpath(fullfile(octaveDir, 'src', 'grids'));
+addpath(fullfile(octaveDir, 'src', 'sys'));
+addpath(fullfile(octaveDir, 'src', 'operators'));
 
 % Spatial discretization
 k = 4;         % Order of accuracy (spatial)
@@ -16,8 +20,14 @@ verlet = 1;    % If verlet = 0 then it uses 4th order accurate for time (FR)
 
 xgrid = [a a+dx/2 : dx : b-dx/2 b];
 
+% MOLE grid the operator is defined on. Its own coordinates start at the
+% origin, but only the spacing dx is read here; xgrid above carries the
+% shifted domain [a, b] used by the initial condition and the plots.
+% Named moleGrid, not grid, because this script also calls the grid command.
+moleGrid = validateGrid(struct('topology', 'uniform', 'm', m, 'dx', dx));
+
 % Mimetic operator (Laplacian)
-L = lap(k, m, dx);
+L = lap(k, moleGrid);
 
 % Wave propagation speed
 c = 100;  % (T/p) Tension over density
