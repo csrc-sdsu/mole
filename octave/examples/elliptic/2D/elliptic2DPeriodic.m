@@ -1,44 +1,128 @@
-% ====================== Test 2 =====================
-% 2D Poisson BVP: Periodic, Periodic domain
-% u_xx + u_yy = exp(- 10(x^2 + y^2)), -1 < x,y < 1, 
-% BC: periodic
-% exact solution: unknown
-% ===================================================
-% example that does not use addScalarBC2D
+%% 2D Poisson on a Doubly Periodic Domain
 %
+% Solve
+%
+%     u_xx + u_yy = exp(-10*(x^2 + y^2)),  -1 < x,y < 1,
+%
+% with both axes periodic. There is no closed-form solution to compare
+% against, so this example shows the setup and the shape of the result
+% rather than an error.
+%
+% With every axis periodic the problem has no boundary at all, and the
+% solution is determined only up to an additive constant, so it is pinned
+% at the center point at the end.
+%
+% Note how periodicity is requested: the grid is told, through isPeriodic.
+% The coefficients below are all zero exactly as they were before, but they
+% no longer cause anything -- makeBC skips the sides of a periodic axis
+% without reading or judging what was passed there.
+%
+% The domain runs from -1 to 1 while a MOLE grid always starts at the
+% origin, so the grid supplies the spacing and the coordinates are shifted
+% onto the physical domain below.
+%
+% ----------------------------------------------------------------------------
+% SPDX-License-Identifier: GPL-3.0-or-later
+% © 2008-2024 San Diego State University Research Foundation (SDSURF).
+% See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
+% ----------------------------------------------------------------------------
+
 close all; clc;
 
-addpath(genpath('../../src/old_version'));
+%% Library Paths
+exampleDir = fileparts(mfilename('fullpath'));
+octaveDir = fileparts(fileparts(fileparts(exampleDir)));
+addpath(fullfile(octaveDir, 'src', 'grids'));
+addpath(fullfile(octaveDir, 'src', 'sys'));
+addpath(fullfile(octaveDir, 'src', 'operators'));
+addpath(fullfile(octaveDir, 'src', 'boundaries'));
 
-k = 2;
-bvp = 2;
-m = 49; % it should be odd
-n = m+2; % it should be odd
-dx = 2/m;
+% Report unexpected results through the MOLE error catalog.
+exampleErrors = MOLE_errors();
+
+%% Problem Parameters
+k = 2;          % Order of accuracy.
+bvp = 2;        % Figure number, kept from the original test numbering.
+m = 49;         % Cells along x; it should be odd.
+n = m + 2;      % Cells along y; it should be odd.
+dx = 2/m;       % The domain is [-1, 1] in both directions, so length 2.
 dy = 2/n;
-% centers and vertices
-xc = (-1+dx/2:dx:1-dx/2)';
-yc = (-1+dy/2:dy:1-dy/2)';
-[Y,X] = meshgrid(yc,xc);
-% t = 'u_xx + u_yy = exp(-10(x^2+y^2)), -1 < x,y < 1, periodic boundary conditions. Unknown exact solution';
-dc = [0;0;0;0];
-nc = [0;0;0;0];
-bcl = 0; bcr = 0; bcb = 0; bct = 0;
-v = {bcl;bcr;bcb;bct};
-A = - lap2D(k,m,dx,n,dy,dc,nc);
-b = - exp(-10*(X.^2 + Y.^2));
-src = - exp(-10*(X.^2 + Y.^2));
-b = reshape(b,[],1);
-[A0,b0] = addScalarBC2D(A,b,k,m,dx,n,dy,dc,nc,v);
-ua = A0\b0; % approximate solution
-ua = reshape(ua,m,n);
-ua = ua - ua((m+1)/2,(n+1)/2);
+
+%% Grid Setup
+% One flag per axis, ordered [x; y]: both wrap around.
+grid = validateGrid(struct('topology', 'uniform', 'm', m, 'n', n, ...
+                           'dx', dx, 'dy', dy, ...
+                           'bc', struct('isPeriodic', [true; true])));
+
+% The unknowns of the system, an m by n array: a periodic axis contributes
+% only its cell centers, so the boundary entries of the grid's coordinate
+% arrays are dropped. Subtracting 1 moves the grid onto [-1, 1].
+X = grid.centers.X(2:end-1, 2:end-1) - 1;
+Y = grid.centers.Y(2:end-1, 2:end-1) - 1;
+
+%% Boundary Conditions
+% Every side lies on a periodic axis, so none of these is read. The slots
+% are kept so that the side order [left; right; bottom; top] never changes.
+alpha = [0; 0; 0; 0];
+beta  = [0; 0; 0; 0];
+bcl = []; bcr = []; bcb = []; bct = [];
+v = {bcl; bcr; bcb; bct};
+
+bcObj     = makeBC(alpha, beta, grid);
+valuesObj = makeBCValues(v, grid);
+
+%% Linear System
+src = -exp(-10*(X.^2 + Y.^2));      % Source term, kept for plotting.
+A = -lap2D(k, grid);                % -(u_xx + u_yy) at the cell centers.
+b = reshape(src, [], 1);
+
+% With every axis periodic there are no boundary rows to replace, so A and
+% b come back untouched. The call is kept to show the pattern holds.
+[A0, b0] = addScalarBC(A, b, k, bcObj, valuesObj);
+
+%% Solve
+ua = A0\b0;                 % One of infinitely many solutions.
+ua = reshape(ua, m, n);
+
+% Pin the free constant by setting the center point to zero.
+ua = ua - ua((m+1)/2, (n+1)/2);
+
+%% Validation
+% There is no exact solution here, so the checks are structural: the right
+% problem was set up and the solve produced usable numbers.
+if ~(grid.valid)
+    details = 'The grid did not validate.';
+    exampleErrors.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', ...
+        'elliptic2DPeriodic', true, details);
+end
+if ~(isequal(grid.bc.isPeriodic, [true; true]))
+    details = 'Both axes must be periodic in this example.';
+    exampleErrors.log_error('MOLE_ERR_GRID_CONSTRUCTION_FAILED', ...
+        'elliptic2DPeriodic', true, details);
+end
+if ~(isequal(size(A0, 1), m*n))
+    details = sprintf('Two periodic axes give a %d by %d system; received %s.', ...
+                      m*n, m*n, mat2str(size(A0)));
+    exampleErrors.log_error('MOLE_ERR_OP_INPUT_SIZE_MISMATCH', ...
+        'elliptic2DPeriodic', true, details);
+end
+if ~(all(all(isfinite(ua))))
+    details = 'The computed solution contains non-finite values.';
+    exampleErrors.log_error('MOLE_ERR_NAN_VALUE', ...
+        'elliptic2DPeriodic', true, details);
+end
+
+%% Results
+fprintf('Cells: %d by %d, unknowns: %d (no boundary points on a periodic axis)\n', ...
+        m, n, numel(ua));
+fprintf('Solution range after pinning the center: [%.4f, %.4f]\n', ...
+        min(min(ua)), max(max(ua)));
 
 figure(bvp)
-surf(X,Y,ua);
+surf(X, Y, ua);
 title('Approximate Solution: 2D Poisson with Periodic BC');
 shading interp;
 figure(bvp+10)
-surf(X,Y,src);
+surf(X, Y, src);
 title('Source term: 2D Poisson with Periodic BC');
 shading interp;
