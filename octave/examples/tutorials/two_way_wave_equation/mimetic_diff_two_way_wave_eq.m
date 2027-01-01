@@ -86,7 +86,12 @@ for cell_index = 1 : numel(num_cells)
     analytic_md = u(grid_md', (t+1) * dt);
 
     %% Mimetic Scheme Matrix L
-    L = lap(k,m,dx);    % mimetic Laplacian operator
+    % MOLE grid the operator is defined on, rebuilt each pass because m and dx
+    % change with the cell count. Only its spacing is read; grid_md above
+    % carries the [west, east] coordinates. Named moleGrid to stay distinct.
+    moleGrid = validateGrid(struct('topology', 'uniform', 'm', m, 'dx', dx));
+
+    L = lap(k,moleGrid);    % mimetic Laplacian operator
     L = r2_md * L;      % premultiply by dt^2 * c^2, knowing dx is already in L
 
     U1_md = U0_md + (0.5 * L * U0_md);  % First step, Euler

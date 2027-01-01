@@ -93,7 +93,11 @@ clc
 close all
 clear
 
-addpath(genpath('../../../src/old_version'));
+exampleDir = fileparts(mfilename('fullpath'));
+octaveDir = fileparts(fileparts(fileparts(exampleDir)));
+addpath(fullfile(octaveDir, 'src', 'grids'));
+addpath(fullfile(octaveDir, 'src', 'sys'));
+addpath(fullfile(octaveDir, 'src', 'operators'));
 
 %% Problem definition - These values aremimicked in the FD and MD functions
 k    = 2;        % Mimetic Order of Accuracy, can change to 4,6,8
