@@ -38,7 +38,8 @@ function G = grad3D(k, grid, errorObj)
     end
     if nargin < 2
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'grad3D', true, ...
-                           'grad3D expects k, grid, and an optional error object.');
+                           ['grad3D expects k, grid, and an optional ' ...
+                            'error object.']);
     end
     if ~grid.valid
         errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'grad3D', true);
@@ -49,8 +50,10 @@ function G = grad3D(k, grid, errorObj)
     end
     % Check the flag count before indexing any individual axis.
     if numel(grid.bc.isPeriodic) ~= 3
-        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'grad3D', true, ...
-                           'Three periodic flags are required, one for each axis.');
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'grad3D', ...
+                           true, ...
+                           ['Three periodic flags are required, one for ' ...
+                            'each axis.']);
     end
     % The periodic flags must be logical; numeric 0 or 1 values are rejected
     % even when there are three of them.

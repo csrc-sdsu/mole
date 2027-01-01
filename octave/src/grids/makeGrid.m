@@ -22,14 +22,17 @@ function grid = makeGrid(varargin)
     % Coordinate arrays use ndgrid layout. Complete curvilinear geometry
     % requires nodes.X and nodes.Y, together with nodes.Z in three dimensions.
     %
-    % Name/value pairs can be supplied in any order. Repeated field names overwrite
-    % previously supplied values. After parsing all pairs, the grid values are validated.
+    % Name/value pairs can be supplied in any
+    % order. Repeated field names overwrite
+    % previously supplied values. After parsing
+    % all pairs, the grid values are validated.
     %
-    % ----------------------------------------------------------------------------
+    % ------------------------------------------------------------------------
     % SPDX-License-Identifier: GPL-3.0-or-later
     % © 2008-2024 San Diego State University Research Foundation (SDSURF).
-    % See LICENSE file or https://www.gnu.org/licenses/gpl-3.0.html for details.
-    % ----------------------------------------------------------------------------
+    % See LICENSE file or
+    % https://www.gnu.org/licenses/gpl-3.0.html for details.
+    % ------------------------------------------------------------------------
     addpath(fullfile(fileparts(mfilename('fullpath')), '..', 'sys'));
 	errorObj = MOLE_errors();
     if nargin == 1 && isstruct(varargin{1})
@@ -44,7 +47,8 @@ function grid = makeGrid(varargin)
             	grid.(char(name)) = value;
             else
             	params = sprintf('Name: %s , Value: %s ', name, value)
-            	errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', 'makeGrid', true, params)
+            	errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', 'makeGrid', ...
+                                true, params)
             end
         end
     end
@@ -53,11 +57,13 @@ function grid = makeGrid(varargin)
 end
 
 function validateNumArgs(nargin, errorObj)
-	%This function vaildates that the number of arguments are pairs if not it logs
+	%This function vaildates that the number
+	%of arguments are pairs if not it logs
     %stops execution
 	if mod(nargin, 2) ~= 0
     	params = sprintf('number of arguments: %d', nargin);
-    	errorObj.log_error('MAKE_GRID_INVALID_INPUT_ARGS', 'makeGrid', true, params);
+    	errorObj.log_error('MAKE_GRID_INVALID_INPUT_ARGS', 'makeGrid', true, ...
+                        params);
     else
 		  return;
     end

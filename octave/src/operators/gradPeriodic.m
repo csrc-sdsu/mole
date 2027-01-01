@@ -31,19 +31,24 @@ function G = gradPeriodic(k, grid, errorObj)
 
     % Check whether the grid is valid
     if ~grid.valid
-        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'gradPeriodic', true);
+        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'gradPeriodic', ...
+                           true);
     end
 
     % Check the order of accuracy: only k = 2, 4, 6, and 8 are implemented.
     if k < 2 || mod(k, 2) ~= 0 || k > 8
-        params = sprintf('Order of accuracy k must be 2, 4, 6, or 8 but k: %s was given.', mat2str(k));
-        errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'gradPeriodic', true, params);
+        params = sprintf(['Order of accuracy k must be 2, 4, 6, or 8 but ' ...
+                          'k: %s was given.'], mat2str(k));
+        errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'gradPeriodic', ...
+                           true, params);
 
     end
     % Check the number of cells: the gradient needs at least 2*k cells.
     if grid.m < 2*k
-        params = sprintf('grid.m and k must meet m >= %s for k = %s',num2str(2*k), mat2str(k));
-        errorObj.log_error('MOLE_ERR_OP_INSUFFICIENT_CELLS', 'gradPeriodic', true, params);
+        params = sprintf('grid.m and k must meet m >= %s for k = %s', ...
+                         num2str(2*k), mat2str(k));
+        errorObj.log_error('MOLE_ERR_OP_INSUFFICIENT_CELLS', ...
+                           'gradPeriodic', true, params);
     end
     m = grid.m;
     dx = grid.dx;
@@ -70,7 +75,8 @@ function G = gradPeriodic(k, grid, errorObj)
             V(1:5) = [-25/384, 75/64, -75/64, 25/384, -3/640]; V(end) = 3/640;
 
         case 8
-            V(1:6) = [-245/3072, 1225/1024, -1225/1024, 245/3072, -49/5120, 5/7168]; V(end-1) = -5/7168; V(end) = 49/5120;
+            V(1:6) = [-245/3072, 1225/1024, -1225/1024, 245/3072, ...
+                      -49/5120, 5/7168]; V(end-1) = -5/7168; V(end) = 49/5120;
     end
 
     G = V(idx);

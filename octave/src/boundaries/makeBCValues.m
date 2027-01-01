@@ -67,7 +67,8 @@ function valuesObj = makeBCValues(v, grid, errorObj)
     end
     if nargin < 2
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'makeBCValues', true, ...
-                           'makeBCValues expects v, grid, and an optional error object.');
+                           ['makeBCValues expects v, grid, and an ' ...
+                            'optional error object.']);
     end
 
     axisNames = 'mno';
@@ -78,13 +79,16 @@ function valuesObj = makeBCValues(v, grid, errorObj)
 
     % Check whether the grid is valid before reading its fields
     if ~grid.valid
-        errorObj.log_error('MOLE_ERR_BC_GRID_HAS_ERRORS', 'makeBCValues', true);
+        errorObj.log_error('MOLE_ERR_BC_GRID_HAS_ERRORS', 'makeBCValues', ...
+                           true);
     end
 
     dim = grid.dim;
     if ~isscalar(dim) || ~isnumeric(dim) || ~any(dim == [1, 2, 3])
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'makeBCValues', true, ...
-                           sprintf('grid.dim must be 1, 2, or 3; received %s.', mat2str(dim)));
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'makeBCValues', ...
+                           true, ...
+                           sprintf(['grid.dim must be 1, 2, or 3; ' ...
+                                    'received %s.'], mat2str(dim)));
     end
     localCheckStruct(grid, 'grid', cellstr(axisNames(1:dim)'), errorObj);
     localCheckStruct(grid.bc, 'grid.bc', {'isPeriodic'}, errorObj);
@@ -92,8 +96,10 @@ function valuesObj = makeBCValues(v, grid, errorObj)
         errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'makeBCValues', true);
     end
     if numel(grid.bc.isPeriodic) ~= dim
-        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'makeBCValues', true, ...
-                           sprintf('grid.bc.isPeriodic needs %d flags, one per axis.', dim));
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', ...
+                           'makeBCValues', true, ...
+                           sprintf(['grid.bc.isPeriodic needs %d flags, ' ...
+                                    'one per axis.'], dim));
     end
 
     numSides = 2*dim;
@@ -101,7 +107,8 @@ function valuesObj = makeBCValues(v, grid, errorObj)
     % v holds one vector of values per side, so it must be a cell array.
     if ~iscell(v) || ~isequal(size(v), [numSides 1])
         params = sprintf('v needs to be a %dx1 cell array', numSides);
-        errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'makeBCValues', true, params);
+        errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'makeBCValues', ...
+                           true, params);
     end
 
     % Cell count of each axis, x first, and its number of points: the cell
@@ -125,7 +132,8 @@ function valuesObj = makeBCValues(v, grid, errorObj)
         count = prod(numPoints(1:a-1))*prod(cells(a+1:end));
         if ~isnumeric(v{s}) || ~isequal(size(v{s}), [count 1])
             params = sprintf('v{%d} needs to be a %dx1 vector', s, count);
-            errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'makeBCValues', true, params);
+            errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', ...
+                               'makeBCValues', true, params);
         end
     end
 
@@ -140,12 +148,14 @@ function localCheckStruct(obj, name, fields, errorObj)
     if ~isstruct(obj) || ~isscalar(obj)
         params = sprintf('%s must be a scalar struct; received class %s.', ...
                          name, class(obj));
-        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'makeBCValues', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'makeBCValues', ...
+                           true, params);
     end
     for i = 1:numel(fields)
         if ~isfield(obj, fields{i})
             params = sprintf('%s is missing the field %s.', name, fields{i});
-            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'makeBCValues', true, params);
+            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', ...
+                               'makeBCValues', true, params);
         end
     end
 end

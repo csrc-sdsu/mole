@@ -79,7 +79,8 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
     end
     if nargin < 2
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BClhs', true, ...
-                           'addScalarBClhs expects k, bcObj, and an optional error object.');
+                           ['addScalarBClhs expects k, bcObj, and an ' ...
+                            'optional error object.']);
     end
 
     axisNames = 'mno';
@@ -88,7 +89,8 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
     % bcObj may have been built by hand, so check it is a struct with the
     % fields read below before reading any of them. Without this a bad
     % input fails with an Octave error that names no MOLE cause.
-    localCheckStruct(bcObj, 'bcObj', {'valid', 'dim', 'isPeriodic', 'alpha', 'beta'}, errorObj);
+    localCheckStruct(bcObj, 'bcObj', {'valid', 'dim', 'isPeriodic', ...
+                     'alpha', 'beta'}, errorObj);
 
     % Check whether the BC object is usable before reading its fields. This
     % stays ahead of the shape checks: an object flagged invalid is
@@ -100,12 +102,14 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
     dim = bcObj.dim;
     if ~isscalar(dim) || ~isnumeric(dim) || ~any(dim == [1, 2, 3])
         errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'BClhs', true, ...
-                           sprintf('bcObj.dim must be 1, 2, or 3; received %s.', mat2str(dim)));
+                           sprintf(['bcObj.dim must be 1, 2, or 3; ' ...
+                                    'received %s.'], mat2str(dim)));
     end
 
     % The cell count and step size of every axis the dimension claims.
     localCheckStruct(bcObj, 'bcObj', ...
-                     [cellstr(axisNames(1:dim)'); stepNames(1:dim)'], errorObj);
+                     [cellstr(axisNames(1:dim)'); stepNames(1:dim)'], ...
+                      errorObj);
 
     % One periodic flag per axis, logical as elsewhere in MOLE: numeric 0
     % and 1 are rejected even when the count is right.
@@ -113,8 +117,10 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
         errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'BClhs', true);
     end
     if numel(bcObj.isPeriodic) ~= dim
-        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'BClhs', true, ...
-                           sprintf('bcObj.isPeriodic needs %d flags, one per axis.', dim));
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'BClhs', ...
+                           true, ...
+                           sprintf(['bcObj.isPeriodic needs %d flags, ' ...
+                                    'one per axis.'], dim));
     end
 
     % One coefficient per side, checked before bcObj.alpha(sides) indexes
@@ -147,14 +153,19 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
             else
                 kText = sprintf('a %s', class(k));
             end
-            params = sprintf('Order of accuracy k must be 2, 4, 6, or 8 but k: %s was given.', kText);
-            errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'BClhs', true, params);
+            params = sprintf(['Order of accuracy k must be 2, 4, 6, or 8 ' ...
+                              'but k: %s was given.'], kText);
+            errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'BClhs', true, ...
+                               params);
         end
         for a = 1:dim
             if ~bcObj.isPeriodic(a) && cells(a) < 2*k
-                params = sprintf('grid.%s and k must meet %s >= %s for k = %s', ...
-                                 axisNames(a), axisNames(a), num2str(2*k), mat2str(k));
-                errorObj.log_error('MOLE_ERR_OP_INSUFFICIENT_CELLS', 'BClhs', true, params);
+                params = sprintf(['grid.%s and k must meet %s >= %s for ' ...
+                                  'k = %s'], ...
+                                 axisNames(a), axisNames(a), num2str(2*k), ...
+                                     mat2str(k));
+                errorObj.log_error('MOLE_ERR_OP_INSUFFICIENT_CELLS', ...
+                                   'BClhs', true, params);
             end
         end
     end
@@ -168,8 +179,10 @@ function Abc = addScalarBClhs(k, bcObj, errorObj)
             continue;
         end
         sides = [2*a - 1, 2*a];
-        [first1D, last1D] = localAxisLhs(k, cells(a), steps(a), bcObj.alpha(sides), ...
-                                         bcObj.beta(sides), bcObj.valid, errorObj);
+        [first1D, last1D] = localAxisLhs(k, cells(a), steps(a), ...
+         bcObj.alpha(sides), ...
+                                         bcObj.beta(sides), bcObj.valid, ...
+                                             errorObj);
         Abc{sides(1)} = localExpand(first1D, a, cells, bcObj.isPeriodic);
         Abc{sides(2)} = localExpand(last1D, a, cells, bcObj.isPeriodic);
     end
@@ -182,12 +195,14 @@ function localCheckStruct(obj, name, fields, errorObj)
     if ~isstruct(obj) || ~isscalar(obj)
         params = sprintf('%s must be a scalar struct; received class %s.', ...
                          name, class(obj));
-        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BClhs', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BClhs', true, ...
+                           params);
     end
     for i = 1:numel(fields)
         if ~isfield(obj, fields{i})
             params = sprintf('%s is missing the field %s.', name, fields{i});
-            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BClhs', true, params);
+            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BClhs', ...
+                               true, params);
         end
     end
 end
@@ -196,7 +211,8 @@ function localCheckSideCount(values, numSides, name, errorObj)
 % One coefficient per side, as a column vector, the shape makeBC stores.
     if ~isnumeric(values) || ~isequal(size(values), [numSides 1])
         params = sprintf('%s needs to be a %dx1 vector', name, numSides);
-        errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'BClhs', true, params);
+        errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'BClhs', true, ...
+                           params);
     end
 end
 
@@ -221,7 +237,8 @@ function [Al, Ar] = localAxisLhs(k, m, dx, alpha, beta, valid, errorObj)
     % once.
     Bl = sparse(m+2, m+1);
     Br = sparse(m+2, m+1);
-    G = gradNonPeriodic(k, struct('valid', valid, 'm', m, 'dx', dx), errorObj);
+    G = gradNonPeriodic(k, struct('valid', valid, 'm', m, 'dx', dx), ...
+                        errorObj);
     if beta(1) ~= 0; Bl(1,1) = -beta(1); end
     if beta(2) ~= 0; Br(end,end) = beta(2); end
 
@@ -242,7 +259,8 @@ function S = localExpand(side1D, sideAxis, cells, isPeriodic)
         if a == sideAxis
             factors{a} = side1D;
         else
-            factors{a} = localAxisIdentity(cells(a), isPeriodic(a), a > sideAxis);
+            factors{a} = localAxisIdentity(cells(a), isPeriodic(a), ...
+                                           a > sideAxis);
         end
     end
     S = factors{numAxes};

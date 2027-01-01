@@ -37,9 +37,11 @@ function L = lap3D(k, grid, errorObj)
     end
     if nargin < 2
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'lap3D', true, ...
-                           'lap3D expects k, grid, and an optional error object.');
+                           ['lap3D expects k, grid, and an optional ' ...
+                            'error object.']);
     end
-    % Check the grid before the cell-count check below reads grid.n and grid.o.
+    % Check the grid before the cell-count
+    % check below reads grid.n and grid.o.
     if ~grid.valid
         errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'lap3D', true);
     end
@@ -48,8 +50,10 @@ function L = lap3D(k, grid, errorObj)
                            'lap3D requires a three-dimensional grid.');
     end
     if numel(grid.bc.isPeriodic) ~= 3
-        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'lap3D', true, ...
-                           'Three periodic flags are required, one for each axis.');
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'lap3D', ...
+                           true, ...
+                           ['Three periodic flags are required, one for ' ...
+                            'each axis.']);
     end
     % The periodic flags must be logical; numeric 0 or 1 values are rejected
     % even when there are three of them.
@@ -58,17 +62,22 @@ function L = lap3D(k, grid, errorObj)
     end
     % Check k before the cell count, so an invalid k is reported as such.
     if k < 2 || mod(k, 2) ~= 0 || k > 8
-        params = sprintf('Order of accuracy k must be 2, 4, 6, or 8 but k: %s was given.', mat2str(k));
-        errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'lap3D', true, params);
+        params = sprintf(['Order of accuracy k must be 2, 4, 6, or 8 but ' ...
+                          'k: %s was given.'], mat2str(k));
+        errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'lap3D', true, ...
+                           params);
     end
     % Each axis needs 2*k + 1 cells, the same as the divergence. Checking
     % here reports a Laplacian error instead of the divergence error that
     % div3D would give.
     if grid.m < 2*k + 1 || grid.n < 2*k + 1 || grid.o < 2*k + 1
-        params = sprintf(['grid.m = %s, grid.n = %s, and grid.o = %s must all be ' ...
-                          'at least %s for k = %s'], mat2str(grid.m), mat2str(grid.n), ...
+        params = sprintf(['grid.m = %s, grid.n = %s, and grid.o = %s ' ...
+            'must all be ' ...
+                          'at least %s for k = %s'], mat2str(grid.m), ...
+                          mat2str(grid.n), ...
                          mat2str(grid.o), num2str(2*k + 1), mat2str(k));
-        errorObj.log_error('MOLE_ERR_OP_LAP_INSUFFICIENT_CELLS', 'lap3D', true, params);
+        errorObj.log_error('MOLE_ERR_OP_LAP_INSUFFICIENT_CELLS', 'lap3D', ...
+                           true, params);
     end
 
     % G takes U to the x-, y-, and z-faces, and D brings the result back to

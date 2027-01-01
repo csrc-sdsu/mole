@@ -61,12 +61,14 @@ function b = addScalarBCrhs(b, bcObj, valuesObj, rows, errorObj)
     end
     if nargin < 4
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BCrhs', true, ...
-                           'addScalarBCrhs expects b, bcObj, valuesObj, rows, and an optional error object.');
+                           ['addScalarBCrhs expects b, bcObj, valuesObj, ' ...
+                            'rows, and an optional error object.']);
     end
 
     % Both objects may have been built by hand, so check they are structs
     % with the fields read below before reading any of them.
-    localCheckStruct(bcObj, 'bcObj', {'valid', 'dim', 'isPeriodic'}, errorObj);
+    localCheckStruct(bcObj, 'bcObj', {'valid', 'dim', 'isPeriodic'}, ...
+                     errorObj);
     localCheckStruct(valuesObj, 'valuesObj', {'valid', 'v'}, errorObj);
 
     % Check whether the BC objects are usable before reading their fields.
@@ -79,20 +81,24 @@ function b = addScalarBCrhs(b, bcObj, valuesObj, rows, errorObj)
     dim = bcObj.dim;
     if ~isscalar(dim) || ~isnumeric(dim) || ~any(dim == [1, 2, 3])
         errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'BCrhs', true, ...
-                           sprintf('bcObj.dim must be 1, 2, or 3; received %s.', mat2str(dim)));
+                           sprintf(['bcObj.dim must be 1, 2, or 3; ' ...
+                                    'received %s.'], mat2str(dim)));
     end
     if ~islogical(bcObj.isPeriodic)
         errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'BCrhs', true);
     end
     if numel(bcObj.isPeriodic) ~= dim
-        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'BCrhs', true, ...
-                           sprintf('bcObj.isPeriodic needs %d flags, one per axis.', dim));
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'BCrhs', ...
+                           true, ...
+                           sprintf(['bcObj.isPeriodic needs %d flags, ' ...
+                                    'one per axis.'], dim));
     end
 
     % b is assigned into below, so it must be something that can hold the
     % values without changing shape.
     if ~isnumeric(b) || ~isvector(b)
-        params = sprintf('b must be a numeric vector; received class %s with size %s.', ...
+        params = sprintf(['b must be a numeric vector; received class %s ' ...
+                          'with size %s.'], ...
                          class(b), mat2str(size(b)));
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BCrhs', true, params);
     end
@@ -104,8 +110,10 @@ function b = addScalarBCrhs(b, bcObj, valuesObj, rows, errorObj)
     % arrays. The values are named for their field, since v is no longer an
     % argument of this function.
     if ~iscell(v) || ~isequal(size(v), [numSides 1])
-        params = sprintf('valuesObj.v needs to be a %dx1 cell array', numSides);
-        errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'BCrhs', true, params);
+        params = sprintf('valuesObj.v needs to be a %dx1 cell array', ...
+                         numSides);
+        errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'BCrhs', true, ...
+                           params);
     end
     if ~iscell(rows) || ~isequal(size(rows), [numSides 1])
         params = sprintf('rows needs to be a %dx1 cell array', numSides);
@@ -119,9 +127,11 @@ function b = addScalarBCrhs(b, bcObj, valuesObj, rows, errorObj)
         if ~bcObj.isPeriodic(ceil(s/2))
             % each index in rows{s} takes one value of v{s}
             if numel(rows{s}) ~= numel(v{s})
-                params = sprintf('rows{%d} and v{%d} need the same length but have %d and %d entries', ...
+                params = sprintf(['rows{%d} and v{%d} need the same ' ...
+                                  'length but have %d and %d entries'], ...
                                  s, s, numel(rows{s}), numel(v{s}));
-                errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BCrhs', true, params);
+                errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BCrhs', true, ...
+                                   params);
             end
             % Every index must address an entry b already has. Octave grows
             % a vector to fit an out-of-range assignment, so without this
@@ -129,9 +139,11 @@ function b = addScalarBCrhs(b, bcObj, valuesObj, rows, errorObj)
             % wrong, right-hand side with no error at all.
             r = rows{s}(:);
             if ~isnumeric(r) || any(r < 1 | r > numel(b) | r ~= fix(r))
-                params = sprintf(['rows{%d} must hold integer indices in 1 to %d; ' ...
+                params = sprintf(['rows{%d} must hold integer indices in ' ...
+                    '1 to %d; ' ...
                                   'received %s'], s, numel(b), mat2str(r'));
-                errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BCrhs', true, params);
+                errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BCrhs', true, ...
+                                   params);
             end
             b(rows{s}) = v{s};
         end
@@ -145,12 +157,14 @@ function localCheckStruct(obj, name, fields, errorObj)
     if ~isstruct(obj) || ~isscalar(obj)
         params = sprintf('%s must be a scalar struct; received class %s.', ...
                          name, class(obj));
-        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BCrhs', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BCrhs', true, ...
+                           params);
     end
     for i = 1:numel(fields)
         if ~isfield(obj, fields{i})
             params = sprintf('%s is missing the field %s.', name, fields{i});
-            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BCrhs', true, params);
+            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BCrhs', ...
+                               true, params);
         end
     end
 end

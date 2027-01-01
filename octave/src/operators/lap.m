@@ -40,7 +40,8 @@ function L = lap(k, grid, errorObj)
     % would fail with an Octave error instead of a MOLE error.
     if nargin < 2
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'lap', true, ...
-                           'lap expects k, grid, and an optional error object.');
+                           ['lap expects k, grid, and an optional error ' ...
+                            'object.']);
     end
 
     % Check whether the grid is valid
@@ -50,15 +51,18 @@ function L = lap(k, grid, errorObj)
 
     % Check the order of accuracy: only k = 2, 4, 6, and 8 are implemented
     if k < 2 || mod(k, 2) ~= 0 || k > 8
-        params = sprintf('Order of accuracy k must be 2, 4, 6, or 8 but k: %s was given.', mat2str(k));
+        params = sprintf(['Order of accuracy k must be 2, 4, 6, or 8 but ' ...
+                          'k: %s was given.'], mat2str(k));
         errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'lap', true, params);
     end
 
     % Check the number of cells: the Laplacian uses the divergence, so it
     % needs the same 2*k + 1 cells
     if grid.m < 2*k + 1
-        params = sprintf('grid.m and k must meet m >= %s for k = %s', num2str(2*k + 1), mat2str(k));
-        errorObj.log_error('MOLE_ERR_OP_LAP_INSUFFICIENT_CELLS', 'lap', true, params);
+        params = sprintf('grid.m and k must meet m >= %s for k = %s', ...
+                         num2str(2*k + 1), mat2str(k));
+        errorObj.log_error('MOLE_ERR_OP_LAP_INSUFFICIENT_CELLS', 'lap', ...
+                           true, params);
     end
 
     if grid.bc.isPeriodic

@@ -36,7 +36,8 @@ function L = lap2D(k, grid, errorObj)
     end
     if nargin < 2
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'lap2D', true, ...
-                           'lap2D expects k, grid, and an optional error object.');
+                           ['lap2D expects k, grid, and an optional ' ...
+                            'error object.']);
     end
     % Check the grid before the cell-count check below reads grid.n.
     if ~grid.valid
@@ -47,8 +48,10 @@ function L = lap2D(k, grid, errorObj)
                            'lap2D requires a 2-dimensional grid.');
     end
     if numel(grid.bc.isPeriodic) ~= 2
-        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'lap2D', true, ...
-                           'Two periodic flags are required, one for each axis.');
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'lap2D', ...
+                           true, ...
+                           ['Two periodic flags are required, one for ' ...
+                            'each axis.']);
     end
     % The periodic flags must be logical; numeric 0 or 1 values are rejected
     % even when there are two of them.
@@ -57,16 +60,21 @@ function L = lap2D(k, grid, errorObj)
     end
     % Check k before the cell count, so an invalid k is reported as such.
     if k < 2 || mod(k, 2) ~= 0 || k > 8
-        params = sprintf('Order of accuracy k must be 2, 4, 6, or 8 but k: %s was given.', mat2str(k));
-        errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'lap2D', true, params);
+        params = sprintf(['Order of accuracy k must be 2, 4, 6, or 8 but ' ...
+                          'k: %s was given.'], mat2str(k));
+        errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'lap2D', true, ...
+                           params);
     end
     % Each axis needs 2*k + 1 cells, the same as the divergence. Checking
     % here reports a Laplacian error instead of the divergence error that
     % div2D would give.
     if grid.m < 2*k + 1 || grid.n < 2*k + 1
-        params = sprintf('grid.m = %s and grid.n = %s must both be at least %s for k = %s', ...
-                         mat2str(grid.m), mat2str(grid.n), num2str(2*k + 1), mat2str(k));
-        errorObj.log_error('MOLE_ERR_OP_LAP_INSUFFICIENT_CELLS', 'lap2D', true, params);
+        params = sprintf(['grid.m = %s and grid.n = %s must both be at ' ...
+                          'least %s for k = %s'], ...
+                         mat2str(grid.m), mat2str(grid.n), ...
+                             num2str(2*k + 1), mat2str(k));
+        errorObj.log_error('MOLE_ERR_OP_LAP_INSUFFICIENT_CELLS', 'lap2D', ...
+                           true, params);
     end
 
     % G takes U to the x-faces and y-faces, and D brings the result back to

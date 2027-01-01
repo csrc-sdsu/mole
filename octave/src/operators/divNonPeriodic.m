@@ -32,20 +32,23 @@ function D = divNonPeriodic(k, grid, errorObj)
 
     % Check whether the grid is valid
     if ~grid.valid
-        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'divNonPeriodic', true);
+        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', ...
+                           'divNonPeriodic', true);
     end
 
     % Check the order of accuracy: only k = 2, 4, 6, and 8 are implemented.
     if k < 2 || mod(k, 2) ~= 0 || k > 8
         params = sprintf(['Order of accuracy k must be 2, 4, 6, or 8' ...
          ' but k: %s was given.'], mat2str(k));
-        errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'divNonPeriodic', true, params);
+        errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'divNonPeriodic', ...
+                           true, params);
     end
     % Check the number of cells: the divergence needs at least 2*k + 1 cells.
     if grid.m < 2*k + 1
         params = sprintf('grid.m and k must meet m >= %s for k = %s', ...
                 num2str(2*k + 1), mat2str(k));
-        errorObj.log_error('MOLE_ERR_OP_DIV_INSUFFICIENT_CELLS', 'divNonPeriodic', true, params);
+        errorObj.log_error('MOLE_ERR_OP_DIV_INSUFFICIENT_CELLS', ...
+                           'divNonPeriodic', true, params);
     end
     m = grid.m;
     dx = grid.dx;
@@ -72,8 +75,10 @@ function D = divNonPeriodic(k, grid, errorObj)
             end
 
         case 6
-            A = [-1627/1920  211/640  59/48  -235/192 91/128 -443/1920 31/960; ...
-                    31/960  -687/640 129/128   19/192 -3/32    21/640  -3/640];
+            A = [-1627/1920  211/640  59/48  -235/192 91/128 -443/1920 ...
+                 31/960; ...
+                    31/960  -687/640 129/128   19/192 -3/32    21/640 ...
+                    -3/640];
             D(2:3, 1:7) = A;
             D(m:m+1, m-5:end) = -rot90(A,2);
             for i = 4:m-1
@@ -81,13 +86,17 @@ function D = divNonPeriodic(k, grid, errorObj)
             end
 
         case 8
-            A = [-1423/1792     -491/7168   7753/3072 -18509/5120  3535/1024 -2279/1024  953/1024 -1637/7168  2689/107520; ...
-                  2689/107520 -36527/35840  4259/5120   6497/15360 -475/1024  1541/5120 -639/5120  1087/35840  -59/17920; ...
-                   -59/17920    1175/21504 -1165/1024   1135/1024    25/3072  -251/5120   25/1024   -45/7168     5/7168];
+            A = [-1423/1792     -491/7168   7753/3072 -18509/5120 ...
+                 3535/1024 -2279/1024  953/1024 -1637/7168  2689/107520; ...
+                  2689/107520 -36527/35840  4259/5120   6497/15360 ...
+                  -475/1024  1541/5120 -639/5120  1087/35840  -59/17920; ...
+                   -59/17920    1175/21504 -1165/1024   1135/1024 ...
+                   25/3072  -251/5120   25/1024   -45/7168     5/7168];
             D(2:4, 1:9) = A;
             D(m-1:m+1, m-7:end) = -rot90(A,2);
             for i = 5:m-2
-                D(i, i-4:i+3) = [5/7168 -49/5120 245/3072 -1225/1024 1225/1024 -245/3072 49/5120 -5/7168];
+                D(i, i-4:i+3) = [5/7168 -49/5120 245/3072 -1225/1024 ...
+                                 1225/1024 -245/3072 49/5120 -5/7168];
             end
     end
     D = (1/dx).*D;

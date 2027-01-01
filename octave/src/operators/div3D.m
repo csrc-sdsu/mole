@@ -1,6 +1,7 @@
 function D = div3D(k, grid, errorObj)
 % PURPOSE
-% Construct a three-dimensional mimetic divergence on a uniform Cartesian grid.
+% Construct a three-dimensional mimetic
+% divergence on a uniform Cartesian grid.
 %
 % SYNTAX
 % D = div3D(k, grid)
@@ -39,7 +40,8 @@ function D = div3D(k, grid, errorObj)
     end
     if nargin < 2
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'div3D', true, ...
-                           'div3D expects k, grid, and an optional error object.');
+                           ['div3D expects k, grid, and an optional ' ...
+                            'error object.']);
     end
     if ~grid.valid
         errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'div3D', true);
@@ -50,8 +52,10 @@ function D = div3D(k, grid, errorObj)
     end
     % Check the flag count before indexing any individual axis.
     if numel(grid.bc.isPeriodic) ~= 3
-        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'div3D', true, ...
-                           'Three periodic flags are required, one for each axis.');
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'div3D', ...
+                           true, ...
+                           ['Three periodic flags are required, one for ' ...
+                            'each axis.']);
     end
     % The periodic flags must be logical; numeric 0 or 1 values are rejected
     % even when there are three of them.

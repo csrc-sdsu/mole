@@ -105,7 +105,8 @@ function [A, b] = addScalarBC(A, b, k, bcObj, valuesObj, errorObj)
     end
     if nargin < 5
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'BC', true, ...
-                           'addScalarBC expects A, b, k, bcObj, valuesObj, and an optional error object.');
+                           ['addScalarBC expects A, b, k, bcObj, ' ...
+                            'valuesObj, and an optional error object.']);
     end
 
     % Both objects may have been built by hand, so check they are structs
@@ -127,13 +128,15 @@ function [A, b] = addScalarBC(A, b, k, bcObj, valuesObj, errorObj)
         else
             params = sprintf('topology has class %s', class(bcObj.topology));
         end
-        errorObj.log_error('MOLE_ERR_BC_UNSUPPORTED_TOPOLOGY', 'BC', true, params);
+        errorObj.log_error('MOLE_ERR_BC_UNSUPPORTED_TOPOLOGY', 'BC', true, ...
+                           params);
     end
 
     dim = bcObj.dim;
     if ~isscalar(dim) || ~isnumeric(dim) || ~any(dim == [1, 2, 3])
         errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'BC', true, ...
-                           sprintf('bcObj.dim must be 1, 2, or 3; received %s.', mat2str(dim)));
+                           sprintf(['bcObj.dim must be 1, 2, or 3; ' ...
+                                    'received %s.'], mat2str(dim)));
     end
     % The cell counts and periodic flags are read below to size the system.
     allAxisNames = 'mno';
@@ -143,7 +146,8 @@ function [A, b] = addScalarBC(A, b, k, bcObj, valuesObj, errorObj)
     end
     if numel(bcObj.isPeriodic) ~= dim
         errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'BC', true, ...
-                           sprintf('bcObj.isPeriodic needs %d flags, one per axis.', dim));
+                           sprintf(['bcObj.isPeriodic needs %d flags, ' ...
+                                    'one per axis.'], dim));
     end
     % k is passed on to addScalarBClhs, which needs it to be usable. It is
     % checked for type here so the report names addScalarBC's own argument.
@@ -156,7 +160,8 @@ function [A, b] = addScalarBC(A, b, k, bcObj, valuesObj, errorObj)
             kText = sprintf('a %s of size %s', class(k), mat2str(size(k)));
         end
         errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'BC', true, ...
-                           sprintf('k must be a numeric scalar; received %s.', kText));
+                           sprintf(['k must be a numeric scalar; ' ...
+                                    'received %s.'], kText));
     end
 
     numSides = 2*dim;
@@ -166,7 +171,8 @@ function [A, b] = addScalarBC(A, b, k, bcObj, valuesObj, errorObj)
     if ~isequal(valuesObj.dim, dim)
         params = sprintf('bcObj has %d sides, valuesObj has %d', ...
                          numSides, 2*valuesObj.dim);
-        errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'BC', true, params);
+        errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'BC', true, ...
+                           params);
     end
 
     % verify the square linear system
@@ -197,8 +203,10 @@ function [A, b] = addScalarBC(A, b, k, bcObj, valuesObj, errorObj)
         N = prod(numPoints);
         if size(A,1) ~= N
             params = sprintf('A is %dx%d; a grid with %s needs %dx%d', ...
-                             size(A,1), size(A,2), localCellText(axisNames, cells), N, N);
-            errorObj.log_error('MOLE_ERR_OP_INPUT_SIZE_MISMATCH', 'BC', true, params);
+                             size(A,1), size(A,2), ...
+                                  localCellText(axisNames, cells), N, N);
+            errorObj.log_error('MOLE_ERR_OP_INPUT_SIZE_MISMATCH', 'BC', ...
+                               true, params);
         end
     end
 
@@ -249,7 +257,8 @@ function localCheckStruct(obj, name, fields, errorObj)
     for i = 1:numel(fields)
         if ~isfield(obj, fields{i})
             params = sprintf('%s is missing the field %s.', name, fields{i});
-            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BC', true, params);
+            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'BC', true, ...
+                               params);
         end
     end
 end

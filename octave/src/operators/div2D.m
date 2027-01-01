@@ -38,7 +38,8 @@ function D = div2D(k, grid, errorObj)
     end
     if nargin < 2
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'div2D', true, ...
-                           'div2D expects k, grid, and an optional error object.');
+                           ['div2D expects k, grid, and an optional ' ...
+                            'error object.']);
     end
     if ~grid.valid
         errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'div2D', true);
@@ -48,8 +49,10 @@ function D = div2D(k, grid, errorObj)
                            'div2D requires a 2-dimensional grid.');
     end
     if numel(grid.bc.isPeriodic) ~= 2
-        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'div2D', true, ...
-                           'Two periodic flags are required, one for each axis.');
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'div2D', ...
+                           true, ...
+                           ['Two periodic flags are required, one for ' ...
+                            'each axis.']);
     end
     % The periodic flags must be logical; numeric 0 or 1 values are rejected
     % even when there are two of them.

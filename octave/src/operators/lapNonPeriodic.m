@@ -35,14 +35,16 @@ function L = lapNonPeriodic(k, grid, errorObj)
 
     % Check whether the grid is valid
     if ~grid.valid
-        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'lapNonPeriodic', true);
+        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', ...
+                           'lapNonPeriodic', true);
     end
 
     % Check the order of accuracy: only k = 2, 4, 6, and 8 are implemented.
     if k < 2 || mod(k, 2) ~= 0 || k > 8
         params = sprintf(['Order of accuracy k must be 2, 4, 6, or 8' ...
          ' but k: %s was given.'], mat2str(k));
-        errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'lapNonPeriodic', true, params);
+        errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'lapNonPeriodic', ...
+                           true, params);
     end
 
     % Check the Laplacian minimum, 2*k + 1 cells, here. Otherwise a short
@@ -50,7 +52,8 @@ function L = lapNonPeriodic(k, grid, errorObj)
     if grid.m < 2*k + 1
         params = sprintf('grid.m and k must meet m >= %s for k = %s', ...
                 num2str(2*k + 1), mat2str(k));
-        errorObj.log_error('MOLE_ERR_OP_LAP_INSUFFICIENT_CELLS', 'lapNonPeriodic', true, params);
+        errorObj.log_error('MOLE_ERR_OP_LAP_INSUFFICIENT_CELLS', ...
+                           'lapNonPeriodic', true, params);
     end
 
     % G takes the boundary and cell-center values to the m+1 faces, and D

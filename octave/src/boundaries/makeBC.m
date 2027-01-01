@@ -64,7 +64,8 @@ function bcObj = makeBC(alpha, beta, grid, errorObj)
     end
     if nargin < 3
         errorObj.log_error('MOLE_ERR_INVALID_ARGS', 'makeBC', true, ...
-                           'makeBC expects alpha, beta, grid, and an optional error object.');
+                           ['makeBC expects alpha, beta, grid, and an ' ...
+                            'optional error object.']);
     end
 
     axisNames = 'mno';
@@ -72,7 +73,8 @@ function bcObj = makeBC(alpha, beta, grid, errorObj)
 
     % The grid is a user input, so check it carries the fields read below
     % before reading any of them.
-    localCheckStruct(grid, 'grid', {'valid', 'dim', 'topology', 'bc'}, errorObj);
+    localCheckStruct(grid, 'grid', {'valid', 'dim', 'topology', 'bc'}, ...
+                     errorObj);
 
     % Check whether the grid is valid before reading its fields
     if ~grid.valid
@@ -82,17 +84,21 @@ function bcObj = makeBC(alpha, beta, grid, errorObj)
     dim = grid.dim;
     if ~isscalar(dim) || ~isnumeric(dim) || ~any(dim == [1, 2, 3])
         errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'makeBC', true, ...
-                           sprintf('grid.dim must be 1, 2, or 3; received %s.', mat2str(dim)));
+                           sprintf(['grid.dim must be 1, 2, or 3; ' ...
+                                    'received %s.'], mat2str(dim)));
     end
     localCheckStruct(grid, 'grid', ...
-                     [cellstr(axisNames(1:dim)'); stepNames(1:dim)'], errorObj);
+                     [cellstr(axisNames(1:dim)'); stepNames(1:dim)'], ...
+                      errorObj);
     localCheckStruct(grid.bc, 'grid.bc', {'isPeriodic'}, errorObj);
     if ~islogical(grid.bc.isPeriodic)
         errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'makeBC', true);
     end
     if numel(grid.bc.isPeriodic) ~= dim
-        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'makeBC', true, ...
-                           sprintf('grid.bc.isPeriodic needs %d flags, one per axis.', dim));
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'makeBC', ...
+                           true, ...
+                           sprintf(['grid.bc.isPeriodic needs %d flags, ' ...
+                                    'one per axis.'], dim));
     end
 
     numSides = 2*dim;
@@ -118,7 +124,8 @@ function bcObj = makeBC(alpha, beta, grid, errorObj)
         if ~isfinite(a) || ~isfinite(b) || (a == 0 && b == 0)
             params = sprintf('side %d (%s) has alpha = %s and beta = %s', ...
                              s, sideNames{s}, mat2str(a), mat2str(b));
-            errorObj.log_error('MOLE_ERR_BC_INCOMPLETE_SIDE', 'makeBC', true, params);
+            errorObj.log_error('MOLE_ERR_BC_INCOMPLETE_SIDE', 'makeBC', ...
+                               true, params);
         end
     end
 
@@ -145,12 +152,14 @@ function localCheckStruct(obj, name, fields, errorObj)
     if ~isstruct(obj) || ~isscalar(obj)
         params = sprintf('%s must be a scalar struct; received class %s.', ...
                          name, class(obj));
-        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'makeBC', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'makeBC', true, ...
+                           params);
     end
     for i = 1:numel(fields)
         if ~isfield(obj, fields{i})
             params = sprintf('%s is missing the field %s.', name, fields{i});
-            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'makeBC', true, params);
+            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'makeBC', ...
+                               true, params);
         end
     end
 end
@@ -161,6 +170,7 @@ function localCheckSideCount(values, numSides, name, errorObj)
 % read with the wrong indices.
     if ~isnumeric(values) || ~isequal(size(values), [numSides 1])
         params = sprintf('%s needs to be a %dx1 vector', name, numSides);
-        errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'makeBC', true, params);
+        errorObj.log_error('MOLE_ERR_BC_WRONG_SIDE_COUNT', 'makeBC', true, ...
+                           params);
     end
 end

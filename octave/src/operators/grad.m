@@ -39,21 +39,27 @@ function G = grad(k, grid, errorObj)
     % Check whether the grid is valid
     if ~grid.valid
         % List the grid parameters that grad uses in the error report.
-        params = sprintf('grid.m = %s, grid.dx = %s, grid.bc.isPeriodic = %s', ...
-                         mat2str(grid.m), mat2str(grid.dx), mat2str(grid.bc.isPeriodic));
-        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'grad', true, params);
+        params = sprintf(['grid.m = %s, grid.dx = %s, grid.bc.isPeriodic ' ...
+                          '= %s'], ...
+                         mat2str(grid.m), mat2str(grid.dx), ...
+                             mat2str(grid.bc.isPeriodic));
+        errorObj.log_error('MOLE_ERR_OP_GRID_HAS_ERRORS', 'grad', true, ...
+                           params);
     end
 
     % Check the order of accuracy: only k = 2, 4, 6, and 8 are implemented.
     if k < 2 || mod(k, 2) ~= 0 || k > 8
-        params = sprintf('Order of accuracy k must be 2, 4, 6, or 8 but k: %s was given.', mat2str(k));
+        params = sprintf(['Order of accuracy k must be 2, 4, 6, or 8 but ' ...
+                          'k: %s was given.'], mat2str(k));
         errorObj.log_error('MOLE_ERR_OP_INVALID_ORDER', 'grad', true, params);
 
     end
     % Check the number of cells: the gradient needs at least 2*k cells.
     if grid.m < 2*k
-        params = sprintf('grid.m and k must meet m >= %s for k = %s',num2str(2*k), mat2str(k));
-        errorObj.log_error('MOLE_ERR_OP_INSUFFICIENT_CELLS', 'grad', true, params);
+        params = sprintf('grid.m and k must meet m >= %s for k = %s', ...
+                         num2str(2*k), mat2str(k));
+        errorObj.log_error('MOLE_ERR_OP_INSUFFICIENT_CELLS', 'grad', true, ...
+                           params);
     end
 
     if grid.bc.isPeriodic

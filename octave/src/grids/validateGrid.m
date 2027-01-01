@@ -53,21 +53,26 @@ function grid = validateGrid(grid, allowPartial, errorObj)
         allowPartial = false;
     end
     if ~islogical(allowPartial)
-        params = sprintf('allowPartial must be a boolean; received class allowPartial: %s, ' ...
+        params = sprintf(['allowPartial must be a boolean; received ' ...
+                          'class allowPartial: %s, '] ...
             , class(allowPartial));
-        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'validateGrid', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'validateGrid', ...
+                           true, params);
     end
     if ~isa(errorObj, 'MOLE_errors')
         errorObj = MOLE_errors();
         params = sprintf(['ErrorObj must be a struct; received class, ' ...
                 ' errorObj: %s.'], class(errorObj));
-        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'validateGrid', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'validateGrid', ...
+                           true, params);
     end
 
     if ~isstruct(grid) || ~isscalar(grid)
-        params = sprintf(['grid must be a scalar or a struct; received class %s' ...
+        params = sprintf(['grid must be a scalar or a struct; received ' ...
+            'class %s' ...
                 ' with size %s.'], class(grid), mat2str(size(grid)));
-        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'validateGrid', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'validateGrid', ...
+                           true, params);
     end
 
     if ~isfield(grid, 'bc') || ~isstruct(grid.bc)
@@ -81,15 +86,19 @@ function grid = validateGrid(grid, allowPartial, errorObj)
 
     if ~isfield(grid, 'dim')
         grid.dim = localInferDim(grid);
-    elseif isequal(grid.dim, 1) || isequal(grid.dim, 2) || isequal(grid.dim, 3)
+    elseif isequal(grid.dim, 1) || isequal(grid.dim, 2) ...
+                   || isequal(grid.dim, 3)
         % Only a legal dim value can meaningfully "conflict" with the fields
         % present; anything else falls through to the switch below, which
         % reports MOLE_ERR_INVALID_GRID_DIM.
         inferredDim = localInferDim(grid);
         if inferredDim > grid.dim
             %Inferred dimension logged error
-            params = sprintf('grid.dim is %d, but supplied fields imply at least %d dimensions.', grid.dim, inferredDim);
-            errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'validateGrid', true, params);
+            params = sprintf(['grid.dim is %d, but supplied fields imply ' ...
+                              'at least %d dimensions.'], grid.dim, ...
+                              inferredDim);
+            errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', ...
+                               'validateGrid', true, params);
         end
     end
 
@@ -105,7 +114,8 @@ function grid = validateGrid(grid, allowPartial, errorObj)
         % one flag per axis, so a periodic grid still has a uniform or
         % curvilinear geometry.
         params = 'grid.topology must be uniform or curvilinear.';
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_TOPOLOGY', 'validateGrid', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_TOPOLOGY', ...
+                           'validateGrid', true, params);
     end
 
     % The periodic flags are normalized here, not in the per-dimension
@@ -115,26 +125,33 @@ function grid = validateGrid(grid, allowPartial, errorObj)
     switch grid.dim
     case 1
         grid = localNormalizeIsPeriodic(grid, 1, errorObj);
-        localRequire(grid, {'m'}, allowPartial, 'MOLE_ERR_INVALID_GRID_SIZE', errorObj);
+        localRequire(grid, {'m'}, allowPartial, ...
+                     'MOLE_ERR_INVALID_GRID_SIZE', errorObj);
         localValidateCellCounts(grid, {'m'}, errorObj);
         if strcmpi(grid.topology, 'curvilinear')
             params = 'Curvilinear grids cannot be one dimensional.';
-            errorObj.log_error('MOLE_ERR_INVALID_1D_CURVILINEAR', 'validateGrid', true, params);
+            errorObj.log_error('MOLE_ERR_INVALID_1D_CURVILINEAR', ...
+                               'validateGrid', true, params);
         end
         grid = localNormalizeIfUniform1D(grid, allowPartial, errorObj);
     case 2
         grid = localNormalizeIsPeriodic(grid, 2, errorObj);
-        localRequire(grid, {'m', 'n'}, allowPartial, 'MOLE_ERR_INVALID_GRID_SIZE', errorObj);
+        localRequire(grid, {'m', 'n'}, allowPartial, ...
+                     'MOLE_ERR_INVALID_GRID_SIZE', errorObj);
         localValidateCellCounts(grid, {'m', 'n'}, errorObj);
         grid = localNormalizeIfUniform2D(grid, allowPartial, errorObj);
     case 3
         grid = localNormalizeIsPeriodic(grid, 3, errorObj);
-        localRequire(grid, {'m', 'n', 'o'}, allowPartial, 'MOLE_ERR_INVALID_GRID_SIZE', errorObj);
+        localRequire(grid, {'m', 'n', 'o'}, allowPartial, ...
+                     'MOLE_ERR_INVALID_GRID_SIZE', errorObj);
         localValidateCellCounts(grid, {'m', 'n', 'o'}, errorObj);
         grid = localNormalizeIfUniform3D(grid, allowPartial, errorObj);
     otherwise
-        params = sprintf('grid.dim must be 1, 2, or 3; received class %s with size %s.', class(grid.dim), mat2str(size(grid.dim)));
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'validateGrid', true, params);
+        params = sprintf(['grid.dim must be 1, 2, or 3; received class ' ...
+                          '%s with size %s.'], class(grid.dim), ...
+                          mat2str(size(grid.dim)));
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'validateGrid', ...
+                           true, params);
     end
     %check if there any errors and set grid valid attributs
     if errorObj.haveErrors()
@@ -147,7 +164,8 @@ end
 function localRequire(grid, names, allowPartial, errName, errorObj)
     for i = 1:numel(names)
         if ~isfield(grid, names{i}) && ~allowPartial
-            params = sprintf('Missing required field grid.%s during full validation.', names{i});
+            params = sprintf(['Missing required field grid.%s during ' ...
+                              'full validation.'], names{i});
             errorObj.log_error(errName, 'localRequire', true, params);
         end
     end
@@ -164,7 +182,8 @@ function dim = localInferDim(grid)
 end
 
 function tf = localHasNodeField(grid, fieldName)
-    tf = isfield(grid, 'nodes') && isstruct(grid.nodes) && isscalar(grid.nodes) && isfield(grid.nodes, fieldName);
+    tf = isfield(grid, 'nodes') && isstruct(grid.nodes) ...
+                 && isscalar(grid.nodes) && isfield(grid.nodes, fieldName);
 end
 
 function tf = localHasCurvilinearEvidence(grid)
@@ -173,8 +192,10 @@ function tf = localHasCurvilinearEvidence(grid)
 % grid.faces/grid.centers have been derived by validateGrid itself, the
 % presence of grid.nodes.X/Y/Z is that generated output, not caller intent,
 % so it no longer counts as curvilinear evidence.
-    hasLegacyFields = isfield(grid, 'X') || isfield(grid, 'Y') || isfield(grid, 'Z');
-    hasRawNodes = localHasNodeField(grid, 'X') || localHasNodeField(grid, 'Y') || localHasNodeField(grid, 'Z');
+    hasLegacyFields = isfield(grid, 'X') || isfield(grid, 'Y') ...
+                              || isfield(grid, 'Z');
+    hasRawNodes = localHasNodeField(grid, 'X') || localHasNodeField(grid, ...
+                                    'Y') || localHasNodeField(grid, 'Z');
     hasGeneratedGeometry = isfield(grid, 'faces') || isfield(grid, 'centers');
     tf = hasLegacyFields || (hasRawNodes && ~hasGeneratedGeometry);
 end
@@ -189,13 +210,16 @@ function localValidateCellCounts(grid, names, errorObj)
         value = grid.(name);
         if ~isnumeric(value) || ~isscalar(value) || ~isreal(value)
             params = sprintf('grid.%s must be a real numeric scalar.', name);
-            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'localValidateCellCounts', true, params);
+            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', ...
+                               'localValidateCellCounts', true, params);
         elseif ~isfinite(value)
             params = sprintf('grid.%s must be finite.', name);
-            errorObj.log_error('MOLE_ERR_INVALID_CELL_COUNT', 'localValidateCellCounts', true, params);
+            errorObj.log_error('MOLE_ERR_INVALID_CELL_COUNT', ...
+                               'localValidateCellCounts', true, params);
         elseif value <= 0 || value ~= round(value)
             params = sprintf('grid.%s must be a positive integer.', name);
-            errorObj.log_error('MOLE_ERR_INVALID_CELL_COUNT', 'localValidateCellCounts', true, params);
+            errorObj.log_error('MOLE_ERR_INVALID_CELL_COUNT', ...
+                               'localValidateCellCounts', true, params);
         end
     end
 end
@@ -207,13 +231,16 @@ function localValidateSpacing(grid, names, errorObj)
         value = grid.(name);
         if ~isnumeric(value) || ~isscalar(value) || ~isreal(value)
             params = sprintf('grid.%s must be a real numeric scalar.', name);
-            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'localValidateSpacing', true, params);
+            errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', ...
+                               'localValidateSpacing', true, params);
         elseif ~isfinite(value)
             params = sprintf('grid.%s must be finite.', name);
-            errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', 'localValidateSpacing', true, params);
+            errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', ...
+                               'localValidateSpacing', true, params);
         elseif value <= 0
             params = sprintf('grid.%s must be positive.', name);
-            errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', 'localValidateSpacing', true, params);
+            errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', ...
+                               'localValidateSpacing', true, params);
         end
     end
 end
@@ -226,7 +253,8 @@ function grid = localNormalizeIfUniform1D(grid, allowPartial, errorObj)
         grid = localNormalizeGrid1D(grid, errorObj);
     elseif ~allowPartial && strcmpi(grid.topology, 'uniform')
         params = 'Uniform 1-D grid requires grid.dx.';
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', 'localNormalizeIfUniform1D', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', ...
+                           'localNormalizeIfUniform1D', true, params);
     end
 end
 
@@ -235,7 +263,8 @@ function grid = localNormalizeIfUniform2D(grid, allowPartial, errorObj)
     if strcmp(grid.topology, 'curvilinear')
         hasCounts = isfield(grid, 'm') && isfield(grid, 'n');
         hasNodes = isfield(grid, 'nodes') && isstruct(grid.nodes) && ...
-            isscalar(grid.nodes) && isfield(grid.nodes, 'X') && isfield(grid.nodes, 'Y');
+            isscalar(grid.nodes) && isfield(grid.nodes, 'X') ...
+                && isfield(grid.nodes, 'Y');
         if hasCounts && (hasNodes || ~allowPartial)
             grid = localNormalizeCurvilinear2D(grid, errorObj);
         end
@@ -256,7 +285,8 @@ end
 function grid = localNormalizeIfUniform3D(grid, allowPartial, errorObj)
     % Curvilinear grids have their own normalisation path
     if strcmp(grid.topology, 'curvilinear')
-        hasCounts = isfield(grid, 'm') && isfield(grid, 'n') && isfield(grid, 'o');
+        hasCounts = isfield(grid, 'm') && isfield(grid, 'n') ...
+                            && isfield(grid, 'o');
         hasNodes = isfield(grid, 'nodes') && isstruct(grid.nodes) && ...
                     isscalar(grid.nodes) && isfield(grid.nodes, 'X') && ...
                     isfield(grid.nodes, 'Y') && isfield(grid.nodes, 'Z');
@@ -266,21 +296,26 @@ function grid = localNormalizeIfUniform3D(grid, allowPartial, errorObj)
         return;
     end
 
-    hasUniform = isfield(grid, 'm') && isfield(grid, 'n') && isfield(grid, 'o') && ...
-                 isfield(grid, 'dx') && isfield(grid, 'dy') && isfield(grid, 'dz');
+    hasUniform = isfield(grid, 'm') && isfield(grid, 'n') && isfield(grid, ...
+                         'o') && ...
+                 isfield(grid, 'dx') && isfield(grid, 'dy') ...
+                         && isfield(grid, 'dz');
     if hasUniform
         grid = localNormalizeGrid3D(grid, errorObj);
     elseif ~allowPartial && strcmpi(grid.topology, 'uniform')
         params = 'Uniform 3-D grid requires grid.dx, grid.dy, and grid.dz.';
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', 'localNormalizeIfUniform3D', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', ...
+                           'localNormalizeIfUniform3D', true, params);
     end
 end
 
 function grid = localNormalizeGrid1D(grid, errorObj)
     if isfield(grid, 'dim')
         if grid.dim ~= 1
-            params = sprintf('grid.dim must be 1 for 1-D normalization; received %d.', grid.dim);
-            errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'localNormalizeGrid1D', true, params);
+            params = sprintf(['grid.dim must be 1 for 1-D normalization; ' ...
+                              'received %d.'], grid.dim);
+            errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', ...
+                               'localNormalizeGrid1D', true, params);
         end
     else
         grid.dim = 1;
@@ -288,11 +323,13 @@ function grid = localNormalizeGrid1D(grid, errorObj)
 
     if ~isfield(grid, 'm')
         params = 'Missing required field grid.m.';
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_SIZE', 'localNormalizeGrid1D', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_SIZE', ...
+                           'localNormalizeGrid1D', true, params);
     end
     if ~isfield(grid, 'dx')
         params = 'Missing required field grid.dx.';
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', 'localNormalizeGrid1D', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', ...
+                           'localNormalizeGrid1D', true, params);
     end
 
     localValidateSpacing(grid, {'dx'}, errorObj);
@@ -304,14 +341,17 @@ function grid = localNormalizeGrid1D(grid, errorObj)
         values = grid.nodes.X;
 
         if ~isequal(size(values), [grid.m + 1, 1])
-            params = sprintf('grid.nodes.X must be (%d x 1); received size %s.', ...
+            params = sprintf(['grid.nodes.X must be (%d x 1); received ' ...
+                              'size %s.'], ...
                              grid.m + 1, mat2str(size(values)));
-            errorObj.log_error('MOLE_ERR_GRID_NODAL_SZ_MISMATCH', 'localNormalizeGrid1D', true, params);
+            errorObj.log_error('MOLE_ERR_GRID_NODAL_SZ_MISMATCH', ...
+                               'localNormalizeGrid1D', true, params);
         end
 
         if ~isnumeric(values) || ~isreal(values) || ~all(isfinite(values(:)))
             params = 'grid.nodes.X must contain real, finite numeric data.';
-            errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', 'localNormalizeGrid1D', true, params);
+            errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', ...
+                               'localNormalizeGrid1D', true, params);
         end
 
         reference = (0:grid.m)' * grid.dx;
@@ -324,8 +364,10 @@ function grid = localNormalizeGrid1D(grid, errorObj)
 
         difference = double(values) - reference;
         if ~isfinite(tolerance) || any(abs(difference(:)) > tolerance)
-            params = 'grid.nodes.X does not match the uniform grid cell count and spacing.';
-            errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', 'localNormalizeGrid1D', true, params);
+            params = ['grid.nodes.X does not match the uniform grid cell ' ...
+                      'count and spacing.'];
+            errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', ...
+                               'localNormalizeGrid1D', true, params);
         end
     end
 
@@ -337,8 +379,10 @@ end
 function grid = localNormalizeGrid2D(grid, errorObj)
     if isfield(grid, 'dim')
         if grid.dim ~= 2
-            params = sprintf('grid.dim must be 2 for 2-D normalization; received %d.', grid.dim);
-            errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'localNormalizeGrid2D', true, params);
+            params = sprintf(['grid.dim must be 2 for 2-D normalization; ' ...
+                              'received %d.'], grid.dim);
+            errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', ...
+                               'localNormalizeGrid2D', true, params);
         end
     else
         grid.dim = 2;
@@ -346,19 +390,23 @@ function grid = localNormalizeGrid2D(grid, errorObj)
 
     if ~isfield(grid, 'm')
         params = 'Missing required field grid.m.';
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_SIZE', 'localNormalizeGrid2D', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_SIZE', ...
+                           'localNormalizeGrid2D', true, params);
     end
     if ~isfield(grid, 'n')
         params = 'Missing required field grid.n.';
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_SIZE', 'localNormalizeGrid2D', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_SIZE', ...
+                           'localNormalizeGrid2D', true, params);
     end
     if ~isfield(grid, 'dx')
         params = 'Missing required field grid.dx.';
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', 'localNormalizeGrid2D', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', ...
+                           'localNormalizeGrid2D', true, params);
     end
     if ~isfield(grid, 'dy')
         params = 'Missing required field grid.dy.';
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', 'localNormalizeGrid2D', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', ...
+                           'localNormalizeGrid2D', true, params);
     end
 
     localValidateSpacing(grid, {'dx', 'dy'}, errorObj);
@@ -379,13 +427,19 @@ function grid = localNormalizeGrid2D(grid, errorObj)
             end
             values = grid.nodes.(name);
             if ~isequal(size(values), expectedSize)
-                params = sprintf('grid.nodes.%s must be (%d x %d); received size %s.', ...
-                                 name, expectedSize(1), expectedSize(2), mat2str(size(values)));
-                errorObj.log_error('MOLE_ERR_GRID_NODAL_SZ_MISMATCH', 'localNormalizeGrid2D', true, params);
+                params = sprintf(['grid.nodes.%s must be (%d x %d); ' ...
+                                  'received size %s.'], ...
+                                 name, expectedSize(1), expectedSize(2), ...
+                                     mat2str(size(values)));
+                errorObj.log_error('MOLE_ERR_GRID_NODAL_SZ_MISMATCH', ...
+                                   'localNormalizeGrid2D', true, params);
             end
-            if ~isnumeric(values) || ~isreal(values) || ~all(isfinite(values(:)))
-                params = sprintf('grid.nodes.%s must contain real, finite numeric data.', name);
-                errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', 'localNormalizeGrid2D', true, params);
+            if ~isnumeric(values) || ~isreal(values) ...
+                || ~all(isfinite(values(:)))
+                params = sprintf(['grid.nodes.%s must contain real, ' ...
+                                  'finite numeric data.'], name);
+                errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', ...
+                                   'localNormalizeGrid2D', true, params);
             end
             reference = references{i};
             scale = max(abs(reference(:)));
@@ -396,8 +450,11 @@ function grid = localNormalizeGrid2D(grid, errorObj)
             end
             difference = bsxfun(@minus, double(values), reference);
             if ~isfinite(tolerance) || any(abs(difference(:)) > tolerance)
-                params = sprintf('grid.nodes.%s does not match the uniform grid cell counts and spacing.', name);
-                errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', 'localNormalizeGrid2D', true, params);
+                params = sprintf(['grid.nodes.%s does not match the ' ...
+                                  'uniform grid cell counts and ' ...
+                                      'spacing.'], name);
+                errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', ...
+                                   'localNormalizeGrid2D', true, params);
             end
         end
     end
@@ -410,8 +467,10 @@ end
 function grid = localNormalizeGrid3D(grid, errorObj)
     if isfield(grid, 'dim')
         if grid.dim ~= 3
-            params = sprintf('grid.dim must be 3 for 3-D normalization; received %d.', grid.dim);
-            errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'localNormalizeGrid3D', true, params);
+            params = sprintf(['grid.dim must be 3 for 3-D normalization; ' ...
+                              'received %d.'], grid.dim);
+            errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', ...
+                               'localNormalizeGrid3D', true, params);
         end
     else
         grid.dim = 3;
@@ -420,16 +479,20 @@ function grid = localNormalizeGrid3D(grid, errorObj)
     countNames = {'m', 'n', 'o'};
     for i = 1:numel(countNames)
         if ~isfield(grid, countNames{i})
-            params = sprintf('Missing required field grid.%s.', countNames{i});
-            errorObj.log_error('MOLE_ERR_INVALID_GRID_SIZE', 'localNormalizeGrid3D', true, params);
+            params = sprintf('Missing required field grid.%s.', ...
+                             countNames{i});
+            errorObj.log_error('MOLE_ERR_INVALID_GRID_SIZE', ...
+                               'localNormalizeGrid3D', true, params);
         end
     end
 
     spacingNames = {'dx', 'dy', 'dz'};
     for i = 1:numel(spacingNames)
         if ~isfield(grid, spacingNames{i})
-            params = sprintf('Missing required field grid.%s.', spacingNames{i});
-            errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', 'localNormalizeGrid3D', true, params);
+            params = sprintf('Missing required field grid.%s.', ...
+                             spacingNames{i});
+            errorObj.log_error('MOLE_ERR_INVALID_GRID_SPACING', ...
+                               'localNormalizeGrid3D', true, params);
         end
     end
 
@@ -444,7 +507,8 @@ function grid = localNormalizeGrid3D(grid, errorObj)
 
     expectedSize = [grid.m + 1, grid.n + 1, grid.o + 1];
     nodeNames = {'X', 'Y', 'Z'};
-    hasNodes = localHasNodeField(grid, 'X') || localHasNodeField(grid, 'Y') || ...
+    hasNodes = localHasNodeField(grid, 'X') || localHasNodeField(grid, ...
+                                 'Y') || ...
                localHasNodeField(grid, 'Z');
 
     if hasNodes
@@ -459,15 +523,21 @@ function grid = localNormalizeGrid3D(grid, errorObj)
 
             values = grid.nodes.(name);
             if ~isequal(size(values), expectedSize)
-                params = sprintf('grid.nodes.%s must be (%d x %d x %d); received size %s.', ...
-                                 name, expectedSize(1), expectedSize(2), expectedSize(3), ...
+                params = sprintf(['grid.nodes.%s must be (%d x %d x %d); ' ...
+                                  'received size %s.'], ...
+                                 name, expectedSize(1), expectedSize(2), ...
+                                     expectedSize(3), ...
                                  mat2str(size(values)));
-                errorObj.log_error('MOLE_ERR_GRID_NODAL_SZ_MISMATCH', 'localNormalizeGrid3D', true, params);
+                errorObj.log_error('MOLE_ERR_GRID_NODAL_SZ_MISMATCH', ...
+                                   'localNormalizeGrid3D', true, params);
             end
 
-            if ~isnumeric(values) || ~isreal(values) || ~all(isfinite(values(:)))
-                params = sprintf('grid.nodes.%s must contain real, finite numeric data.', name);
-                errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', 'localNormalizeGrid3D', true, params);
+            if ~isnumeric(values) || ~isreal(values) ...
+                || ~all(isfinite(values(:)))
+                params = sprintf(['grid.nodes.%s must contain real, ' ...
+                                  'finite numeric data.'], name);
+                errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', ...
+                                   'localNormalizeGrid3D', true, params);
             end
 
             reference = references{i};
@@ -480,8 +550,11 @@ function grid = localNormalizeGrid3D(grid, errorObj)
 
             difference = bsxfun(@minus, double(values), reference);
             if ~isfinite(tolerance) || any(abs(difference(:)) > tolerance)
-                params = sprintf('grid.nodes.%s does not match the uniform grid cell counts and spacing.', name);
-                errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', 'localNormalizeGrid3D', true, params);
+                params = sprintf(['grid.nodes.%s does not match the ' ...
+                                  'uniform grid cell counts and ' ...
+                                      'spacing.'], name);
+                errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES', ...
+                                   'localNormalizeGrid3D', true, params);
             end
         end
     end
@@ -502,11 +575,15 @@ function localRejectCoefficients(grid, errorObj)
     for i = 1:numel(names)
         name = names{i};
         if isfield(grid, name) || isfield(grid.bc, name)
-            params = sprintf(['grid.%s and grid.bc.%s are no longer grid fields. ' ...
+            params = sprintf(['grid.%s and grid.bc.%s are no longer grid ' ...
+                'fields. ' ...
                               'Pass the boundary coefficients to ' ...
-                              'makeBC(alpha, beta, grid) instead, and set ' ...
-                              'grid.bc.isPeriodic for periodic axes.'], name, name);
-            errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', 'validateGrid', true, params);
+                              'makeBC(alpha, beta, grid) instead, and ' ...
+                                  'set ' ...
+                              'grid.bc.isPeriodic for periodic axes.'], ...
+                              name, name);
+            errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', ...
+                               'validateGrid', true, params);
         end
     end
 end
@@ -525,8 +602,10 @@ function grid = localNormalizeIsPeriodic(grid, dim, errorObj)
     % Two spellings of one value must agree; otherwise there is no way to
     % tell which the caller meant.
     if hasFlat && hasNested && ~isequal(grid.isPeriodic, grid.bc.isPeriodic)
-        params = 'grid.isPeriodic and grid.bc.isPeriodic are both set and differ.';
-        errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', 'localNormalizeIsPeriodic', true, params);
+        params = ['grid.isPeriodic and grid.bc.isPeriodic are both set ' ...
+                  'and differ.'];
+        errorObj.log_error('MOLE_ERR_INVALID_GRID_ARGS', ...
+                           'localNormalizeIsPeriodic', true, params);
     end
     if hasFlat && ~hasNested
         grid.bc.isPeriodic = grid.isPeriodic;
@@ -548,14 +627,18 @@ function grid = localNormalizeIsPeriodic(grid, dim, errorObj)
     % Numeric 0 and 1 are rejected even when there are dim of them, matching
     % the check grad2D, div2D, and lap2D already make on the flags.
     if ~islogical(values)
-        params = sprintf('grid.bc.isPeriodic must be logical; received class %s.', ...
+        params = sprintf(['grid.bc.isPeriodic must be logical; received ' ...
+                          'class %s.'], ...
                          class(values));
-        errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', 'localNormalizeIsPeriodic', true, params);
+        errorObj.log_error('MOLE_ERR_ISPERIODIC_TYPE', ...
+                           'localNormalizeIsPeriodic', true, params);
     end
     if ~isvector(values) || numel(values) ~= dim
-        params = sprintf('grid.bc.isPeriodic must hold %d flags, one per axis; received size %s.', ...
+        params = sprintf(['grid.bc.isPeriodic must hold %d flags, one ' ...
+                          'per axis; received size %s.'], ...
                          dim, mat2str(size(values)));
-        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', 'localNormalizeIsPeriodic', true, params);
+        errorObj.log_error('MOLE_ERR_INVALID_ISPERIODIC_DIM', ...
+                           'localNormalizeIsPeriodic', true, params);
     end
 
     % A column vector in 2D and 3D, a scalar in 1D, which is the shape grad,
@@ -609,16 +692,21 @@ function grid = localGenerateCoordinates3D(grid)
     [grid.nodes.X,   grid.nodes.Y,   grid.nodes.Z]   = ndgrid(xn, yn, zn);
     [grid.centers.X, grid.centers.Y, grid.centers.Z] = ndgrid(xc, yc, zc);
 
-    [grid.faces.u.X, grid.faces.u.Y, grid.faces.u.Z] = ndgrid(xn, (0.5:n-0.5)*dy, (0.5:o-0.5)*dz);
-    [grid.faces.v.X, grid.faces.v.Y, grid.faces.v.Z] = ndgrid((0.5:m-0.5)*dx, yn, (0.5:o-0.5)*dz);
-    [grid.faces.w.X, grid.faces.w.Y, grid.faces.w.Z] = ndgrid((0.5:m-0.5)*dx, (0.5:n-0.5)*dy, zn);
+    [grid.faces.u.X, grid.faces.u.Y, grid.faces.u.Z] = ndgrid(xn, ...
+     (0.5:n-0.5)*dy, (0.5:o-0.5)*dz);
+    [grid.faces.v.X, grid.faces.v.Y, ...
+     grid.faces.v.Z] = ndgrid((0.5:m-0.5)*dx, yn, (0.5:o-0.5)*dz);
+    [grid.faces.w.X, grid.faces.w.Y, ...
+     grid.faces.w.Z] = ndgrid((0.5:m-0.5)*dx, (0.5:n-0.5)*dy, zn);
 end
 
 function grid = localNormalizeCurvilinear2D(grid, errorObj)
     if isfield(grid, 'dim')
         if grid.dim ~= 2
-            params = sprintf('grid.dim must be 2 for 2-D curvilinear normalization; received %d.', grid.dim);
-            errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'localNormalizeCurvilinear2D', true, params);
+            params = sprintf(['grid.dim must be 2 for 2-D curvilinear ' ...
+                              'normalization; received %d.'], grid.dim);
+            errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', ...
+                               'localNormalizeCurvilinear2D', true, params);
         end
     else
         grid.dim = 2;
@@ -632,21 +720,33 @@ end
 function grid = localValidateCurvilinearNodes2D(grid, errorObj)
     m = grid.m; n = grid.n;
     if ~isfield(grid, 'nodes')
-        params = 'Curvilinear grid requires grid.nodes.X and grid.nodes.Y before full validation.';
-        errorObj.log_error('MOLE_ERR_INVALID_CURVILINEAR_GRID', 'localValidateCurvilinearNodes2D', true, params);
+        params = ['Curvilinear grid requires grid.nodes.X and ' ...
+                  'grid.nodes.Y before full validation.'];
+        errorObj.log_error('MOLE_ERR_INVALID_CURVILINEAR_GRID', ...
+                           'localValidateCurvilinearNodes2D', true, params);
     end
     if ~isstruct(grid.nodes) || ~isscalar(grid.nodes)
-        params = sprintf('grid.nodes must be a scalar struct; received class %s with size %s.', class(grid.nodes), mat2str(size(grid.nodes)));
-        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'localValidateCurvilinearNodes2D', true, params);
+        params = sprintf(['grid.nodes must be a scalar struct; received ' ...
+                          'class %s with size %s.'], class(grid.nodes), ...
+                          mat2str(size(grid.nodes)));
+        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', ...
+                           'localValidateCurvilinearNodes2D', true, params);
     end
     if ~isfield(grid.nodes, 'X') || ~isfield(grid.nodes, 'Y')
-        params = 'Curvilinear grid requires grid.nodes.X and grid.nodes.Y before full validation.';
-        errorObj.log_error('MOLE_ERR_INVALID_CURVILINEAR_GRID', 'localValidateCurvilinearNodes2D', true, params);
+        params = ['Curvilinear grid requires grid.nodes.X and ' ...
+                  'grid.nodes.Y before full validation.'];
+        errorObj.log_error('MOLE_ERR_INVALID_CURVILINEAR_GRID', ...
+                           'localValidateCurvilinearNodes2D', true, params);
     end
     expected = [m+1, n+1];
-    if ~isequal(size(grid.nodes.X), expected) || ~isequal(size(grid.nodes.Y), expected)
-        params = sprintf('Curvilinear grid.nodes.X/Y must be (%d x %d); received sizes %s and %s.', m+1, n+1, mat2str(size(grid.nodes.X)), mat2str(size(grid.nodes.Y)));
-        errorObj.log_error('MOLE_ERR_GRID_NODAL_SZ_MISMATCH', 'localValidateCurvilinearNodes2D', true, params);
+    if ~isequal(size(grid.nodes.X), expected) ...
+                || ~isequal(size(grid.nodes.Y), expected)
+        params = sprintf(['Curvilinear grid.nodes.X/Y must be (%d x %d); ' ...
+                          'received sizes %s and %s.'], m+1, n+1, ...
+                          mat2str(size(grid.nodes.X)), ...
+                          mat2str(size(grid.nodes.Y)));
+        errorObj.log_error('MOLE_ERR_GRID_NODAL_SZ_MISMATCH', ...
+                           'localValidateCurvilinearNodes2D', true, params);
     end
     localValidateCurvilinearNodeData(grid.nodes, {'X', 'Y'}, errorObj);
 end
@@ -670,8 +770,10 @@ end
 function grid = localNormalizeCurvilinear3D(grid, errorObj)
     if isfield(grid, 'dim')
         if grid.dim ~= 3
-            params = sprintf('grid.dim must be 3 for 3-D curvilinear normalization; received %d.', grid.dim);
-            errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', 'localNormalizeCurvilinear3D', true, params);
+            params = sprintf(['grid.dim must be 3 for 3-D curvilinear ' ...
+                              'normalization; received %d.'], grid.dim);
+            errorObj.log_error('MOLE_ERR_INVALID_GRID_DIM', ...
+                               'localNormalizeCurvilinear3D', true, params);
         end
     else
         grid.dim = 3;
@@ -686,26 +788,36 @@ end
 function grid = localValidateCurvilinearNodes3D(grid, errorObj)
     m = grid.m; n = grid.n; o = grid.o;
     if ~isfield(grid, 'nodes')
-        params = 'Curvilinear grid requires grid.nodes.X, grid.nodes.Y, and grid.nodes.Z before full validation.';
-        errorObj.log_error('MOLE_ERR_INVALID_CURVILINEAR_GRID', 'localValidateCurvilinearNodes3D', true, params);
+        params = ['Curvilinear grid requires grid.nodes.X, grid.nodes.Y, ' ...
+                  'and grid.nodes.Z before full validation.'];
+        errorObj.log_error('MOLE_ERR_INVALID_CURVILINEAR_GRID', ...
+                           'localValidateCurvilinearNodes3D', true, params);
     end
     if ~isstruct(grid.nodes) || ~isscalar(grid.nodes)
-        params = sprintf('grid.nodes must be a scalar struct; received class %s with size %s.', class(grid.nodes), mat2str(size(grid.nodes)));
-        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', 'localValidateCurvilinearNodes3D', true, params);
+        params = sprintf(['grid.nodes must be a scalar struct; received ' ...
+                          'class %s with size %s.'], class(grid.nodes), ...
+                          mat2str(size(grid.nodes)));
+        errorObj.log_error('MOLE_ERR_INVALID_INPUT_TYPE', ...
+                           'localValidateCurvilinearNodes3D', true, params);
     end
-    if ~isfield(grid.nodes, 'X') || ~isfield(grid.nodes, 'Y') || ~isfield(grid.nodes, 'Z')
-        params = 'Curvilinear grid requires grid.nodes.X, grid.nodes.Y, and grid.nodes.Z before full validation.';
-        errorObj.log_error('MOLE_ERR_INVALID_CURVILINEAR_GRID', 'localValidateCurvilinearNodes3D', true, params);
+    if ~isfield(grid.nodes, 'X') || ~isfield(grid.nodes, 'Y') ...
+                || ~isfield(grid.nodes, 'Z')
+        params = ['Curvilinear grid requires grid.nodes.X, grid.nodes.Y, ' ...
+                  'and grid.nodes.Z before full validation.'];
+        errorObj.log_error('MOLE_ERR_INVALID_CURVILINEAR_GRID', ...
+                           'localValidateCurvilinearNodes3D', true, params);
     end
     expected = [m+1, n+1, o+1];
-    if ~isequal(size(grid.nodes.X), expected) || ~isequal(size(grid.nodes.Y), expected) || ...
+    if ~isequal(size(grid.nodes.X), expected) ...
+                || ~isequal(size(grid.nodes.Y), expected) || ...
        ~isequal(size(grid.nodes.Z), expected)
         params = sprintf(['Curvilinear grid.nodes.X/Y/Z must be' ...
                         '(%d x %d x %d); received X=%s, Y=%s, and Z=%s.'], ...
                         m+1, n+1, o+1, mat2str(size(grid.nodes.X)), ...
                         mat2str(size(grid.nodes.Y)), ...
                         mat2str(size(grid.nodes.Z)));
-        errorObj.log_error('MOLE_ERR_GRID_NODAL_SZ_MISMATCH', 'localValidateCurvilinearNodes3D', true, params);
+        errorObj.log_error('MOLE_ERR_GRID_NODAL_SZ_MISMATCH', ...
+                           'localValidateCurvilinearNodes3D', true, params);
     end
     localValidateCurvilinearNodeData(grid.nodes, {'X', 'Y', 'Z'}, errorObj);
 end
@@ -717,11 +829,13 @@ function localValidateCurvilinearNodeData(nodes, fieldNames, errorObj)
         name = fieldNames{i};
         value = nodes.(name);
         if ~isnumeric(value) || ~isreal(value)
-            params = sprintf('grid.nodes.%s must contain real numeric data.', name);
+            params = sprintf(['grid.nodes.%s must contain real numeric ' ...
+                              'data.'], name);
             errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES',    ...
                         'localValidateCurvilinearNodeData', true, params);
         elseif ~all(isfinite(value(:)))
-            params = sprintf('grid.nodes.%s must contain only finite values.', name);
+            params = sprintf(['grid.nodes.%s must contain only finite ' ...
+                              'values.'], name);
             errorObj.log_error('MOLE_ERR_INVALID_NODAL_COORDINATES',    ...
                      'localValidateCurvilinearNodeData', true, params);
         end
