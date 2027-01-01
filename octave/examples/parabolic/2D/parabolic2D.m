@@ -11,8 +11,13 @@
 clc
 close all
 
-% Add paths to lap2D and addScalarBC2D in the mole/octave/src/old_version directory
-addpath(genpath('../../src/old_version'))
+% Add paths to lap2D and addScalarBC in the mole/octave/src directory
+exampleDir = fileparts(mfilename('fullpath'));
+octaveDir = fileparts(fileparts(fileparts(exampleDir)));
+addpath(fullfile(octaveDir, 'src', 'grids'));
+addpath(fullfile(octaveDir, 'src', 'sys'));
+addpath(fullfile(octaveDir, 'src', 'operators'));
+addpath(fullfile(octaveDir, 'src', 'boundaries'));
 
 % Parameters
 method = "implicit";
@@ -54,8 +59,10 @@ for i = 1:nx
 end
 
 % set boundary conditions
-dc = [1; 1; 1; 1];
-nc = [0; 0; 0; 0];
+% a0 u + b0 du/dn = g on each side, ordered [left; right; bottom; top].
+% Named bcAlpha/bcBeta because alpha above is the diffusion coefficient.
+bcAlpha = [1; 1; 1; 1];           % a0: Dirichlet on all four sides
+bcBeta = [0; 0; 0; 0];            % b0: no normal-derivative term
 
 bcl = zeros(ny, 1);
 bcr = zeros(ny, 1);
@@ -66,9 +73,16 @@ v = {bcl; bcr; bcb; bct};
 
 U = reshape(U, [], 1);
 
-L = lap2D(k, nx, dx, ny, dy);
+% MOLE grid the operator and the boundary conditions are both defined on
+grid = validateGrid(struct('topology', 'uniform', 'm', nx, 'dx', dx, ...
+                           'n', ny, 'dy', dy));
 
-[L,U] = addScalarBC2D(L, U, k, nx, dx, ny, dy, dc, nc, v);
+L = lap2D(k, grid);
+
+bcObj = makeBC(bcAlpha, bcBeta, grid);
+valuesObj = makeBCValues(v, grid);
+
+[L,U] = addScalarBC(L, U, k, bcObj, valuesObj);
 
 U = reshape(U, nx+2, ny+2);
 

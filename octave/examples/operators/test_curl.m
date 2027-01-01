@@ -12,7 +12,11 @@ clc
 close all
 clear
 
-addpath(genpath('../../src/old_version'))
+exampleDir = fileparts(mfilename('fullpath'));
+octaveDir = fileparts(fileparts(exampleDir));
+addpath(fullfile(octaveDir, 'src', 'grids'));
+addpath(fullfile(octaveDir, 'src', 'sys'));
+addpath(fullfile(octaveDir, 'src', 'operators'));
 
 % This P and Q will produce a scalar curl = 2
 P = @(~, Y) -Y;   % U(x,y) = -y
@@ -27,6 +31,10 @@ m = 20;
 n = 20;
 dx = (east-west)/m;
 dy = (north-south)/n;
+
+% MOLE grid the divergence is defined on: m by n uniform cells
+grid = validateGrid(struct('topology', 'uniform', 'm', m, 'dx', dx, ...
+                           'n', n, 'dy', dy));
 
 xaxis = west : (dx/2) : east;
 yaxis = south : (dy/2) : north;
@@ -49,7 +57,7 @@ for j = 1 : 2 : 2*n+1
     end
 end
 
-curl = div2D(order, m, dx, n, dy)*F; % F is F* in https://doi.org/10.1016/j.cam.2019.06.042
+curl = div2D(order, grid)*F; % F is F* in https://doi.org/10.1016/j.cam.2019.06.042
 curl = reshape(curl, m+2, n+2);
 curl = curl(2:end-1, 2:end-1);
 

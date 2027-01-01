@@ -48,7 +48,12 @@
 clc;
 close all;
 
-addpath(genpath('../../src/old_version'));  % MOLE operator path
+% MOLE operator path
+exampleDir = fileparts(mfilename('fullpath'));
+octaveDir = fileparts(fileparts(fileparts(exampleDir)));
+addpath(fullfile(octaveDir, 'src', 'grids'));
+addpath(fullfile(octaveDir, 'src', 'sys'));
+addpath(fullfile(octaveDir, 'src', 'operators'));
 
 %% Parameters
 P0 = 10e6;         % Face load in Pascals
@@ -81,8 +86,13 @@ alpha = 1;         % Biot coefficient
 Ss = 1e-5;         % [1/Pa] Specific storage coefficient
 
 %% Numerical (MOLE) Solution
-L = lap(k, m, dx);       % Mimetic Laplacian operator for diffusion
-G = grad(k, m, dx);      % Mimetic gradient operator for Darcy flux
+% MOLE grid the operators are defined on: m uniform cells of width dx.
+% Named moleGrid because this script also calls the grid command.
+moleGrid = validateGrid(struct('topology', 'uniform', 'm', m, 'dx', dx));
+
+L = lap(k, moleGrid);    % Mimetic Laplacian operator for diffusion
+G = grad(k, moleGrid);   % Mimetic gradient operator for Darcy flux
+D = div(k, moleGrid);    % Mimetic divergence operator, reused below
 
 % Boundary modifications to Laplacian
 L(1,:) = 0; L(end,:) = 0;
@@ -140,7 +150,7 @@ end
 divq = zeros(size(p_numerical));  % same shape as pressure field
 for i = 1:length(times_sec)
     qx = q_numerical(:,i);                 % q has m+1 values
-    divq(:,i) = div(k, m, dx) * qx;        % returns m+2 values (staggered grid)
+    divq(:,i) = D * qx;                    % returns m+2 values (staggered grid)
 end
 
 % Compute full mass balance residual
@@ -204,7 +214,7 @@ for i = 1:length(times_sec)
         dt_local = times_sec(i) - times_sec(i-1);
         dpdt_ana = (p_analytical(:,i) - p_analytical(:,i-1)) / dt_local;
         dedt_ana = (e_analytical(:,i) - e_analytical(:,i-1)) / dt_local;
-        divq_ana = div(k, m, dx) * q_analytical(:,i);
+        divq_ana = D * q_analytical(:,i);
         residual_analytical(:,i) = Ss * dpdt_ana + alpha * dedt_ana - divq_ana;
     end
 

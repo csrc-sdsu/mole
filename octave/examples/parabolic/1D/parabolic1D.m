@@ -3,7 +3,11 @@
 clc
 close all
 
-addpath(genpath('../../src/old_version'))
+exampleDir = fileparts(mfilename('fullpath'));
+octaveDir = fileparts(fileparts(fileparts(exampleDir)));
+addpath(fullfile(octaveDir, 'src', 'grids'));
+addpath(fullfile(octaveDir, 'src', 'sys'));
+addpath(fullfile(octaveDir, 'src', 'operators'));
 
 is_Octave = exist('OCTAVE_VERSION', 'builtin') ~= 0;
 
@@ -18,7 +22,11 @@ dx = (east-west)/m;
 t = 1; % Simulation time
 dt = dx^2/(3*alpha); % von Neumann stability criterion for explicit scheme, if k > 2 then /(4*alpha)
 
-L = lap(k, m, dx); % 1D Mimetic laplacian operator
+% MOLE grid the operator is defined on: m uniform cells of width dx.
+% Named moleGrid because grid below is this example's coordinate vector.
+moleGrid = validateGrid(struct('topology', 'uniform', 'm', m, 'dx', dx));
+
+L = lap(k, moleGrid); % 1D Mimetic laplacian operator
 
 % IC
 U = zeros(m+2, 1);
