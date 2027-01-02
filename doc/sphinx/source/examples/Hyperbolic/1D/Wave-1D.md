@@ -24,3 +24,6 @@ This example is implemented in:
 Additional Octave variants:
 - [Wave 1D Case 2](https://github.com/csrc-sdsu/mole/blob/main/examples/octave/wave1D_case2.m)
 - [Wave 1D with Time-Varying BC](https://github.com/csrc-sdsu/mole/blob/main/examples/octave/wave1DTimeVaryingBC.m)
+
+
+For an explicit centered-time wave scheme with nonzero, time-varying Neumann or Robin boundary data, see [Explicit time-varying scalar boundary conditions](../../Parabolic/1D/ExplicitTimeVaryingBC1D.md).
