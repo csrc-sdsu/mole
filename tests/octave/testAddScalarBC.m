@@ -297,3 +297,47 @@ endfunction
 %!          "Matrix A with boundary conditions does not match");
 %!  assert (all (abs (b1(:) - b_ref(:)) <= tol), ...
 %!          "Vector b with boundary conditions does not match");
+
+
+%!test
+%!  % Nonzero time-varying boundary conditions, explicit heat equation.
+%!  origPath = path ();
+%!  cleanupObj = onCleanup (@() path (origPath));
+%!  here = fileparts (which ("testAddScalarBC"));
+%!  addpath (fullfile (here, "..", "..", "examples", "octave"));
+%!  beforePath = path ();
+%!  for bc = {"neumann-neumann", "neumann-robin"}
+%!    errors = zeros (1,3);
+%!    for j = 1:3
+%!      r = explicitTimeVaryingBC1D (20 * 2^(j-1), "heat", bc{1});
+%!      errors(j) = r.max_error;
+%!      assert (r.max_boundary_residual < 1e-10);
+%!      assert (r.max_stale_boundary_residual > 1e-5);
+%!      assert (abs (r.steps*r.dt-r.final_time) < 1e-14);
+%!      assert (all (isfinite (r.u)));
+%!    end
+%!    assert (errors(end) < 5e-5);
+%!    assert (all (log2 (errors(1:2)./errors(2:3)) > 1.8));
+%!  end
+%!  assert (strcmp (beforePath, path ()));
+
+
+%!test
+%!  % Nonzero time-varying boundary conditions, explicit wave equation.
+%!  origPath = path ();
+%!  cleanupObj = onCleanup (@() path (origPath));
+%!  here = fileparts (which ("testAddScalarBC"));
+%!  addpath (fullfile (here, "..", "..", "examples", "octave"));
+%!  for bc = {"neumann-neumann", "neumann-robin"}
+%!    errors = zeros (1,3);
+%!    for j = 1:3
+%!      r = explicitTimeVaryingBC1D (20 * 2^(j-1), "wave", bc{1});
+%!      errors(j) = r.max_error;
+%!      assert (r.max_boundary_residual < 1e-10);
+%!      assert (r.max_stale_boundary_residual > 1e-5);
+%!      assert (abs (r.steps*r.dt-r.final_time) < 1e-14);
+%!      assert (all (isfinite (r.u)));
+%!    end
+%!    assert (errors(end) < 5e-5);
+%!    assert (all (log2 (errors(1:2)./errors(2:3)) > 1.8));
+%!  end
